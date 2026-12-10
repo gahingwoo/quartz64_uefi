@@ -582,6 +582,57 @@
   # Networking stack
   #
 !include NetworkPkg/Network.dsc.inc
+
+!if $(NETWORK_ENABLE) == TRUE
+  #
+  # Network Stack Configuration (Device Manager), as on the RK3576 boards:
+  # the driver installs a protocol for each part of the stack that is
+  # enabled, and the parts below wait for theirs through the depex of a
+  # NULL library. These entries repeat modules of Network.dsc.inc to add
+  # the library to them.
+  #
+  Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/NetworkStackConfigDxe.inf
+
+!if $(NETWORK_SNP_ENABLE) == TRUE
+  NetworkPkg/SnpDxe/SnpDxe.inf {
+    <LibraryClasses>
+      NULL|Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/NetworkStackEnabledLib.inf
+  }
+!endif
+
+  NetworkPkg/MnpDxe/MnpDxe.inf {
+    <LibraryClasses>
+      NULL|Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/NetworkStackEnabledLib.inf
+  }
+
+!if $(NETWORK_IP4_ENABLE) == TRUE
+  NetworkPkg/Ip4Dxe/Ip4Dxe.inf {
+    <LibraryClasses>
+      NULL|Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/NetworkStackIpv4EnabledLib.inf
+  }
+!endif
+
+!if $(NETWORK_IP6_ENABLE) == TRUE
+  NetworkPkg/Ip6Dxe/Ip6Dxe.inf {
+    <LibraryClasses>
+      NULL|Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/NetworkStackIpv6EnabledLib.inf
+  }
+!endif
+
+!if $(NETWORK_PXE_BOOT_ENABLE) == TRUE
+  NetworkPkg/UefiPxeBcDxe/UefiPxeBcDxe.inf {
+    <LibraryClasses>
+      NULL|Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/NetworkStackPxeBootEnabledLib.inf
+  }
+!endif
+
+!if $(NETWORK_HTTP_BOOT_ENABLE) == TRUE
+  NetworkPkg/HttpBootDxe/HttpBootDxe.inf {
+    <LibraryClasses>
+      NULL|Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/NetworkStackHttpBootEnabledLib.inf
+  }
+!endif
+!endif
   Silicon/Rockchip/Rk356x/Drivers/GmacPlatformDxe/GmacPlatformDxe.inf
   Silicon/Synopsys/DesignWare/Drivers/DwcEqosSnpDxe/DwcEqosSnpDxe.inf
 

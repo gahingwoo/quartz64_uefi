@@ -292,6 +292,9 @@ READ_LOCK_STATUS   = TRUE
   # Networking stack
   #
 !include NetworkPkg/Network.fdf.inc
+!if $(NETWORK_ENABLE) == TRUE
+  INF Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/NetworkStackConfigDxe.inf
+!endif
   INF Silicon/Rockchip/Rk356x/Drivers/GmacPlatformDxe/GmacPlatformDxe.inf
   INF Silicon/Synopsys/DesignWare/Drivers/DwcEqosSnpDxe/DwcEqosSnpDxe.inf
 

@@ -123,6 +123,16 @@
   #
   gRk356xTokenSpaceGuid.PcdDsiPanelRotation|270
 
+  #
+  # Network Stack Configuration defaults, those of the RK3576 boards:
+  # IPv6 and HTTP boot off. The board has no Ethernet port of its own.
+  #
+  gRk356xTokenSpaceGuid.PcdNetworkStackEnabledDefault|TRUE
+  gRk356xTokenSpaceGuid.PcdNetworkStackIpv4EnabledDefault|TRUE
+  gRk356xTokenSpaceGuid.PcdNetworkStackIpv6EnabledDefault|FALSE
+  gRk356xTokenSpaceGuid.PcdNetworkStackPxeBootEnabledDefault|TRUE
+  gRk356xTokenSpaceGuid.PcdNetworkStackHttpBootEnabledDefault|FALSE
+
 !if $(ZH_HANS_ENABLE) == TRUE
   #
   # Setup UI languages: English and Simplified Chinese, chosen with
