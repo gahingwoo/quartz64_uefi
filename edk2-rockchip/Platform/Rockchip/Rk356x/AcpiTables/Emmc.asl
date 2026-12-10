@@ -8,9 +8,17 @@
 
 #include <IndustryStandard/Acpi60.h>
 
+//
+// A board may name the controller differently (TaishanPi-1M/Dsdt.asl says
+// why it does). RKCP0D40 is what NetBSD and FreeBSD match.
+//
+#ifndef RK356X_EMMC_HID
+#define RK356X_EMMC_HID "RKCP0D40"
+#endif
+
 // eMMC Controller
 Device (EMMC) {
-    Name (_HID, "RKCP0D40")
+    Name (_HID, RK356X_EMMC_HID)
     Name (_UID, 0)
     Name (_CCA, Zero)
 
