@@ -180,3 +180,8 @@
   # use, so that Linux started through UEFI keeps a picture on it
   #
   gRk356xTokenSpaceGuid.PcdFdtForceGop|L"FdtForceGop"|gConfigDxeFormSetGuid|0x0|2
+  #
+  # Touch screen in the OS: Auto, the 3.1 inch screen's touch controller
+  # is added to the device tree when the screen is in use
+  #
+  gRk356xTokenSpaceGuid.PcdFdtDsiTouch|L"FdtDsiTouch"|gConfigDxeFormSetGuid|0x0|1

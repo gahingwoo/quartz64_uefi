@@ -71,3 +71,4 @@
   gRk356xTokenSpaceGuid.PcdFdtForceGop|0|UINT8|0x00004010
   gRk356xTokenSpaceGuid.PcdFdtSupportOverrides|0|UINT8|0x00004011
   gRk356xTokenSpaceGuid.PcdFdtOverrideFixup|1|UINT8|0x00004012
+  gRk356xTokenSpaceGuid.PcdFdtDsiTouch|0|UINT8|0x00004013

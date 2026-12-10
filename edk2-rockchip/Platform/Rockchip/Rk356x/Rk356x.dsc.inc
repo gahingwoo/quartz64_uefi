@@ -406,6 +406,7 @@
   gRk356xTokenSpaceGuid.PcdFdtForceGop|L"FdtForceGop"|gConfigDxeFormSetGuid|0x0|0
   gRk356xTokenSpaceGuid.PcdFdtSupportOverrides|L"FdtSupportOverrides"|gConfigDxeFormSetGuid|0x0|0
   gRk356xTokenSpaceGuid.PcdFdtOverrideFixup|L"FdtOverrideFixup"|gConfigDxeFormSetGuid|0x0|1
+  gRk356xTokenSpaceGuid.PcdFdtDsiTouch|L"FdtDsiTouch"|gConfigDxeFormSetGuid|0x0|0
   gRk356xTokenSpaceGuid.PcdDisplayOutput|L"DisplayOutput"|gConfigDxeFormSetGuid|0x0|0
   gRk356xTokenSpaceGuid.PcdDsiPanelBrightness|L"DsiPanelBrightness"|gConfigDxeFormSetGuid|0x0|128
   gRk356xTokenSpaceGuid.PcdDsiScreenMode|L"DsiScreenMode"|gConfigDxeFormSetGuid|0x0|0

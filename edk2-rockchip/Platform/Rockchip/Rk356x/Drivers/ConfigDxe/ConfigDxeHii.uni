@@ -65,6 +65,13 @@
                                                   "Auto (DSI screen) - on when the firmware drives the MIPI DSI screen, off with HDMI."
 #string STR_FDT_FORCE_GOP_AUTO_DSI  #language en-US "Auto (DSI screen)"
 
+#string STR_FDT_DSI_TOUCH_PROMPT  #language en-US "Touch Screen in the OS"
+#string STR_FDT_DSI_TOUCH_HELP    #language en-US "Let Linux use the touch of the MIPI DSI screen without an overlay.\n\n"
+                                                  "Auto - when the firmware drives the DSI screen, its touch controller is added to the device tree (on the TaishanPi 1M's 3.1 inch screen: edt,edt-ft5406 at I2C1 0x38, with I2C1 at 400 kHz), in the screen's own 480 x 800 direction, the same as the framebuffer Linux gets. Nothing is added when the device tree already has a device at that address, for example from a DTB override.\n\n"
+                                                  "The kernel needs the edt-ft5x06 driver. Installer images often do not have it; the installed system does."
+#string STR_FDT_DSI_TOUCH_OFF     #language en-US "Off"
+#string STR_FDT_DSI_TOUCH_AUTO    #language en-US "Auto"
+
 #string STR_FDT_SUPPORT_OVERRIDES_PROMPT  #language en-US "Support DTB Override & Overlays"
 #string STR_FDT_SUPPORT_OVERRIDES_HELP    #language en-US "Load a device tree and overlays from the disk the OS is started from, in place of the firmware's.\n\n"
                                                           "When an EFI program (an OS loader, the kernel) is started, the firmware looks on the FAT partitions of its disk for a base DTB and for *.dtbo overlays, and applies the overlays with libfdt.\n\n"
@@ -168,6 +175,13 @@
                                                     "Linux \wide不能改变该屏幕的分辨率或亮度。\narrow\n\n"
                                                     "\wide自动（\narrowDSI\wide屏幕）\narrow - \wide固件使用\narrow MIPI DSI \wide屏幕时启用，使用\narrow HDMI \wide时禁用。\narrow"
 #string STR_FDT_FORCE_GOP_AUTO_DSI  #language zh-Hans "\wide自动（\narrowDSI \wide屏幕）\narrow"
+
+#string STR_FDT_DSI_TOUCH_PROMPT  #language zh-Hans "\wide操作系统中的触摸屏\narrow"
+#string STR_FDT_DSI_TOUCH_HELP    #language zh-Hans "\wide让\narrow Linux \wide不用\narrow overlay \wide就能使用\narrow MIPI DSI \wide屏幕的触摸。\narrow\n\n"
+                                                    "\wide自动\narrow - \wide固件使用\narrow DSI \wide屏幕时，在设备树中加入它的触摸控制器（\narrowTaishanPi 1M \wide的\narrow 3.1 inch \wide屏幕：\narrowI2C1 0x38 \wide的\narrow edt,edt-ft5406\wide，\narrowI2C1 \wide为\narrow 400 kHz\wide），方向为屏幕本身的\narrow 480 x 800\wide，与\narrow Linux \wide得到的显存一致。设备树中该地址已有设备时（例如替换了\narrow DTB\wide）不再添加。\narrow\n\n"
+                                                    "\wide内核需要\narrow edt-ft5x06 \wide驱动。安装盘常没有它，安装好的系统有。\narrow"
+#string STR_FDT_DSI_TOUCH_OFF     #language zh-Hans "\wide关闭\narrow"
+#string STR_FDT_DSI_TOUCH_AUTO    #language zh-Hans "\wide自动\narrow"
 
 #string STR_FDT_SUPPORT_OVERRIDES_PROMPT  #language zh-Hans "\wide支持替换\narrow DTB \wide和\narrow overlay"
 #string STR_FDT_SUPPORT_OVERRIDES_HELP    #language zh-Hans "\wide从启动操作系统的磁盘加载设备树和\narrow overlay\wide，代替固件自带的设备树。\narrow\n\n"

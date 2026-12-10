@@ -401,6 +401,7 @@ SetupVariables (
     }
   }
   SetupUint8Variable (L"DsiScreenMode", PcdDsiScreenMode);
+  SetupUint8Variable (L"FdtDsiTouch", PcdFdtDsiTouch);
 #endif
 
   return EFI_SUCCESS;

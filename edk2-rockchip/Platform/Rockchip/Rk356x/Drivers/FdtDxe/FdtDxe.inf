@@ -31,6 +31,7 @@
   BaseMemoryLib
   FdtLib
   DebugLib
+  DsiPanelLib
   DevicePathLib
   PrintLib
   DxeServicesLib
@@ -65,6 +66,7 @@
   gRk356xTokenSpaceGuid.PcdSystemTableMode
   gRk356xTokenSpaceGuid.PcdMultiPhy1Mode
   gRk356xTokenSpaceGuid.PcdFdtForceGop
+  gRk356xTokenSpaceGuid.PcdFdtDsiTouch
   gRk356xTokenSpaceGuid.PcdDisplayScanoutBase
   gRk356xTokenSpaceGuid.PcdDisplayScanoutWidth
   gRk356xTokenSpaceGuid.PcdDisplayScanoutHeight

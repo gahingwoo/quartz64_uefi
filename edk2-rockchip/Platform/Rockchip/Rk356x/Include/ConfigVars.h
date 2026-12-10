@@ -58,6 +58,13 @@ typedef struct {
 #define FDT_FORCE_GOP_ON        1
 #define FDT_FORCE_GOP_AUTO_DSI  2
 
+/*
+ * FdtDsiTouch: 0 off, 1 when DisplayDxe drives the MIPI DSI screen, add
+ * its touch controller (DsiPanelGetTouchInfo) to the OS's device tree.
+ */
+#define FDT_DSI_TOUCH_OFF   0
+#define FDT_DSI_TOUCH_AUTO  1
+
 #define FDT_OVERRIDE_PATH_MAX_LEN   254
 #define FDT_OVERRIDE_PATH_MAX_SIZE  255
 typedef struct {

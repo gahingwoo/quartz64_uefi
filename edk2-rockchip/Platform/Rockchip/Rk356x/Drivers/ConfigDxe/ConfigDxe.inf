@@ -80,6 +80,7 @@
   gRk356xTokenSpaceGuid.PcdFdtForceGop
   gRk356xTokenSpaceGuid.PcdFdtSupportOverrides
   gRk356xTokenSpaceGuid.PcdFdtOverrideFixup
+  gRk356xTokenSpaceGuid.PcdFdtDsiTouch
   gRk356xTokenSpaceGuid.PcdDisplayOutput
   gRk356xTokenSpaceGuid.PcdDsiPanelBrightness
   gRk356xTokenSpaceGuid.PcdDsiScreenMode

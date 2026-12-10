@@ -18,6 +18,7 @@
 #include <Library/BaseMemoryLib.h>
 #include <Library/DebugLib.h>
 #include <Library/DevicePathLib.h>
+#include <Library/DsiPanelLib.h>
 #include <Library/DxeServicesLib.h>
 #include <Library/FdtLib.h>
 #include <Library/MemoryAllocationLib.h>
@@ -39,8 +40,8 @@ extern EFI_GUID  gConfigDxeFormSetGuid;
 #define MAX_PATH_LENGTH  512
 
 /*
- * Room for the fix-ups: the force-GOP clock keep-alive nodes and the
- * simple-framebuffer node take a few KiB.
+ * Room for the fix-ups: the force-GOP clock keep-alive nodes, the
+ * simple-framebuffer node and the DSI touch node take a few KiB.
  */
 #define FDT_FIXUP_ROOM  SIZE_16KB
 
@@ -884,6 +885,383 @@ FdtFixupForceGop (
   FreePool (State);
 }
 
+/*
+ * ---------------------------------------------------------------------
+ * The DSI screen's touch controller
+ * ---------------------------------------------------------------------
+ */
+
+STATIC
+INT32
+FdtSetPropU32 (
+  IN VOID         *Fdt,
+  IN INT32        Node,
+  IN CONST CHAR8  *Name,
+  IN UINT32       Value
+  )
+{
+  UINT32  Cell;
+
+  Cell = CpuToFdt32 (Value);
+  return FdtSetProp (Fdt, Node, Name, &Cell, sizeof (Cell));
+}
+
+/**
+  The phandle of Node, given one if it has none.
+**/
+STATIC
+UINT32
+FdtTouchPhandle (
+  IN VOID   *Fdt,
+  IN INT32  Node
+  )
+{
+  UINT32  Phandle;
+
+  Phandle = FdtGetPhandle (Fdt, Node);
+  if (Phandle != 0) {
+    return Phandle;
+  }
+
+  if (FdtFindMaxPhandle (Fdt, &Phandle) != 0) {
+    return 0;
+  }
+
+  Phandle++;
+  if (FdtSetPropU32 (Fdt, Node, "phandle", Phandle) < 0) {
+    return 0;
+  }
+
+  return Phandle;
+}
+
+/**
+  The GPIO controller of a bank: its alias gpio<n>, else /pinctrl/gpio@<base>.
+**/
+STATIC
+INT32
+FdtTouchGpioNode (
+  IN CONST VOID  *Fdt,
+  IN UINT8       Bank
+  )
+{
+  CHAR8  Path[32];
+  INT32  Node;
+
+  AsciiSPrint (Path, sizeof (Path), "gpio%u", Bank);
+  Node = FdtPathOffset (Fdt, Path);
+  if (Node >= 0) {
+    return Node;
+  }
+
+  AsciiSPrint (Path, sizeof (Path), "/pinctrl/gpio@%x", (UINT32)GPIO_BASE (Bank));
+  return FdtPathOffset (Fdt, Path);
+}
+
+/**
+  A pin group setting Bank/Pin to GPIO with the pin config PcfgPhandle:
+  one the tree has already, or a new one under /pinctrl/uefi-dsi-touch.
+
+  @return Its phandle, 0 if there is none and none could be added.
+**/
+STATIC
+UINT32
+FdtTouchPinGroup (
+  IN VOID         *Fdt,
+  IN UINT8        Bank,
+  IN UINT8        Pin,
+  IN UINT32       PcfgPhandle,
+  IN CONST CHAR8  *Name
+  )
+{
+  INT32         Pinctrl;
+  INT32         Function;
+  INT32         Group;
+  INT32         Length;
+  CONST UINT32  *Pins;
+  UINT32        Cells[4];
+
+  Pinctrl = FdtParentOffset (Fdt, FdtTouchGpioNode (Fdt, Bank));
+  if (Pinctrl < 0) {
+    return 0;
+  }
+
+  //
+  // rockchip,pins = <bank pin function &pcfg>, under /pinctrl/<function>/
+  //
+  FdtForEachSubnode (Function, Fdt, Pinctrl) {
+    FdtForEachSubnode (Group, Fdt, Function) {
+      Pins = FdtGetProp (Fdt, Group, "rockchip,pins", &Length);
+      if ((Pins != NULL) && (Length == 4 * sizeof (UINT32)) &&
+          (Fdt32ToCpu (Pins[0]) == Bank) && (Fdt32ToCpu (Pins[1]) == Pin) &&
+          (Fdt32ToCpu (Pins[2]) == 0) && (Fdt32ToCpu (Pins[3]) == PcfgPhandle))
+      {
+        return FdtTouchPhandle (Fdt, Group);
+      }
+    }
+  }
+
+  Function = FdtSubnodeOffset (Fdt, Pinctrl, "uefi-dsi-touch");
+  if (Function < 0) {
+    Function = FdtAddSubnode (Fdt, Pinctrl, "uefi-dsi-touch");
+    if (Function < 0) {
+      return 0;
+    }
+  }
+
+  Group = FdtAddSubnode (Fdt, Function, Name);
+  if (Group < 0) {
+    return 0;
+  }
+
+  Cells[0] = CpuToFdt32 (Bank);
+  Cells[1] = CpuToFdt32 (Pin);
+  Cells[2] = 0;
+  Cells[3] = CpuToFdt32 (PcfgPhandle);
+  if (FdtSetProp (Fdt, Group, "rockchip,pins", Cells, sizeof (Cells)) < 0) {
+    return 0;
+  }
+
+  return FdtTouchPhandle (Fdt, Group);
+}
+
+/**
+  The phandle of /pinctrl/<Name> (pcfg-pull-up, pcfg-pull-none), 0 if none.
+**/
+STATIC
+UINT32
+FdtTouchPcfg (
+  IN VOID         *Fdt,
+  IN UINT8        Bank,
+  IN CONST CHAR8  *Name
+  )
+{
+  INT32  Pinctrl;
+  INT32  Node;
+
+  Pinctrl = FdtParentOffset (Fdt, FdtTouchGpioNode (Fdt, Bank));
+  if (Pinctrl < 0) {
+    return 0;
+  }
+
+  Node = FdtSubnodeOffset (Fdt, Pinctrl, Name);
+  if (Node < 0) {
+    return 0;
+  }
+
+  return FdtTouchPhandle (Fdt, Node);
+}
+
+/**
+  Touch Screen in the OS: with the DSI screen in use, its touch controller
+  under its I2C bus, unless the tree has a device at that address already
+  (a DTB override that describes the screen, or a second run).
+
+  The firmware's DTB has no __symbols__, so the GPIO controllers, the pin
+  configs and the bus are found by alias and path; pin groups the tree
+  has already for the same pins are reused.
+**/
+STATIC
+VOID
+FdtFixupDsiTouch (
+  IN VOID  *Fdt
+  )
+{
+  DSI_PANEL_TOUCH_INFO  Touch;
+  CHAR8                 Path[48];
+  INT32                 Bus;
+  INT32                 Node;
+  INT32                 Ret;
+  UINT32                IrqCtl;
+  UINT32                ResetCtl;
+  UINT32                PinGroups[2];
+  UINTN                 PinGroupCount;
+  UINT32                Pcfg;
+  UINT32                Cells[3];
+
+  if (PcdGet8 (PcdFdtDsiTouch) == FDT_DSI_TOUCH_OFF) {
+    return;
+  }
+
+  if (PcdGet64 (PcdDisplayScanoutBase) == 0) {
+    DEBUG ((DEBUG_INFO, "FdtDxe: DSI touch: the DSI screen is not in use\n"));
+    return;
+  }
+
+  if (EFI_ERROR (DsiPanelGetTouchInfo (&Touch))) {
+    return;
+  }
+
+  AsciiSPrint (Path, sizeof (Path), "i2c%u", Touch.I2cBus);
+  Bus = FdtPathOffset (Fdt, Path);
+  if (Bus < 0) {
+    AsciiSPrint (Path, sizeof (Path), "/i2c@%x", (UINT32)I2C_BASE (Touch.I2cBus));
+    Bus = FdtPathOffset (Fdt, Path);
+  }
+
+  if (Bus < 0) {
+    DEBUG ((DEBUG_WARN, "FdtDxe: DSI touch: no node for I2C%u\n", Touch.I2cBus));
+    return;
+  }
+
+  FdtForEachSubnode (Node, Fdt, Bus) {
+    if (FdtGetU32Prop (Fdt, Node, "reg", MAX_UINT32) == Touch.Address) {
+      DEBUG ((
+        DEBUG_INFO,
+        "FdtDxe: DSI touch: I2C%u 0x%02x is in the tree already (%a), left as it is\n",
+        Touch.I2cBus,
+        Touch.Address,
+        FdtGetName (Fdt, Node, NULL)
+        ));
+      return;
+    }
+  }
+
+  //
+  // Phandles first: giving a node one moves the others.
+  //
+  IrqCtl = 0;
+  Node   = FdtTouchGpioNode (Fdt, Touch.IrqBank);
+  if (Node >= 0) {
+    IrqCtl = FdtTouchPhandle (Fdt, Node);
+  }
+
+  ResetCtl = 0;
+  if (Touch.ResetBank != DSI_PANEL_TOUCH_NO_GPIO) {
+    Node = FdtTouchGpioNode (Fdt, Touch.ResetBank);
+    if (Node >= 0) {
+      ResetCtl = FdtTouchPhandle (Fdt, Node);
+    }
+  }
+
+  if ((IrqCtl == 0) || ((Touch.ResetBank != DSI_PANEL_TOUCH_NO_GPIO) && (ResetCtl == 0))) {
+    DEBUG ((DEBUG_WARN, "FdtDxe: DSI touch: no GPIO controller for its pins\n"));
+    return;
+  }
+
+  //
+  // Pin groups, when the tree has the pin configs; without them the GPIO
+  // driver still muxes the pins, the pulls stay as the firmware left them.
+  //
+  PinGroupCount = 0;
+  Pcfg          = FdtTouchPcfg (Fdt, Touch.IrqBank, Touch.IrqPullUp ? "pcfg-pull-up" : "pcfg-pull-none");
+  if (Pcfg != 0) {
+    PinGroups[PinGroupCount] = FdtTouchPinGroup (Fdt, Touch.IrqBank, Touch.IrqPin, Pcfg, "touch-int");
+    if (PinGroups[PinGroupCount] != 0) {
+      PinGroupCount++;
+    }
+  }
+
+  if (Touch.ResetBank != DSI_PANEL_TOUCH_NO_GPIO) {
+    Pcfg = FdtTouchPcfg (Fdt, Touch.ResetBank, "pcfg-pull-none");
+    if (Pcfg != 0) {
+      PinGroups[PinGroupCount] = FdtTouchPinGroup (Fdt, Touch.ResetBank, Touch.ResetPin, Pcfg, "touch-rst");
+      if (PinGroups[PinGroupCount] != 0) {
+        PinGroupCount++;
+      }
+    }
+  }
+
+  //
+  // The bus. Offsets moved: look it up again.
+  //
+  Bus = FdtPathOffset (Fdt, Path);
+  if (Bus < 0) {
+    return;
+  }
+
+  Node = -1;
+  Ret  = FdtSetPropString (Fdt, Bus, "status", "okay");
+  if ((Ret >= 0) && (Touch.I2cHz != 0)) {
+    Ret = FdtSetPropU32 (Fdt, Bus, "clock-frequency", Touch.I2cHz);
+  }
+
+  if (Ret >= 0) {
+    AsciiSPrint (Path, sizeof (Path), "touchscreen@%x", Touch.Address);
+    Node = FdtAddSubnode (Fdt, Bus, Path);
+    Ret  = Node;
+  }
+
+  if (Ret >= 0) {
+    Ret = FdtSetPropString (Fdt, Node, "compatible", Touch.Compatible);
+  }
+
+  if (Ret >= 0) {
+    Ret = FdtSetPropU32 (Fdt, Node, "reg", Touch.Address);
+  }
+
+  //
+  // interrupt-parent and interrupts, as the overlays for this screen have
+  // them, so that one applied over this node changes nothing.
+  //
+  if (Ret >= 0) {
+    Ret = FdtSetPropU32 (Fdt, Node, "interrupt-parent", IrqCtl);
+  }
+
+  if (Ret >= 0) {
+    Cells[0] = CpuToFdt32 (Touch.IrqPin);
+    Cells[1] = CpuToFdt32 (Touch.IrqType);
+    Ret      = FdtSetProp (Fdt, Node, "interrupts", Cells, 2 * sizeof (UINT32));
+  }
+
+  if ((Ret >= 0) && (Touch.ResetBank != DSI_PANEL_TOUCH_NO_GPIO)) {
+    Cells[0] = CpuToFdt32 (ResetCtl);
+    Cells[1] = CpuToFdt32 (Touch.ResetPin);
+    Cells[2] = CpuToFdt32 (Touch.ResetActiveLow ? 1 : 0);   // GPIO_ACTIVE_LOW
+    Ret      = FdtSetProp (Fdt, Node, "reset-gpios", Cells, 3 * sizeof (UINT32));
+  }
+
+  if ((Ret >= 0) && (PinGroupCount > 0)) {
+    Ret = FdtSetPropString (Fdt, Node, "pinctrl-names", "default");
+    if (Ret >= 0) {
+      Cells[0] = CpuToFdt32 (PinGroups[0]);
+      Cells[1] = CpuToFdt32 (PinGroups[1]);
+      Ret      = FdtSetProp (Fdt, Node, "pinctrl-0", Cells, PinGroupCount * sizeof (UINT32));
+    }
+  }
+
+  if (Ret >= 0) {
+    Ret = FdtSetPropU32 (Fdt, Node, "touchscreen-size-x", Touch.SizeX);
+  }
+
+  if (Ret >= 0) {
+    Ret = FdtSetPropU32 (Fdt, Node, "touchscreen-size-y", Touch.SizeY);
+  }
+
+  if ((Ret >= 0) && Touch.InvertedX) {
+    Ret = FdtSetPropEmpty (Fdt, Node, "touchscreen-inverted-x");
+  }
+
+  if ((Ret >= 0) && Touch.InvertedY) {
+    Ret = FdtSetPropEmpty (Fdt, Node, "touchscreen-inverted-y");
+  }
+
+  if ((Ret >= 0) && Touch.SwappedXY) {
+    Ret = FdtSetPropEmpty (Fdt, Node, "touchscreen-swapped-x-y");
+  }
+
+  if (Ret < 0) {
+    DEBUG ((DEBUG_ERROR, "FdtDxe: DSI touch: %a\n", FdtStrerror (Ret)));
+    //
+    // Half a node is worse than none.
+    //
+    if (Node >= 0) {
+      FdtDelNode (Fdt, Node);
+    }
+
+    return;
+  }
+
+  DEBUG ((
+    DEBUG_INFO,
+    "FdtDxe: DSI touch: %a at I2C%u 0x%02x added, bus at %u Hz\n",
+    Touch.Compatible,
+    Touch.I2cBus,
+    Touch.Address,
+    Touch.I2cHz
+    ));
+}
+
 STATIC
 EFI_STATUS
 ApplyPlatformFdtFixups (
@@ -924,6 +1302,7 @@ ApplyPlatformFdtFixups (
   // at start, before any GOP exists; NotifyReadyToBoot does it then.
   //
   FdtFixupForceGop (*Fdt);
+  FdtFixupDsiTouch (*Fdt);
 
   return EFI_SUCCESS;
 }
@@ -1572,6 +1951,7 @@ NotifyReadyToBoot (
   //
   if (!EFI_ERROR (EfiGetSystemConfigurationTable (&gFdtTableGuid, &Dtb)) && (Dtb == mPlatformFdt)) {
     FdtFixupForceGop (Dtb);
+    FdtFixupDsiTouch (Dtb);
   }
 
   if (PcdGet8 (PcdFdtSupportOverrides) == 0) {
@@ -1653,7 +2033,9 @@ FdtDxeInitialize (
     return Status;
   }
 
-  if ((PcdGet8 (PcdFdtForceGop) != 0) || (PcdGet8 (PcdFdtSupportOverrides) != 0)) {
+  if ((PcdGet8 (PcdFdtForceGop) != 0) || (PcdGet8 (PcdFdtDsiTouch) != 0) ||
+      (PcdGet8 (PcdFdtSupportOverrides) != 0))
+  {
     Status = gBS->CreateEventEx (
                     EVT_NOTIFY_SIGNAL,
                     TPL_CALLBACK,
