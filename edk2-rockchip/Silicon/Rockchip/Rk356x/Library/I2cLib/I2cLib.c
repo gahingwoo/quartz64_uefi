@@ -20,6 +20,23 @@
 #define I2C_REFCLK              24000000
 #define I2C_BUSCLK              100000
 
+/*
+ * clk_i2c (CRU_CLKSEL_CON71[9:8]) feeds I2C1..I2C5:
+ * 0 = gpll_200m, 1 = gpll_100m, 2 = xin24m, 3 = cpll_100m.
+ */
+#define CRU_CLKSEL_CON71_CLK_I2C_SEL_SHIFT  8
+#define CRU_CLKSEL_CON71_CLK_I2C_SEL_MASK   (0x3U << CRU_CLKSEL_CON71_CLK_I2C_SEL_SHIFT)
+
+#define I2C_MAX_BUS_SPEEDS      4
+
+typedef struct {
+  EFI_PHYSICAL_ADDRESS  Base;
+  UINT32                Hz;
+} I2C_BUS_SPEED;
+
+/* Buses a caller of this library instance asked a speed for. */
+STATIC I2C_BUS_SPEED  mBusSpeed[I2C_MAX_BUS_SPEEDS];
+
 #define RKI2C_CON               0x000
 #define	 ACT2NAK	              BIT6
 #define	 ACK		                BIT5
@@ -62,6 +79,8 @@ I2cInit (
   INT32 Div;
   UINT32 SclHigh;
   UINT32 SclLow;
+  UINTN Index;
+  UINT32 ClkRate;
 
   /*
    * SCL frequency is calculated by the following formula:
@@ -70,6 +89,31 @@ I2cInit (
    * SCL = PCLK / SCLK Divisor
    */
   Div = ((I2C_REFCLK + I2C_BUSCLK * 8 - 1) / I2C_BUSCLK) - 2;
+
+  /*
+   * A bus with a speed set through I2cSetBusFrequency gets the divider the
+   * Linux rk3x driver computes, DIV_ROUND_UP (clk, 8 * scl) - 2, from the
+   * real input clock. Every other bus keeps the divider above.
+   */
+  for (Index = 0; Index < I2C_MAX_BUS_SPEEDS; Index++) {
+    if (mBusSpeed[Index].Base == I2cBase && mBusSpeed[Index].Hz != 0) {
+      if (I2cBase == I2C0_BASE) {
+        ClkRate = 24000000;     /* PMU I2C0: clk_i2c0 from xin24m */
+      } else {
+        switch ((MmioRead32 (CRU_BASE + 0x100 + 71 * 4) & CRU_CLKSEL_CON71_CLK_I2C_SEL_MASK) >>
+                CRU_CLKSEL_CON71_CLK_I2C_SEL_SHIFT) {
+        case 0:  ClkRate = 200000000; break;
+        case 2:  ClkRate = 24000000;  break;
+        default: ClkRate = 100000000; break;
+        }
+      }
+      Div = (INT32)((ClkRate + mBusSpeed[Index].Hz * 8 - 1) / (mBusSpeed[Index].Hz * 8)) - 2;
+      if (Div < 0) {
+        Div = 0;
+      }
+      break;
+    }
+  }
   ASSERT (Div >= 0);
   SclLow = Div / 2;
   if (Div % 2 == 0) {
@@ -84,6 +128,25 @@ I2cInit (
   MmioWrite32 (I2cBase + RKI2C_CON, 0);
   MmioWrite32 (I2cBase + RKI2C_IEN, 0);
   MmioWrite32 (I2cBase + RKI2C_IPD, MmioRead32 (I2cBase + RKI2C_IPD));
+}
+
+EFI_STATUS
+I2cSetBusFrequency (
+  IN EFI_PHYSICAL_ADDRESS I2cBase,
+  IN UINT32 Hz
+  )
+{
+  UINTN Index;
+
+  for (Index = 0; Index < I2C_MAX_BUS_SPEEDS; Index++) {
+    if (mBusSpeed[Index].Base == I2cBase || mBusSpeed[Index].Base == 0) {
+      mBusSpeed[Index].Base = I2cBase;
+      mBusSpeed[Index].Hz   = Hz;
+      return EFI_SUCCESS;
+    }
+  }
+
+  return EFI_OUT_OF_RESOURCES;
 }
 
 STATIC
