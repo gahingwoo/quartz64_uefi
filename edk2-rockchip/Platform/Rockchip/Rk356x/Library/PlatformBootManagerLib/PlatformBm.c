@@ -6,6 +6,8 @@
   Copyright (c) 2004 - 2018, Intel Corporation. All rights reserved.<BR>
   Copyright (c) 2016, Linaro Ltd. All rights reserved.<BR>
   Copyright (c) 2021, Semihalf All rights reserved.<BR>
+  Copyright (c) 2023-2024, Mario Balanica <mariobalanica02@gmail.com>
+  Copyright (c) 2026, gahingwoo <gahing@gahingwoo.com>
 
   SPDX-License-Identifier: BSD-2-Clause-Patent
 
@@ -15,11 +17,13 @@
 #include <Library/BootLogoLib.h>
 #include <Library/CapsuleLib.h>
 #include <Library/DevicePathLib.h>
+#include <Library/HiiLib.h>
 #include <Library/HobLib.h>
 #include <Library/PcdLib.h>
 #include <Library/UefiBootManagerLib.h>
 #include <Library/UefiLib.h>
 #include <Library/UefiRuntimeServicesTableLib.h>
+#include <Protocol/AbsolutePointer.h>
 #include <Protocol/BootManagerPolicy.h>
 #include <Protocol/DevicePath.h>
 #include <Protocol/EsrtManagement.h>
@@ -29,13 +33,165 @@
 #include <Protocol/PciIo.h>
 #include <Protocol/PciRootBridgeIo.h>
 #include <Protocol/PlatformBootManager.h>
+#include <Protocol/SimpleTextIn.h>
 #include <Guid/BootDiscoveryPolicy.h>
 #include <Guid/EventGroup.h>
+#include <Guid/MdeModuleHii.h>
 #include <Guid/NonDiscoverableDevice.h>
 #include <Guid/TtyTerm.h>
 #include <Guid/SerialPortLibVendor.h>
 
 #include "PlatformBm.h"
+
+//
+// What the keys do during the boot countdown, as on the RK3576 boards
+// (edk2-rk3576 PlatformBm.c). These literals are what the serial console
+// gets, through Print (), which cannot draw Chinese; the copy under the
+// logo comes from PlatformBmStrings.uni, in the language being shown.
+//
+#define BOOT_PROMPT  L"Setup (ESC/F2)   Shell (F1)   Reset to MaskROM (F4)   Continue (Enter)"
+//
+// The same with a touch screen that types keys (TouchKeysDxe on the
+// TaishanPi 1M): what the fingers do goes into the prompt, since a board
+// with a screen may have no keyboard at all.
+//
+#define BOOT_PROMPT_TOUCH  L"Setup (ESC/F2, or two fingers)   Shell (F1)   MaskROM (F4)   Continue (Enter, or tap)"
+
+extern UINT8  PlatformBootManagerLibStrings[];
+
+STATIC EFI_GUID  mPlatformBmStringsGuid = {
+  0x49e466f8, 0x3197, 0x4e68, { 0x94, 0x6d, 0xd6, 0x7e, 0xb1, 0x8e, 0x00, 0x7e }
+};
+
+/**
+  The HII handle of PlatformBmStrings.uni, added to the HII database the
+  first time it is asked for.  NULL when that failed.
+**/
+STATIC
+EFI_HII_HANDLE
+PlatformBmStrings (
+  VOID
+  )
+{
+  STATIC EFI_HII_HANDLE  HiiHandle;
+
+  if (HiiHandle == NULL) {
+    HiiHandle = HiiAddPackages (&mPlatformBmStringsGuid, NULL, PlatformBootManagerLibStrings, NULL);
+  }
+
+  return HiiHandle;
+}
+
+/**
+  Is there a touch screen that acts as a keyboard?  It is the one device
+  that is both a text input and an absolute pointer; the console splitter's
+  own handle has both too and is left out.
+**/
+STATIC
+BOOLEAN
+PlatformHasTouchKeys (
+  VOID
+  )
+{
+  STATIC BOOLEAN  Known;
+  STATIC BOOLEAN  Present;
+  EFI_HANDLE      *Handles;
+  UINTN           Count;
+  UINTN           Index;
+  VOID            *Interface;
+
+  if (Known) {
+    return Present;
+  }
+
+  Known = TRUE;
+  if (EFI_ERROR (gBS->LocateHandleBuffer (ByProtocol, &gEfiAbsolutePointerProtocolGuid, NULL, &Count, &Handles))) {
+    return FALSE;
+  }
+
+  for (Index = 0; Index < Count; Index++) {
+    if ((Handles[Index] != gST->ConsoleInHandle) &&
+        !EFI_ERROR (gBS->HandleProtocol (Handles[Index], &gEfiSimpleTextInProtocolGuid, &Interface)))
+    {
+      Present = TRUE;
+      break;
+    }
+  }
+
+  FreePool (Handles);
+  return Present;
+}
+
+/**
+  The boot prompt for under the logo, in the platform language.
+
+  BootLogoUpdateProgress () centres its title as StrLen () narrow cells.  A
+  wide character takes two, and the \wide / \narrow markers take none, so
+  the string is given as many leading NARROW_CHARs (drawn as nothing) as it
+  has wide characters beyond its markers, and is centred again.
+
+  @return The prompt.  Never NULL; falls back to the English literals.
+**/
+STATIC
+CONST CHAR16 *
+PlatformBmLogoPrompt (
+  VOID
+  )
+{
+  STATIC CHAR16   *Prompt;
+  EFI_HII_HANDLE  HiiHandle;
+  CHAR16          *Text;
+  UINTN           Index;
+  UINTN           Wide;
+  UINTN           Markers;
+  UINTN           Pad;
+  BOOLEAN         InWide;
+
+  if (Prompt != NULL) {
+    return Prompt;
+  }
+
+  HiiHandle = PlatformBmStrings ();
+  Text      = NULL;
+  if (HiiHandle != NULL) {
+    Text = HiiGetString (
+             HiiHandle,
+             PlatformHasTouchKeys () ? STRING_TOKEN (STR_BOOT_PROMPT_TOUCH) : STRING_TOKEN (STR_BOOT_PROMPT),
+             NULL
+             );
+  }
+
+  if (Text == NULL) {
+    return PlatformHasTouchKeys () ? BOOT_PROMPT_TOUCH : BOOT_PROMPT;
+  }
+
+  Wide    = 0;
+  Markers = 0;
+  InWide  = FALSE;
+  for (Index = 0; Text[Index] != L'\0'; Index++) {
+    if ((Text[Index] == WIDE_CHAR) || (Text[Index] == NARROW_CHAR)) {
+      InWide = (BOOLEAN)(Text[Index] == WIDE_CHAR);
+      Markers++;
+    } else if (InWide) {
+      Wide++;
+    }
+  }
+
+  Pad    = (Wide > Markers) ? Wide - Markers : 0;
+  Prompt = AllocatePool ((Pad + Index + 1) * sizeof (CHAR16));
+  if (Prompt == NULL) {
+    FreePool (Text);
+    return PlatformHasTouchKeys () ? BOOT_PROMPT_TOUCH : BOOT_PROMPT;
+  }
+
+  for (Index = 0; Index < Pad; Index++) {
+    Prompt[Index] = NARROW_CHAR;
+  }
+
+  StrCpyS (&Prompt[Pad], StrLen (Text) + 1, Text);
+  FreePool (Text);
+  return Prompt;
+}
 
 #define DP_NODE_LEN(Type)  { (UINT8)sizeof (Type), (UINT8)(sizeof (Type) >> 8) }
 
@@ -456,6 +612,15 @@ PlatformRegisterFvBootOption (
   if (OptionIndex == -1) {
     Status = EfiBootManagerAddLoadOptionVariable (&NewOption, MAX_UINTN);
     ASSERT_EFI_ERROR (Status);
+  } else {
+    NewOption.OptionNumber = BootOptions[OptionIndex].OptionNumber;
+  }
+
+  //
+  // Also for an option that is already there: a variable store from an
+  // older build has the option with another hot key, or with none.
+  //
+  if ((Key != NULL) && (NewOption.OptionNumber != LoadOptionNumberUnassigned)) {
     Status = EfiBootManagerAddKeyOptionVariable (
                NULL,
                (UINT16)NewOption.OptionNumber,
@@ -653,7 +818,9 @@ PlatformRegisterOptionsAndKeys (
 {
   EFI_STATUS                    Status;
   EFI_INPUT_KEY                 Enter;
+  EFI_INPUT_KEY                 F1;
   EFI_INPUT_KEY                 F2;
+  EFI_INPUT_KEY                 F4;
   EFI_INPUT_KEY                 Esc;
   EFI_BOOT_MANAGER_LOAD_OPTION  BootOption;
 
@@ -692,6 +859,22 @@ PlatformRegisterOptionsAndKeys (
              NULL
              );
   ASSERT (Status == EFI_SUCCESS || Status == EFI_ALREADY_STARTED);
+
+  //
+  // Register the UEFI Shell, with F1 as on the RK3576 boards.
+  //
+  F1.ScanCode    = SCAN_F1;
+  F1.UnicodeChar = CHAR_NULL;
+  PlatformRegisterFvBootOption (&gUefiShellFileGuid, L"UEFI Shell", 0, &F1);
+
+  //
+  // Register "Reset to MaskROM" (Applications/MaskromReset), F4.  It is a
+  // boot option, so it is also in the Boot Manager, and an OS can ask for
+  // it once with BootNext.
+  //
+  F4.ScanCode    = SCAN_F4;
+  F4.UnicodeChar = CHAR_NULL;
+  PlatformRegisterFvBootOption (&gRockchipMaskromResetFileGuid, L"Reset to MaskROM", 0, &F4);
 }
 
 //
@@ -1001,7 +1184,6 @@ PlatformBootManagerAfterConsole (
   UINTN                         FirmwareVerLength;
   UINTN                         PosX;
   UINTN                         PosY;
-  EFI_INPUT_KEY                 Key;
 
   FirmwareVerLength = StrLen (PcdGetPtr (PcdFirmwareVersionString));
 
@@ -1017,7 +1199,7 @@ PlatformBootManagerAfterConsole (
         );
     }
 
-    Print (L"Press ESCAPE for boot options ");
+    Print (L"%s ", PlatformHasTouchKeys () ? BOOT_PROMPT_TOUCH : BOOT_PROMPT);
   } else if (FirmwareVerLength > 0) {
     Status = gBS->HandleProtocol (
                     gST->ConsoleOutHandle,
@@ -1057,11 +1239,9 @@ PlatformBootManagerAfterConsole (
   HandleCapsules ();
 
   //
-  // Register UEFI Shell
+  // The UEFI Shell is registered in PlatformRegisterOptionsAndKeys (), with
+  // F1 instead of 's'.
   //
-  Key.ScanCode    = SCAN_NULL;
-  Key.UnicodeChar = L's';
-  PlatformRegisterFvBootOption (&gUefiShellFileGuid, L"UEFI Shell", 0, &Key);
 }
 
 /**
@@ -1089,7 +1269,7 @@ PlatformBootManagerWaitCallback (
   Status = BootLogoUpdateProgress (
              White.Pixel,
              Black.Pixel,
-             L"Press ESCAPE for boot options",
+             (CHAR16 *)PlatformBmLogoPrompt (),
              White.Pixel,
              (Timeout - TimeoutRemain) * 100 / Timeout,
              0

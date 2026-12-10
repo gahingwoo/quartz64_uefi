@@ -27,6 +27,7 @@
 [Sources]
   PlatformBm.c
   PlatformBm.h
+  PlatformBmStrings.uni
 
 [Packages]
   ArmPkg/ArmPkg.dec
@@ -34,6 +35,7 @@
   MdeModulePkg/MdeModulePkg.dec
   MdePkg/MdePkg.dec
   ShellPkg/ShellPkg.dec
+  Silicon/Rockchip/Rk356x/Rk356x.dec
 
 [LibraryClasses]
   BaseLib
@@ -43,6 +45,7 @@
   DebugLib
   DevicePathLib
   DxeServicesLib
+  HiiLib
   HobLib
   MemoryAllocationLib
   PcdLib
@@ -79,8 +82,11 @@
   gEfiEndOfDxeEventGroupGuid
   gEfiTtyTermGuid
   gUefiShellFileGuid
+  gRockchipMaskromResetFileGuid
 
 [Protocols]
+  gEfiAbsolutePointerProtocolGuid
+  gEfiSimpleTextInProtocolGuid
   gEdkiiNonDiscoverableDeviceProtocolGuid
   gEfiBootManagerPolicyProtocolGuid
   gEfiDevicePathProtocolGuid
