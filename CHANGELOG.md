@@ -6,7 +6,7 @@ First image for the JLCLab (LCKFB) TaishanPi 1M (RK3566), file `TAISHANPI-1M_EFI
 * Simplified Chinese UI, board logo, USB mouse, and a Boot Manager entry that resets the board into MaskROM.
 * Tested on the board: setup screen on the 3.1in screen, touch, Chinese UI, logo, reset to MaskROM.
 * Not tested yet: the on-screen keyboard in use, shutdown, starting Linux through UEFI.
-* Known limit: Linux started through this firmware has no picture on the 3.1in screen until the panel is in mainline Linux. HDMI and serial work as on the other boards.
+* Known limit: Linux started through this firmware has no picture on the 3.1in screen until the panel is in mainline Linux. HDMI has not been tried.
 
 #### v2.3
 
