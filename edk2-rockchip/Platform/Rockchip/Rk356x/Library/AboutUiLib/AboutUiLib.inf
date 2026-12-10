@@ -1,0 +1,68 @@
+## @file
+#
+#  The "About" page: firmware version, board, what the firmware found, and
+#  where the firmware comes from.  Linked into UiApp as a NULL library, like
+#  DeviceManagerUiLib, so it is a front page entry of its own; listed in the
+#  DSC after BootMaintenanceManagerUiLib so it comes after that entry.
+#
+#  From edk2-rk3576 (Silicon/Rockchip/RK3576/Library/AboutUiLib).
+#
+#  Copyright (c) 2026, gahingwoo <gahing@gahingwoo.com>
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+#
+##
+
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = AboutUiLib
+  FILE_GUID                      = f3f1b090-2679-4edb-9ff9-b085e9b93a81
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = NULL|DXE_DRIVER UEFI_APPLICATION
+  CONSTRUCTOR                    = AboutUiLibConstructor
+  DESTRUCTOR                     = AboutUiLibDestructor
+
+[Sources]
+  AboutFormSetGuid.h
+  AboutUiLib.c
+  AboutUiLibVfr.vfr
+  AboutUiLibStrings.uni
+
+[Packages]
+  ArmPkg/ArmPkg.dec
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  Platform/Rockchip/Rk356x/Rk356x.dec
+  Silicon/Rockchip/Rk356x/Rk356x.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  HiiLib
+  MemoryAllocationLib
+  PcdLib
+  PrintLib
+  UefiBootServicesTableLib
+  UefiRuntimeServicesTableLib
+
+[Guids]
+  gEfiIfrFrontPageGuid                          ## CONSUMES ## GUID (formset class: listed on the front page)
+
+[Protocols]
+  gEfiDevicePathProtocolGuid                    ## PRODUCES
+  gEfiHiiConfigAccessProtocolGuid               ## PRODUCES
+  gArmScmiClockProtocolGuid                     ## SOMETIMES_CONSUMES
+  gEfiSmbiosProtocolGuid                        ## SOMETIMES_CONSUMES
+  gEfiGraphicsOutputProtocolGuid                ## SOMETIMES_CONSUMES
+  gEfiAbsolutePointerProtocolGuid               ## SOMETIMES_CONSUMES
+  gEfiSimpleTextInProtocolGuid                  ## SOMETIMES_CONSUMES
+
+[FixedPcd]
+  gRk356xTokenSpaceGuid.PcdPlatformName
+  gRk356xTokenSpaceGuid.PcdPlatformVendorName
+  gRk356xTokenSpaceGuid.PcdCpuName
+
+[Pcd]
+  gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVersionString

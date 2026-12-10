@@ -614,6 +614,10 @@
       NULL|MdeModulePkg/Library/BootManagerUiLib/BootManagerUiLib.inf
       NULL|MdeModulePkg/Library/BootMaintenanceManagerUiLib/BootMaintenanceManagerUiLib.inf
       NULL|MdeModulePkg/Library/BootDiscoveryPolicyUiLib/BootDiscoveryPolicyUiLib.inf
+      # The About page, a front page entry of its own.  It is listed in the
+      # order the library constructors register their forms, so keep it
+      # after the menus above.
+      NULL|Platform/Rockchip/Rk356x/Library/AboutUiLib/AboutUiLib.inf
   }
   MdeModulePkg/Universal/BootManagerPolicyDxe/BootManagerPolicyDxe.inf
 
