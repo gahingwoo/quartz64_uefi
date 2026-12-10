@@ -70,6 +70,13 @@
   # NULL reads return zeros at boot time (Ventoy's ISO drivers read address 0)
   Silicon/Rockchip/Rk356x/Drivers/NullPageDxe/NullPageDxe.inf
 
+[PcdsFeatureFlag.common]
+  #
+  # ACPI mode: power the Mali-G52 and set its clock for Windows (GPU0,
+  # RKCP6402; PlatformAcpiDxe/Gpu.c). vdd_gpu is RK809 DCDC_REG2 on I2C0.
+  #
+  gRk356xTokenSpaceGuid.PcdGpuAcpiPowerOn|TRUE
+
 [PcdsFixedAtBuild.common]
   #
   # Platform identification

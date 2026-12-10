@@ -20,8 +20,11 @@
 
 [Sources]
   PlatformAcpiDxe.c
+  Gpu.c
+  Gpu.h
 
 [Packages]
+  ArmPkg/ArmPkg.dec
   EmbeddedPkg/EmbeddedPkg.dec
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
@@ -33,16 +36,24 @@
   DebugLib
   DxeServicesLib
   AcpiLib
+  I2cLib
+  IoLib
   MemoryAllocationLib
+  PcdLib
+  TimerLib
   UefiBootServicesTableLib
   UefiDriverEntryPoint
 
 [Guids]
+  gEfiEndOfDxeEventGroupGuid
 
 [Protocols]
 
 [Pcd]
   gRk356xTokenSpaceGuid.PcdSystemTableMode
+
+[FeaturePcd]
+  gRk356xTokenSpaceGuid.PcdGpuAcpiPowerOn
 
 [Depex]
   gEfiAcpiTableProtocolGuid

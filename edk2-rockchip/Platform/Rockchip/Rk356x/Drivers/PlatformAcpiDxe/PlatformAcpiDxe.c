@@ -16,11 +16,31 @@
 #include <Library/UefiBootServicesTableLib.h>
 #include <Library/UefiLib.h>
 #include <Library/AcpiLib.h>
+#include <Library/PcdLib.h>
 #include <ConfigVars.h>
+
+#include "Gpu.h"
 
 STATIC CONST EFI_GUID mAcpiTableFile = {
   0x0FBE0D20, 0x3528, 0x4F07, { 0x83, 0x8B, 0x9A, 0x71, 0x1C, 0x62, 0x65, 0x4f }
 };
+
+/*
+ * At the end of DXE, when the PMIC's I2C pins are set up (BoardInitDxe)
+ * and the SCMI clock protocol is there: the GPU for an OS that cannot
+ * power it itself (Gpu.c).
+ */
+STATIC
+VOID
+EFIAPI
+GpuEndOfDxe (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
+  )
+{
+  gBS->CloseEvent (Event);
+  Rk356xGpuPowerOn ();
+}
 
 EFI_STATUS
 EFIAPI
@@ -29,6 +49,8 @@ PlatformAcpiDriverEntryPoint (
   IN EFI_SYSTEM_TABLE   *SystemTable
   )
 {
+  EFI_EVENT  Event;
+
   switch (PcdGet32 (PcdSystemTableMode)) {
   case SYSTEM_TABLE_MODE_BOTH:
   case SYSTEM_TABLE_MODE_ACPI:
@@ -36,6 +58,12 @@ PlatformAcpiDriverEntryPoint (
   default:
     DEBUG ((DEBUG_ERROR, "Not installing ACPI tables (user config)\n"));
     return EFI_SUCCESS;
+  }
+
+  /* ACPI only: in Device Tree mode Linux powers the GPU itself. */
+  if (FeaturePcdGet (PcdGpuAcpiPowerOn)) {
+    gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, GpuEndOfDxe, NULL,
+                        &gEfiEndOfDxeEventGroupGuid, &Event);
   }
 
   return LocateAndInstallAcpiFromFv (&mAcpiTableFile);
