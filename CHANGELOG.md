@@ -1,3 +1,10 @@
+#### Unreleased (TaishanPi 1M)
+
+* 3.1in screen: boot loaders get a normal 800x480 graphics mode (GRUB and Ventoy menus in graphics, not text). Display > Screen Mode: Landscape (default) or Portrait (480x800, not turned).
+* Linux started through UEFI keeps a picture on the 3.1in screen: Device Tree > Force UEFI GOP Display is Auto (on with the DSI screen) by default. The console is portrait; add `fbcon=rotate:3` to turn it like the firmware's.
+* On-screen keyboard: Ctrl and Alt keys (Ctrl+U, Ctrl+D and the F keys for Ventoy without a USB keyboard). Hold two fingers on the screen for 0.7 s to open or close it.
+* Not board-tested.
+
 #### v2.3-tspi1m.1
 
 First image for the JLCLab (LCKFB) TaishanPi 1M (RK3566), file `TAISHANPI-1M_EFI.img.gz`. Write it to the eMMC or an SD card from sector 0, or use EDK2 Webflash or Maskrom Studio.

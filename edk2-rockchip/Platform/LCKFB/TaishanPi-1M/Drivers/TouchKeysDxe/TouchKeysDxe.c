@@ -16,6 +16,11 @@
  *    tap                Enter
  *    long press         Esc
  *    two fingers        Esc
+ *    two fingers held   open or close the on-screen keyboard (0.7 s); its
+ *                       Ctrl, Alt, F1-F12, Esc and Tab keys are what GRUB
+ *                       and Ventoy need without a USB keyboard, and the
+ *                       gesture works where the keyboard's toggle key is
+ *                       drawn over
  *
  *  It is a console input device like any other, so an OS loader that reads
  *  keys from the firmware (GRUB, the Windows boot manager) gets them too.
@@ -370,6 +375,8 @@ TouchPoll (
 
     if (mOskOwned) {
       mOskOwned = FALSE;
+    } else if (mTwoFingers && (mDownPolls >= LONG_PRESS_POLLS) && (mOsk != NULL)) {
+      mOsk->Toggle (mOsk);
     } else if (mTwoFingers) {
       TouchQueueKey (SCAN_ESC, 0);
     } else if (!mMoved) {
