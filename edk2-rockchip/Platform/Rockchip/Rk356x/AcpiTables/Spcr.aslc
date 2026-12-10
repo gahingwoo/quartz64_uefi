@@ -11,6 +11,7 @@
 #include <IndustryStandard/Acpi.h>
 #include <IndustryStandard/SerialPortConsoleRedirectionTable.h>
 #include <Library/AcpiLib.h>
+#include <Library/PcdLib.h>
 
 #include "AcpiHeader.h"
 
@@ -27,7 +28,13 @@ STATIC EFI_ACPI_SERIAL_PORT_CONSOLE_REDIRECTION_TABLE Spcr = {
   EFI_ACPI_SERIAL_PORT_CONSOLE_REDIRECTION_TABLE_INTERRUPT_TYPE_GIC,
   0,                      /* Irq */
   150,                    /* GlobalSystemInterrupt */
-  EFI_ACPI_SERIAL_PORT_CONSOLE_REDIRECTION_TABLE_BAUD_RATE_115200,
+  //
+  // SPCR has codes up to 115200 only; a port at any other rate (the TaishanPi
+  // 1M's runs at 1500000) is described as 0, "as is": the OS keeps the rate
+  // the firmware set.
+  //
+  (FixedPcdGet64 (PcdSerialBaudRate) == 115200) ?
+    EFI_ACPI_SERIAL_PORT_CONSOLE_REDIRECTION_TABLE_BAUD_RATE_115200 : 0,
   EFI_ACPI_SERIAL_PORT_CONSOLE_REDIRECTION_TABLE_PARITY_NO_PARITY,
   EFI_ACPI_SERIAL_PORT_CONSOLE_REDIRECTION_TABLE_STOP_BITS_1,
   0,                      /* Flow Control */

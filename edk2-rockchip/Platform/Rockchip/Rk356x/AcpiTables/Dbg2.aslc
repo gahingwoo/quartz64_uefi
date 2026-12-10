@@ -17,7 +17,11 @@
 
 #pragma pack(1)
 
-#define UART_STR { '\\', '_', 'S', 'B', '.', 'C', 'O', 'M', '0', 0x00 }
+//
+// The device for this port is Uart.asl's URT2 (PcdSerialRegisterBase); there
+// is no COM0.
+//
+#define UART_STR { '\\', '_', 'S', 'B', '.', 'U', 'R', 'T', '2', 0x00 }
 
 typedef struct {
   EFI_ACPI_DBG2_DEBUG_DEVICE_INFORMATION_STRUCT Dbg2Device;

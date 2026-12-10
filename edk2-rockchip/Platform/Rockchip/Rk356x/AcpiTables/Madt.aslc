@@ -72,7 +72,7 @@ EFI_ACPI_6_0_MULTIPLE_APIC_DESCRIPTION_TABLE Madt = {
     sizeof (EFI_ACPI_6_0_GICR_STRUCTURE),
     0,
     FixedPcdGet64 (PcdGicRedistributorsBase),
-    0xc0000
+    0x80000     // 4 cores x 128 KiB (rk356x-base.dtsi: GICR 0xfd460000 0x80000)
   },
   // GIC MSI Frame
   {

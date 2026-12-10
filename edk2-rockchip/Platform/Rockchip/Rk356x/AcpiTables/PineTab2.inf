@@ -51,6 +51,7 @@
 
   gEfiMdeModulePkgTokenSpaceGuid.PcdSerialRegisterBase
   gEfiMdeModulePkgTokenSpaceGuid.PcdSerialClockRate
+  gEfiMdeModulePkgTokenSpaceGuid.PcdSerialBaudRate
 
   gRk356xTokenSpaceGuid.PcdOhc0Status
   gRk356xTokenSpaceGuid.PcdOhc1Status
