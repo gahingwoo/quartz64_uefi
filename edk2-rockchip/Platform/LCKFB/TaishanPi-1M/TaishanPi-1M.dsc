@@ -60,7 +60,7 @@
   ExtrasPkg/Drivers/ZhHansFontDxe/ZhHansFontDxe.inf
 !endif
   Silicon/Rockchip/Rk356x/Drivers/ScreenshotDxe/ScreenshotDxe.inf
-  MdeModulePkg/Logo/LogoDxe.inf
+  Platform/LCKFB/TaishanPi-1M/Drivers/LogoDxe/LogoDxe.inf
 
 [PcdsFixedAtBuild.common]
   #

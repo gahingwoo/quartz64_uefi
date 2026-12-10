@@ -51,6 +51,6 @@ INF Platform/Rockchip/Rk356x/Drivers/PlatformSmbiosDxe/PlatformSmbiosDxe.inf
 INF MdeModulePkg/Universal/SmbiosDxe/SmbiosDxe.inf
 
 #
-# TianoCore logo (splash screen)
+# JLCLab logo (splash screen), as on the TaishanPi 3M
 #
-INF MdeModulePkg/Logo/LogoDxe.inf
+INF Platform/LCKFB/TaishanPi-1M/Drivers/LogoDxe/LogoDxe.inf
