@@ -82,6 +82,16 @@ CruSetHdmiClockRate (
   );
 
 VOID
+CruSetVpllRate (
+  IN UINTN Rate
+  );
+
+UINTN
+CruGetVpllRate (
+  VOID
+  );
+
+VOID
 CruSetGpllRate (
   IN UINTN Rate
   );

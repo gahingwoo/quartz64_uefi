@@ -29,6 +29,7 @@ typedef struct {
 
 STATIC CRU_PLL_RATE CruPllRates[] = {
     { .Rate = 1200000000, .RefDiv = 1, .FbDiv = 100, .PostDiv1 = 2, .PostDiv2 = 1, .Dsmpd = 1, .Frac = 0 },
+    { .Rate = 500000000,  .RefDiv = 1, .FbDiv = 125, .PostDiv1 = 6, .PostDiv2 = 1, .Dsmpd = 1, .Frac = 0 },
     { .Rate = 594000000,  .RefDiv = 1, .FbDiv = 99,  .PostDiv1 = 4, .PostDiv2 = 1, .Dsmpd = 1, .Frac = 0 },
     { .Rate = 297000000,  .RefDiv = 1, .FbDiv = 99,  .PostDiv1 = 4, .PostDiv2 = 2, .Dsmpd = 1, .Frac = 0 },
     { .Rate = 200000000,  .RefDiv = 1, .FbDiv = 100, .PostDiv1 = 3, .PostDiv2 = 4, .Dsmpd = 1, .Frac = 0 },
@@ -80,9 +81,11 @@ CruSetPllRate (
     UINT32 PllLockRetry = 0;
     UINTN ModeIndex;
 
-    ASSERT (PllNumber == CRU_GPLL);
+    ASSERT (PllNumber == CRU_GPLL || PllNumber == CRU_VPLL);
     if (PllNumber == CRU_GPLL) {
         ModeIndex = 2;
+    } else if (PllNumber == CRU_VPLL) {
+        ModeIndex = 6;      /* CRU_MODE_CON00[13:12], as in clk-rk3568.c */
     } else {
         ASSERT (FALSE);
         return;
@@ -501,6 +504,29 @@ CruDeassertSoftReset (
   )
 {
     MmioWrite32 (CRU_SOFTRST_CON (Index), 1U << (Bit + 16));
+}
+
+VOID
+CruSetVpllRate (
+  IN UINTN Rate
+  )
+{
+    CRU_PLL_RATE *PllRate;
+
+    PllRate = CruFindPllRate (Rate);
+    ASSERT (PllRate != NULL);
+
+    if (PllRate != NULL) {
+        CruSetPllRate (CRU_VPLL, PllRate);
+    }
+}
+
+UINTN
+CruGetVpllRate (
+  VOID
+  )
+{
+    return CruGetPllRate (CRU_VPLL);
 }
 
 VOID
