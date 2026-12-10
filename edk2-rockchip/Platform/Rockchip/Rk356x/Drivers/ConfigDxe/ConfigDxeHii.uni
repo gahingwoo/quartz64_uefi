@@ -84,6 +84,20 @@
                                                               "Also used: \\dtb\\overlays and \\dtb\\overlays\\<name>. If one overlay fails to apply, all of them are dropped.\n\n"
                                                               "To clear it, enter a single space."
 
+#string STR_DISPLAY_FORM_TITLE  #language en-US "Display"
+#string STR_DISPLAY_FORM_HELP   #language en-US "Which screen the firmware uses, and the brightness of the MIPI DSI screen."
+
+#string STR_DISPLAY_OUTPUT_PROMPT  #language en-US "Output"
+#string STR_DISPLAY_OUTPUT_HELP    #language en-US "Auto - the MIPI DSI screen when it is attached, otherwise HDMI.\n\n"
+                                                   "HDMI - HDMI only; the DSI screen is not looked for and stays dark.\n\n"
+                                                   "The firmware drives one screen at a time."
+#string STR_DISPLAY_OUTPUT_AUTO    #language en-US "Auto (DSI, then HDMI)"
+#string STR_DISPLAY_OUTPUT_HDMI    #language en-US "HDMI"
+
+#string STR_DSI_BRIGHTNESS_PROMPT  #language en-US "DSI Screen Brightness"
+#string STR_DSI_BRIGHTNESS_HELP    #language en-US "Brightness the firmware sets the MIPI DSI screen to, 1 (dimmest) to 254 (brightest). Default 128.\n\n"
+                                                   "The setting holds until an operating system changes it."
+
 /*
  * Simplified Chinese.  Every string above needs one: the setup browser
  * does not fall back to English.  Every run of CJK text is bracketed by
@@ -160,3 +174,17 @@
 #string STR_FDT_OVERRIDE_OVERLAY_PATH_HELP    #language zh-Hans "*.dtbo overlay \wide所在目录，相对于文件系统根目录。以\narrow ! \wide结束的路径会追加本板的\narrow DTB \wide名称。\narrow\n\n"
                                                                 "\wide同时使用\narrow \\dtb\\overlays \wide和\narrow \\dtb\\overlays\\<name>\wide。只要有一个\narrow overlay \wide应用失败，所有\narrow overlay \wide都会被丢弃。\narrow\n\n"
                                                                 "\wide要清除它，请输入一个空格。\narrow"
+
+#string STR_DISPLAY_FORM_TITLE  #language zh-Hans "\wide显示\narrow"
+#string STR_DISPLAY_FORM_HELP   #language zh-Hans "\wide固件使用哪个屏幕，以及\narrow MIPI DSI \wide屏幕的亮度。\narrow"
+
+#string STR_DISPLAY_OUTPUT_PROMPT  #language zh-Hans "\wide输出\narrow"
+#string STR_DISPLAY_OUTPUT_HELP    #language zh-Hans "\wide自动\narrow - \wide接有\narrow MIPI DSI \wide屏幕时使用它，否则使用\narrow HDMI\wide。\narrow\n\n"
+                                                     "HDMI - \wide只用\narrow HDMI\wide；不查找\narrow DSI \wide屏幕，它不会点亮。\narrow\n\n"
+                                                     "\wide固件同一时间只使用一个屏幕。\narrow"
+#string STR_DISPLAY_OUTPUT_AUTO    #language zh-Hans "\wide自动（\narrowDSI\wide，然后\narrow HDMI\wide）\narrow"
+#string STR_DISPLAY_OUTPUT_HDMI    #language zh-Hans "HDMI"
+
+#string STR_DSI_BRIGHTNESS_PROMPT  #language zh-Hans "DSI \wide屏幕亮度\narrow"
+#string STR_DSI_BRIGHTNESS_HELP    #language zh-Hans "\wide固件设置的\narrow MIPI DSI \wide屏幕亮度，从\narrow 1\wide（最低）到\narrow 254\wide（最高），默认\narrow 128\wide。\narrow\n\n"
+                                                     "\wide在操作系统改变它之前保持这个亮度。\narrow"

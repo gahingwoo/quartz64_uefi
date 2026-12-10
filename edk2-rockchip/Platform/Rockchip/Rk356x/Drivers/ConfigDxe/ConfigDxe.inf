@@ -68,6 +68,7 @@
   gRk356xTokenSpaceGuid.PcdFanGpioBank
   gRk356xTokenSpaceGuid.PcdFanGpioPin
   gRk356xTokenSpaceGuid.PcdFanGpioActiveHigh
+  gRk356xTokenSpaceGuid.PcdDisplayPageEnabled
 
 [Pcd]
   gRk356xTokenSpaceGuid.PcdSystemTableMode
@@ -78,6 +79,8 @@
   gRk356xTokenSpaceGuid.PcdFdtForceGop
   gRk356xTokenSpaceGuid.PcdFdtSupportOverrides
   gRk356xTokenSpaceGuid.PcdFdtOverrideFixup
+  gRk356xTokenSpaceGuid.PcdDisplayOutput
+  gRk356xTokenSpaceGuid.PcdDsiPanelBrightness
 
 [Depex]
   gPcdProtocolGuid

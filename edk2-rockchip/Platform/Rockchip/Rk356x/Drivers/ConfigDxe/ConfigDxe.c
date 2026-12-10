@@ -367,6 +367,11 @@ SetupVariables (
   SetupPathVariable (L"FdtOverrideBasePath");
   SetupPathVariable (L"FdtOverrideOverlayPath");
 
+#if FixedPcdGet8 (PcdDisplayPageEnabled) != 0
+  SetupUint8Variable (L"DisplayOutput", PcdDisplayOutput);
+  SetupUint8Variable (L"DsiPanelBrightness", PcdDsiPanelBrightness);
+#endif
+
   return EFI_SUCCESS;
 }
 

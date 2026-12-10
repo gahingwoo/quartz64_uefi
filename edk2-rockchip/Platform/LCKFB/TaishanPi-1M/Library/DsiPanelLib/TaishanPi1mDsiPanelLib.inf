@@ -34,3 +34,6 @@
 
 [FixedPcd]
   gRk356xTokenSpaceGuid.PcdDsiPanelRotation
+
+[Pcd]
+  gRk356xTokenSpaceGuid.PcdDsiPanelBrightness

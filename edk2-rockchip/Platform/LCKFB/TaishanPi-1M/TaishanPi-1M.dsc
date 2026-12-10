@@ -133,6 +133,12 @@
   gRk356xTokenSpaceGuid.PcdDsiPanelRotation|270
 
   #
+  # Platform Configuration > Display: the output and the 3.1 inch screen's
+  # brightness (its GP7101, see DsiPanelLib)
+  #
+  gRk356xTokenSpaceGuid.PcdDisplayPageEnabled|1
+
+  #
   # Network Stack Configuration defaults, those of the RK3576 boards:
   # IPv6 and HTTP boot off. The board has no Ethernet port of its own.
   #

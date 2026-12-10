@@ -56,4 +56,18 @@ typedef struct {
   CHAR16 Path[FDT_OVERRIDE_PATH_MAX_SIZE];
 } FDT_OVERRIDE_PATH_VARSTORE_DATA;
 
+/*
+ * Display page: DisplayOutput (PcdDisplayOutput, read by DisplayDxe) and
+ * DsiPanelBrightness (PcdDsiPanelBrightness, read by DsiPanelLib), UINT8.
+ */
+#define DISPLAY_OUTPUT_AUTO  0
+#define DISPLAY_OUTPUT_HDMI  1
+
+typedef struct {
+  UINT8 Value;
+} DISPLAY_VARSTORE_DATA;
+
+#define DSI_PANEL_BRIGHTNESS_MIN  1
+#define DSI_PANEL_BRIGHTNESS_MAX  254
+
 #endif /* CONFIG_VARS_H */

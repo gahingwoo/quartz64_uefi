@@ -90,6 +90,21 @@ formset
       name  = FdtOverrideOverlayPath,
       guid  = CONFIGDXE_FORM_SET_GUID;
 
+#if FixedPcdGet8 (PcdDisplayPageEnabled) != 0
+    //
+    // Display page: DisplayDxe and DsiPanelLib read them
+    //
+    efivarstore DISPLAY_VARSTORE_DATA,
+      attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
+      name  = DisplayOutput,
+      guid  = CONFIGDXE_FORM_SET_GUID;
+
+    efivarstore DISPLAY_VARSTORE_DATA,
+      attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
+      name  = DsiPanelBrightness,
+      guid  = CONFIGDXE_FORM_SET_GUID;
+#endif
+
     form formid = 1,
         title  = STRING_TOKEN(STR_FORM_SET_TITLE);
         subtitle text = STRING_TOKEN(STR_NULL_STRING);
@@ -157,7 +172,44 @@ formset
             prompt = STRING_TOKEN(STR_FDT_FORM_TITLE),
             help   = STRING_TOKEN(STR_FDT_FORM_HELP);
         endif;
+
+#if FixedPcdGet8 (PcdDisplayPageEnabled) != 0
+        goto CONFIGDXE_FORM_ID_DISPLAY,
+          prompt = STRING_TOKEN(STR_DISPLAY_FORM_TITLE),
+          help   = STRING_TOKEN(STR_DISPLAY_FORM_HELP);
+#endif
     endform;
+
+#if FixedPcdGet8 (PcdDisplayPageEnabled) != 0
+    //
+    // Display: which output the firmware uses, and the DSI screen's
+    // brightness
+    //
+    form formid = CONFIGDXE_FORM_ID_DISPLAY,
+        title  = STRING_TOKEN(STR_DISPLAY_FORM_TITLE);
+        subtitle text = STRING_TOKEN(STR_NULL_STRING);
+
+        oneof varid = DisplayOutput.Value,
+            prompt      = STRING_TOKEN(STR_DISPLAY_OUTPUT_PROMPT),
+            help        = STRING_TOKEN(STR_DISPLAY_OUTPUT_HELP),
+            flags       = NUMERIC_SIZE_1 | INTERACTIVE | RESET_REQUIRED,
+            option text = STRING_TOKEN(STR_DISPLAY_OUTPUT_AUTO), value = DISPLAY_OUTPUT_AUTO, flags = DEFAULT;
+            option text = STRING_TOKEN(STR_DISPLAY_OUTPUT_HDMI), value = DISPLAY_OUTPUT_HDMI, flags = 0;
+        endoneof;
+
+        grayoutif ideqval DisplayOutput.Value == DISPLAY_OUTPUT_HDMI;
+          numeric varid = DsiPanelBrightness.Value,
+              prompt  = STRING_TOKEN(STR_DSI_BRIGHTNESS_PROMPT),
+              help    = STRING_TOKEN(STR_DSI_BRIGHTNESS_HELP),
+              flags   = NUMERIC_SIZE_1 | DISPLAY_UINT_DEC | INTERACTIVE | RESET_REQUIRED,
+              minimum = DSI_PANEL_BRIGHTNESS_MIN,
+              maximum = DSI_PANEL_BRIGHTNESS_MAX,
+              step    = 1,
+              default = 128,
+          endnumeric;
+        endif;
+    endform;
+#endif
 
     //
     // Device Tree: what FdtDxe does to the tree handed to the OS

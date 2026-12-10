@@ -50,11 +50,14 @@
 /*
  * Brightness comes from a GP7101 I2C-to-PWM chip on the screen, on the
  * touch controller's bus. [0x03, value] sets it in 8-bit mode, larger is
- * brighter; 0xff turns the backlight off, so it is never written.
+ * brighter; 0xff turns the backlight off, so it is never written. The
+ * value is PcdDsiPanelBrightness (Platform Configuration > Display),
+ * 0x80 by default.
  */
 #define GP7101_I2C_ADDRESS      0x58
 #define GP7101_REG_PWM8         0x03
-#define GP7101_BRIGHTNESS       0x80
+#define GP7101_BRIGHTNESS_MIN   0x01
+#define GP7101_BRIGHTNESS_MAX   0xFE
 
 /*
  * The overlay's "I seq=... wait=..." lines, in order: payload length, wait
@@ -240,8 +243,9 @@ DsiPanelPrepare (
 
 /*
  * Measured on the board: PWM5 (GPIO0_C4) does not change the brightness;
- * the GP7101 at 0x58 on I2C1 does. Set it to 0x80, then keep GPIO0_C4
- * high as before: whether that pin gates the backlight power is unknown.
+ * the GP7101 at 0x58 on I2C1 does. Set it to the configured level, then
+ * keep GPIO0_C4 high as before: whether that pin gates the backlight
+ * power is unknown.
  */
 VOID
 EFIAPI
@@ -255,7 +259,8 @@ DsiPanelEnable (
   EFI_TPL     Tpl;
 
   Reg   = GP7101_REG_PWM8;
-  Value = GP7101_BRIGHTNESS;
+  Value = PcdGet8 (PcdDsiPanelBrightness);
+  Value = MIN (MAX (Value, GP7101_BRIGHTNESS_MIN), GP7101_BRIGHTNESS_MAX);
   /* TouchKeysDxe polls the same bus from a TPL_CALLBACK timer */
   Tpl    = gBS->RaiseTPL (TPL_NOTIFY);
   Status = I2cWrite (I2C_BASE (TOUCH_I2C_BUS), GP7101_I2C_ADDRESS, &Reg, 1, &Value, 1);

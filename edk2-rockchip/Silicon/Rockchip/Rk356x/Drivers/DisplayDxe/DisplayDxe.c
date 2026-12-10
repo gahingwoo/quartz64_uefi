@@ -628,7 +628,12 @@ DriverStart (
   mPreferredTimings = mDefaultTimings;
   mUseDsi = FALSE;
   mRotation = 0;
-  if (!EFI_ERROR (DsiPanelDetect (&mDsiPanel))) {
+  /*
+   * PcdDisplayOutput (Platform Configuration > Display): 0 the DSI panel
+   * when one is attached, else HDMI; 1 HDMI only, the panel not even
+   * looked for.
+   */
+  if ((PcdGet8 (PcdDisplayOutput) != 1) && !EFI_ERROR (DsiPanelDetect (&mDsiPanel))) {
     mUseDsi = TRUE;
     ZeroMem (&mPreferredTimings, sizeof (mPreferredTimings));
     mPreferredTimings.FrequencyKHz = mDsiPanel.PixelClockKHz;
