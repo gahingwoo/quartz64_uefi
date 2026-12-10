@@ -175,3 +175,8 @@
   gRk356xTokenSpaceGuid.PcdSystemTableMode|L"SystemTableMode"|gConfigDxeFormSetGuid|0x0|2
   gRk356xTokenSpaceGuid.PcdCpuClock|L"CpuClock"|gConfigDxeFormSetGuid|0x0|2
   gRk356xTokenSpaceGuid.PcdCustomCpuClock|L"CustomCpuClock"|gConfigDxeFormSetGuid|0x0|816
+  #
+  # Force UEFI GOP Display: Auto, on when the 3.1 inch DSI screen is in
+  # use, so that Linux started through UEFI keeps a picture on it
+  #
+  gRk356xTokenSpaceGuid.PcdFdtForceGop|L"FdtForceGop"|gConfigDxeFormSetGuid|0x0|2

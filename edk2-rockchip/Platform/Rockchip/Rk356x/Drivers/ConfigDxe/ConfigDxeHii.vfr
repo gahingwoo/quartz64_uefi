@@ -113,6 +113,11 @@ formset
       attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
       name  = DsiPanelBrightness,
       guid  = CONFIGDXE_FORM_SET_GUID;
+
+    efivarstore DISPLAY_VARSTORE_DATA,
+      attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
+      name  = DsiScreenMode,
+      guid  = CONFIGDXE_FORM_SET_GUID;
 #endif
 
     form formid = 1,
@@ -229,6 +234,14 @@ formset
               step    = 1,
               default = 128,
           endnumeric;
+
+          oneof varid = DsiScreenMode.Value,
+              prompt      = STRING_TOKEN(STR_DSI_SCREEN_MODE_PROMPT),
+              help        = STRING_TOKEN(STR_DSI_SCREEN_MODE_HELP),
+              flags       = NUMERIC_SIZE_1 | INTERACTIVE | RESET_REQUIRED,
+              option text = STRING_TOKEN(STR_DSI_SCREEN_MODE_LANDSCAPE), value = DSI_SCREEN_MODE_LANDSCAPE, flags = DEFAULT;
+              option text = STRING_TOKEN(STR_DSI_SCREEN_MODE_PORTRAIT),  value = DSI_SCREEN_MODE_PORTRAIT, flags = 0;
+          endoneof;
         endif;
     endform;
 #endif
@@ -244,8 +257,14 @@ formset
             prompt      = STRING_TOKEN(STR_FDT_FORCE_GOP_PROMPT),
             help        = STRING_TOKEN(STR_FDT_FORCE_GOP_HELP),
             flags       = NUMERIC_SIZE_1 | INTERACTIVE | RESET_REQUIRED,
-            option text = STRING_TOKEN(STR_DISABLED), value = 0, flags = DEFAULT;
-            option text = STRING_TOKEN(STR_ENABLED),  value = 1, flags = 0;
+#if FixedPcdGet8 (PcdDisplayPageEnabled) != 0
+            option text = STRING_TOKEN(STR_DISABLED), value = FDT_FORCE_GOP_OFF, flags = 0;
+            option text = STRING_TOKEN(STR_ENABLED),  value = FDT_FORCE_GOP_ON, flags = 0;
+            option text = STRING_TOKEN(STR_FDT_FORCE_GOP_AUTO_DSI), value = FDT_FORCE_GOP_AUTO_DSI, flags = DEFAULT;
+#else
+            option text = STRING_TOKEN(STR_DISABLED), value = FDT_FORCE_GOP_OFF, flags = DEFAULT;
+            option text = STRING_TOKEN(STR_ENABLED),  value = FDT_FORCE_GOP_ON, flags = 0;
+#endif
         endoneof;
 
         oneof varid = FdtSupportOverrides.State,

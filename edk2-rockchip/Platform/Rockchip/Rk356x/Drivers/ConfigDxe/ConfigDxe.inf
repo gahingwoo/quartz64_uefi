@@ -82,6 +82,7 @@
   gRk356xTokenSpaceGuid.PcdFdtOverrideFixup
   gRk356xTokenSpaceGuid.PcdDisplayOutput
   gRk356xTokenSpaceGuid.PcdDsiPanelBrightness
+  gRk356xTokenSpaceGuid.PcdDsiScreenMode
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut
 
 [Depex]

@@ -64,13 +64,20 @@
   gEfiSimpleTextInputExProtocolGuid
   gEfiEdidActiveProtocolGuid                    # PROTOCOL BY_START
   gEfiEdidDiscoveredProtocolGuid                # PROTOCOL BY_START
+  gEfiFirmwareVolume2ProtocolGuid               # SOMETIMES_CONSUMES
 
 [Pcd]
   gEfiMdeModulePkgTokenSpaceGuid.PcdVideoHorizontalResolution
   gEfiMdeModulePkgTokenSpaceGuid.PcdVideoVerticalResolution
   gRk356xTokenSpaceGuid.PcdDisplayOutput
+  gRk356xTokenSpaceGuid.PcdDsiScreenMode
+  gRk356xTokenSpaceGuid.PcdDisplayScanoutBase
+  gRk356xTokenSpaceGuid.PcdDisplayScanoutWidth
+  gRk356xTokenSpaceGuid.PcdDisplayScanoutHeight
 
 [Guids]
+  gEfiAcpi20TableGuid                           # SOMETIMES_CONSUMES
+  gEfiEventExitBootServicesGuid
 
 [Depex]
   gEfiCpuArchProtocolGuid

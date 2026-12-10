@@ -50,6 +50,14 @@ typedef struct {
   UINT8 State;
 } FDT_STATE_VARSTORE_DATA;
 
+/*
+ * FdtForceGop: 0 off, 1 on, 2 on when DisplayDxe drives the MIPI DSI
+ * screen (it sets PcdDisplayScanoutBase then); the TaishanPi 1M's default.
+ */
+#define FDT_FORCE_GOP_OFF       0
+#define FDT_FORCE_GOP_ON        1
+#define FDT_FORCE_GOP_AUTO_DSI  2
+
 #define FDT_OVERRIDE_PATH_MAX_LEN   254
 #define FDT_OVERRIDE_PATH_MAX_SIZE  255
 typedef struct {
@@ -57,8 +65,9 @@ typedef struct {
 } FDT_OVERRIDE_PATH_VARSTORE_DATA;
 
 /*
- * Display page: DisplayOutput (PcdDisplayOutput, read by DisplayDxe) and
- * DsiPanelBrightness (PcdDsiPanelBrightness, read by DsiPanelLib), UINT8.
+ * Display page: DisplayOutput (PcdDisplayOutput, read by DisplayDxe),
+ * DsiPanelBrightness (PcdDsiPanelBrightness, read by DsiPanelLib) and
+ * DsiScreenMode (PcdDsiScreenMode, read by DisplayDxe), UINT8.
  */
 #define DISPLAY_OUTPUT_AUTO  0
 #define DISPLAY_OUTPUT_HDMI  1
@@ -69,6 +78,13 @@ typedef struct {
 
 #define DSI_PANEL_BRIGHTNESS_MIN  1
 #define DSI_PANEL_BRIGHTNESS_MAX  254
+
+/*
+ * DsiScreenMode (PcdDsiScreenMode, read by DisplayDxe), UINT8: what boot
+ * loaders get on a portrait DSI screen the firmware turns on its side.
+ */
+#define DSI_SCREEN_MODE_LANDSCAPE  0
+#define DSI_SCREEN_MODE_PORTRAIT   1
 
 /*
  * The UEFI global variable Timeout (PcdPlatformBootTimeOut): seconds the

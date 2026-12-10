@@ -61,7 +61,9 @@
 #string STR_FDT_FORCE_GOP_HELP    #language en-US "Keep the firmware's picture under Linux, for a kernel without a driver for the screen.\n\n"
                                                   "The device tree gets a simple-framebuffer node for the firmware's framebuffer, and the display controller (VOP), its IOMMU, MIPI DSI, HDMI and their power domain are disabled so that no driver resets them; their clocks are kept on.\n\n"
                                                   "A portrait screen the firmware draws turned on its side, such as the TaishanPi 1M's 3.1 inch screen, is described as it is scanned out (480 x 800). Add fbcon=rotate:3 to the kernel command line to turn the Linux console the same way as the firmware's.\n\n"
-                                                  "Linux cannot change the mode or the brightness of this screen."
+                                                  "Linux cannot change the mode or the brightness of this screen.\n\n"
+                                                  "Auto (DSI screen) - on when the firmware drives the MIPI DSI screen, off with HDMI."
+#string STR_FDT_FORCE_GOP_AUTO_DSI  #language en-US "Auto (DSI screen)"
 
 #string STR_FDT_SUPPORT_OVERRIDES_PROMPT  #language en-US "Support DTB Override & Overlays"
 #string STR_FDT_SUPPORT_OVERRIDES_HELP    #language en-US "Load a device tree and overlays from the disk the OS is started from, in place of the firmware's.\n\n"
@@ -97,6 +99,13 @@
 #string STR_DSI_BRIGHTNESS_PROMPT  #language en-US "DSI Screen Brightness"
 #string STR_DSI_BRIGHTNESS_HELP    #language en-US "Brightness the firmware sets the MIPI DSI screen to, 1 (dimmest) to 254 (brightest). Default 128.\n\n"
                                                    "The setting holds until an operating system changes it."
+
+#string STR_DSI_SCREEN_MODE_PROMPT     #language en-US "Screen Mode"
+#string STR_DSI_SCREEN_MODE_HELP       #language en-US "What boot loaders such as GRUB and Ventoy see on the 480 x 800 screen. The firmware's own menus are always landscape.\n\n"
+                                                      "Landscape - 800 x 480, turned like the menus. A Linux kernel and, when ACPI is on, every OS loader still get the screen's own 480 x 800 framebuffer.\n\n"
+                                                      "Portrait - every boot loader gets the screen's own 480 x 800 framebuffer, not turned. The firmware's text is not shown while they run."
+#string STR_DSI_SCREEN_MODE_LANDSCAPE  #language en-US "Landscape (turned)"
+#string STR_DSI_SCREEN_MODE_PORTRAIT   #language en-US "Portrait (native)"
 
 #string STR_BOOT_TIMEOUT_PROMPT  #language en-US "Boot Timeout (seconds)"
 #string STR_BOOT_TIMEOUT_HELP    #language en-US "How long the firmware waits on the boot screen before it starts the first boot option. 0 starts it at once; 65535 waits for a key.\n\n"
@@ -156,7 +165,9 @@
 #string STR_FDT_FORCE_GOP_HELP    #language zh-Hans "\wide在没有该屏幕驱动的\narrow Linux \wide内核下保留固件的画面。\narrow\n\n"
                                                     "\wide设备树中会加入一个指向固件显存的\narrow simple-framebuffer \wide节点，并禁用显示控制器（\narrowVOP\wide）、它的\narrow IOMMU\wide、\narrowMIPI DSI\wide、\narrowHDMI \wide及其电源，使驱动不会复位它们；它们的时钟保持打开。\narrow\n\n"
                                                     "\wide固件转了\narrow 90 \wide度显示的屏幕（例如\narrow TaishanPi 1M \wide的\narrow 3.1 inch \wide屏幕）按扫描方向描述（\narrow480 x 800\wide）。在内核参数中加上\narrow fbcon=rotate:3 \wide可让\narrow Linux \wide控制台与固件方向一致。\narrow\n\n"
-                                                    "Linux \wide不能改变该屏幕的分辨率或亮度。\narrow"
+                                                    "Linux \wide不能改变该屏幕的分辨率或亮度。\narrow\n\n"
+                                                    "\wide自动（\narrowDSI\wide屏幕）\narrow - \wide固件使用\narrow MIPI DSI \wide屏幕时启用，使用\narrow HDMI \wide时禁用。\narrow"
+#string STR_FDT_FORCE_GOP_AUTO_DSI  #language zh-Hans "\wide自动（\narrowDSI \wide屏幕）\narrow"
 
 #string STR_FDT_SUPPORT_OVERRIDES_PROMPT  #language zh-Hans "\wide支持替换\narrow DTB \wide和\narrow overlay"
 #string STR_FDT_SUPPORT_OVERRIDES_HELP    #language zh-Hans "\wide从启动操作系统的磁盘加载设备树和\narrow overlay\wide，代替固件自带的设备树。\narrow\n\n"
@@ -192,6 +203,13 @@
 #string STR_DSI_BRIGHTNESS_PROMPT  #language zh-Hans "DSI \wide屏幕亮度\narrow"
 #string STR_DSI_BRIGHTNESS_HELP    #language zh-Hans "\wide固件设置的\narrow MIPI DSI \wide屏幕亮度，从\narrow 1\wide（最低）到\narrow 254\wide（最高），默认\narrow 128\wide。\narrow\n\n"
                                                      "\wide在操作系统改变它之前保持这个亮度。\narrow"
+
+#string STR_DSI_SCREEN_MODE_PROMPT     #language zh-Hans "\wide屏幕方向\narrow"
+#string STR_DSI_SCREEN_MODE_HELP       #language zh-Hans "GRUB\wide、\narrowVentoy \wide等启动程序在\narrow 480 x 800 \wide屏幕上看到的画面。固件的菜单总是旋转显示。\narrow\n\n"
+                                                      "\wide旋转\narrow - 800 x 480\wide，与菜单方向一致。\narrowLinux \wide内核，以及启用\narrow ACPI \wide时的所有启动程序，仍使用屏幕本身的\narrow 480 x 800 \wide显存。\narrow\n\n"
+                                                      "\wide原始方向\narrow - \wide所有启动程序使用屏幕本身的\narrow 480 x 800 \wide显存，不旋转。它们运行时不显示固件的文字。\narrow"
+#string STR_DSI_SCREEN_MODE_LANDSCAPE  #language zh-Hans "\wide旋转\narrow (800 x 480)"
+#string STR_DSI_SCREEN_MODE_PORTRAIT   #language zh-Hans "\wide原始方向\narrow (480 x 800)"
 
 #string STR_BOOT_TIMEOUT_PROMPT  #language zh-Hans "\wide启动等待时间（秒）\narrow"
 #string STR_BOOT_TIMEOUT_HELP    #language zh-Hans "\wide固件在启动画面等待的秒数，之后启动第一个启动项。\narrow0 \wide立即启动；\narrow65535 \wide一直等待按键。\narrow\n\n"

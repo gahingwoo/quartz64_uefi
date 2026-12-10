@@ -9,13 +9,17 @@
  *
  **/
 
-#include <Base.h>
+#include <PiDxe.h>
 #include "DisplayDxe.h"
 #include "DwHdmi.h"
 #include "Vop2.h"
 #include "DwMipiDsi.h"
 #include <Library/CruLib.h>
 #include <Library/DsiPanelLib.h>
+#include <Guid/Acpi.h>
+#include <Guid/EventGroup.h>
+#include <Protocol/FirmwareVolume2.h>
+#include <Protocol/LoadedImage.h>
 
 #define POS_TO_FB(posX, posY) ((UINT8*)                                 \
                                ((UINTN)This->Mode->FrameBufferBase +    \
@@ -27,17 +31,69 @@ HDMI_DISPLAY_TIMING mPreferredTimings;
 
 /*
  * A DSI panel, when the board has one attached, is the only output.
- * Rotation 90/270 turns the firmware's picture on a portrait panel: the
- * GOP reports the two dimensions swapped, offers Blt only (the
- * framebuffer stays in the panel's native scan) and Blt maps every pixel.
- * GraphicsConsole needs at least 80 x 25 cells (640 x 475), which a
- * 480 x 800 panel only gives turned on its side.
+ *
+ * A portrait panel (rotation 90/270, the TaishanPi 1M's 480 x 800 screen)
+ * gets two GOP modes:
+ *
+ *   0  the picture turned on its side, 800 x 480, as a linear
+ *      PixelBlueGreenRedReserved8BitPerColor framebuffer.  That buffer is
+ *      not scanned out: it is a copy in ordinary memory (the shadow), which
+ *      the firmware turns onto the panel's buffer.  Blt() turns the
+ *      rectangle it drew at once; while an image that may write the
+ *      framebuffer itself runs (one not loaded from the firmware volume:
+ *      GRUB, Ventoy), a timer turns the bands of the shadow that changed.
+ *      GraphicsConsole needs at least 80 x 25 cells (640 x 475), which the
+ *      panel only gives turned on its side, so the firmware's menus always
+ *      use this mode.
+ *
+ *   1  the panel's own 480 x 800 framebuffer, the one the VOP scans out,
+ *      not turned.
+ *
+ * Which one an image that is started gets (see DisplayStartImage): a Linux
+ * kernel (EFI stub) always gets mode 1, as it reads the mode before
+ * ExitBootServices and then writes the framebuffer when nothing turns the
+ * shadow any more; so does every image not from the firmware volume when
+ * PcdDsiScreenMode is 1 (Portrait) or when ACPI tables are published
+ * (Windows takes its framebuffer from the GOP).  Otherwise mode 0.
+ *
+ * No VOP2 window can do this in hardware: on RK3566/RK3568 only the
+ * Cluster windows rotate by 90/270, and only AFBC buffers (mainline
+ * rockchip_vop2_reg.c lists ROTATE_90/270 for Cluster0/1 only; the
+ * rotation bits are in the AFBCD block, and the vendor driver rejects
+ * "linear rotation" on a Cluster window).  Esmart and Smart windows only
+ * mirror.  The firmware writes a linear XRGB buffer, so it is turned by
+ * the CPU.
  */
+#define DISPLAY_MODE_TURNED    0
+#define DISPLAY_MODE_NATIVE    1
+#define DSI_SCREEN_LANDSCAPE   0
+#define DSI_SCREEN_PORTRAIT    1
+
+#define ROTATE_TILE            16           // pixels square, 64 bytes a line
+#define ROTATE_BAND_ROWS       16           // picture rows per change check
+#define ROTATE_MAX_BANDS       64
+#define ROTATE_PERIOD_100NS    (33 * 10000) // 30 Hz
+#define ROTATE_FULL_EVERY      30           // ticks: everything once a second anyway
+
 STATIC BOOLEAN        mUseDsi;
 STATIC DSI_PANEL_INFO mDsiPanel;
-STATIC UINT16         mRotation;
-STATIC UINT32         mNativeWidth;
+STATIC UINT16         mRotation;         // 90 or 270 when mode 0 is the turned picture, else 0
+STATIC UINT32         mNativeWidth;      // the panel's (or HDMI mode's) own dimensions
 STATIC UINT32         mNativeHeight;
+STATIC UINT8          mScreenMode;       // PcdDsiScreenMode
+STATIC BOOLEAN        mHwReady;          // DSI: the VOP and the panel are running
+
+STATIC EFI_PHYSICAL_ADDRESS mShadowBase;  // the turned picture, mode 0
+STATIC UINTN                mShadowPages;
+STATIC EFI_EVENT            mRotateTimer;
+STATIC BOOLEAN              mRotateTimerOn;
+STATIC UINTN                mRotateTicks;
+STATIC UINT64               mBandSum[ROTATE_MAX_BANDS];
+STATIC UINTN                mDirectDepth;  // images running that may write the framebuffer
+STATIC BOOLEAN              mExited;       // ExitBootServices
+STATIC BOOLEAN              mRotateTimed;  // the cost has been logged
+STATIC EFI_HANDLE           mController;
+STATIC EFI_IMAGE_START      mOriginalStartImage;
 
 /* Fallback to 720p when DDC fails */
 STATIC HDMI_DISPLAY_TIMING mDefaultTimings = {
@@ -134,9 +190,7 @@ STATIC EFI_CPU_ARCH_PROTOCOL *mCpu;
 STATIC EFI_PHYSICAL_ADDRESS mFbBase;
 STATIC UINTN mFbNumPages;
 
-STATIC GOP_MODE_DATA mGopModeData[] = {
-  { 0, 0 }
-};
+STATIC GOP_MODE_DATA mGopModeData[2];
 
 STATIC DISPLAY_DEVICE_PATH mDisplayProtoDevicePath =
 {
@@ -231,27 +285,270 @@ ClearScreen (
           sizeof (EFI_GRAPHICS_OUTPUT_BLT_PIXEL));
 }
 
+/**
+  Is mode 0, the turned picture in the shadow, the current mode?
+**/
+STATIC
+BOOLEAN
+DisplayShadowActive (
+  VOID
+  )
+{
+  return (mRotation != 0) && (mShadowBase != 0) && (gDisplayProto.Mode != NULL) &&
+         (gDisplayProto.Mode->Mode == DISPLAY_MODE_TURNED);
+}
+
+/**
+  Turn a rectangle of the shadow (picture coordinates, 800 x 480 on the
+  TaishanPi 1M) onto the panel's buffer.
+
+  Tiles of 16 x 16: the 16 shadow lines of a tile stay in the L1 cache
+  while its columns are read, and every column becomes 16 consecutive
+  pixels, one 64-byte line, of the write-combined panel buffer.
+  270: picture (X, Y) is native (Y, NativeHeight - 1 - X); 90: native
+  (NativeWidth - 1 - Y, X).
+**/
+STATIC
+VOID
+DisplayRotateRect (
+  IN UINTN  X0,
+  IN UINTN  Y0,
+  IN UINTN  Width,
+  IN UINTN  Height
+  )
+{
+  CONST UINT32  *Src;
+  CONST UINT32  *S;
+  UINT32        *Dst;
+  UINT32        *D;
+  UINTN         PicW;
+  UINTN         X1, Y1;
+  UINTN         Xb, Xe, Yb, Ye;
+  UINTN         X, Y;
+
+  if ((mShadowBase == 0) || (mFbBase == 0) || (Width == 0) || (Height == 0)) {
+    return;
+  }
+
+  Src  = (CONST UINT32 *)(UINTN)mShadowBase;
+  Dst  = (UINT32 *)(UINTN)mFbBase;
+  PicW = mNativeHeight;
+  X1   = MIN (X0 + Width, (UINTN)mNativeHeight);
+  Y1   = MIN (Y0 + Height, (UINTN)mNativeWidth);
+
+  for (Yb = Y0; Yb < Y1; Yb = Ye) {
+    Ye = MIN ((Yb | (ROTATE_TILE - 1)) + 1, Y1);
+    for (Xb = X0; Xb < X1; Xb = Xe) {
+      Xe = MIN ((Xb | (ROTATE_TILE - 1)) + 1, X1);
+      for (X = Xb; X < Xe; X++) {
+        S = Src + Yb * PicW + X;
+        if (mRotation == 270) {
+          D = Dst + (mNativeHeight - 1 - X) * mNativeWidth + Yb;
+          for (Y = Yb; Y < Ye; Y++) {
+            *D++ = *S;
+            S   += PicW;
+          }
+        } else {
+          D = Dst + X * mNativeWidth + (mNativeWidth - 1 - Yb);
+          for (Y = Yb; Y < Ye; Y++) {
+            *D-- = *S;
+            S   += PicW;
+          }
+        }
+      }
+    }
+  }
+
+  MemoryFence ();
+}
+
+/**
+  A cheap fingerprint of one band of picture rows: Fletcher-style sums over
+  64-bit words, which see a change of any pixel and of where it is.
+**/
+STATIC
+UINT64
+DisplayBandSum (
+  IN UINTN  Band
+  )
+{
+  CONST UINT64  *P;
+  UINTN         Rows;
+  UINTN         Count;
+  UINTN         Index;
+  UINT64        A, B;
+
+  Rows  = MIN ((UINTN)ROTATE_BAND_ROWS, mNativeWidth - Band * ROTATE_BAND_ROWS);
+  Count = (Rows * mNativeHeight) / 2;
+  P     = (CONST UINT64 *)(UINTN)(mShadowBase + (UINT64)Band * ROTATE_BAND_ROWS * mNativeHeight * RK_BYTES_PER_PIXEL);
+  A     = 0;
+  B     = 0;
+  for (Index = 0; Index < Count; Index++) {
+    A += P[Index];
+    B += A;
+  }
+
+  return A ^ (B * 0x9E3779B97F4A7C15ULL);
+}
+
+/**
+  Turn the bands of the shadow that changed since the last look (all of
+  them when Force), and remember what they are now.
+
+  @return  how many bands were turned
+**/
+STATIC
+UINTN
+DisplayRotateChanged (
+  IN BOOLEAN  Force
+  )
+{
+  UINTN   Bands;
+  UINTN   Band;
+  UINTN   Rows;
+  UINTN   Turned;
+  UINT64  Sum;
+
+  Bands  = MIN ((mNativeWidth + ROTATE_BAND_ROWS - 1) / ROTATE_BAND_ROWS, (UINTN)ROTATE_MAX_BANDS);
+  Turned = 0;
+  for (Band = 0; Band < Bands; Band++) {
+    Sum = DisplayBandSum (Band);
+    if (Force || (Sum != mBandSum[Band])) {
+      Rows = MIN ((UINTN)ROTATE_BAND_ROWS, mNativeWidth - Band * ROTATE_BAND_ROWS);
+      DisplayRotateRect (0, Band * ROTATE_BAND_ROWS, mNativeHeight, Rows);
+      mBandSum[Band] = Sum;
+      Turned++;
+    }
+  }
+
+  return Turned;
+}
+
+/**
+  Log once what turning the whole picture costs, and what looking for
+  changes costs, measured on this board.
+**/
+STATIC
+VOID
+DisplayRotateMeasure (
+  VOID
+  )
+{
+  UINT64  Start;
+  UINT64  RotateNs;
+  UINT64  CheckNs;
+
+  if (mRotateTimed || !DisplayShadowActive ()) {
+    return;
+  }
+
+  mRotateTimed = TRUE;
+  Start        = GetPerformanceCounter ();
+  DisplayRotateRect (0, 0, mNativeHeight, mNativeWidth);
+  RotateNs = GetTimeInNanoSecond (GetPerformanceCounter () - Start);
+
+  Start = GetPerformanceCounter ();
+  DisplayRotateChanged (FALSE);
+  CheckNs = GetTimeInNanoSecond (GetPerformanceCounter () - Start);
+
+  DEBUG ((
+    DEBUG_INFO,
+    "Display: turning the whole %ux%u picture takes %lu us, a look for changes %lu us\n",
+    mNativeHeight,
+    mNativeWidth,
+    RotateNs / 1000,
+    CheckNs / 1000
+    ));
+}
+
+STATIC
+VOID
+EFIAPI
+DisplayRotateTick (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
+  )
+{
+  if (mExited || !DisplayShadowActive ()) {
+    return;
+  }
+
+  if (!mRotateTimed) {
+    DisplayRotateMeasure ();
+    return;
+  }
+
+  mRotateTicks++;
+  DisplayRotateChanged ((mRotateTicks % ROTATE_FULL_EVERY) == 0);
+}
+
+/**
+  The timer runs only while it has something to do: the turned picture is
+  shown and an image that may write the framebuffer itself is running.
+  The firmware's own drawing goes through Blt, which turns what it drew.
+**/
+STATIC
+VOID
+DisplayUpdateTimer (
+  VOID
+  )
+{
+  BOOLEAN  Want;
+
+  if (mRotateTimer == NULL) {
+    return;
+  }
+
+  Want = !mExited && DisplayShadowActive () && (mDirectDepth > 0);
+  if (Want == mRotateTimerOn) {
+    return;
+  }
+
+  if (Want) {
+    // what is on the panel now is what is in the shadow
+    DisplayRotateChanged (TRUE);
+    gBS->SetTimer (mRotateTimer, TimerPeriodic, ROTATE_PERIOD_100NS);
+  } else {
+    gBS->SetTimer (mRotateTimer, TimerCancel, 0);
+  }
+
+  mRotateTimerOn = Want;
+}
+
+/**
+  Point the GOP at mode ModeNumber.  Clear: black, as SetMode() does; when
+  not, the picture stays (going back to the turned picture puts the shadow
+  on the panel again).
+**/
 STATIC
 EFI_STATUS
-EFIAPI
-DisplaySetMode (
+DisplaySetModeInternal (
   IN  EFI_GRAPHICS_OUTPUT_PROTOCOL *This,
-  IN  UINT32                       ModeNumber
+  IN  UINT32                       ModeNumber,
+  IN  BOOLEAN                      Clear
   )
 {
   UINTN NumPages;
   UINTN FbSize;
   EFI_STATUS Status;
-  GOP_MODE_DATA *Mode = &mGopModeData[ModeNumber];
+  GOP_MODE_DATA *Mode;
+  BOOLEAN Turned;
 
- if (ModeNumber >= This->Mode->MaxMode) {
+  if (ModeNumber >= This->Mode->MaxMode) {
     return EFI_UNSUPPORTED;
   }
+
+  Mode   = &mGopModeData[ModeNumber];
+  Turned = (mRotation != 0) && (ModeNumber == DISPLAY_MODE_TURNED);
 
   DEBUG ((DEBUG_INFO, "Setting mode %u from %u: %u x %u\n",
     ModeNumber, This->Mode->Mode, Mode->Width, Mode->Height));
 
-  FbSize = Mode->Width * Mode->Height * RK_BYTES_PER_PIXEL;
+  /*
+   * The buffer the VOP scans out, in the panel's own orientation, the same
+   * for every mode.
+   */
+  FbSize = mNativeWidth * mNativeHeight * RK_BYTES_PER_PIXEL;
   NumPages = EFI_SIZE_TO_PAGES (FbSize);
   if (mFbNumPages < NumPages) {
     if (mFbNumPages != 0) {
@@ -267,33 +564,56 @@ DisplaySetMode (
       return EFI_DEVICE_ERROR;
     }
     mFbNumPages = NumPages;
-  }
-
-  DEBUG ((DEBUG_INFO, "Mode %u: %u x %u framebuffer is %u bytes at %p\n",
-    ModeNumber, Mode->Width, Mode->Height, FbSize, mFbBase));
 
 #if 0
-  /*
-   * WT, because certain OS loaders access the frame buffer directly
-   * and we don't want to see corruption due to missing WB cache
-   * maintenance. Performance with WT is good.
-   */
-  Status = mCpu->SetMemoryAttributes (mCpu, mFbBase,
-                   ALIGN_VALUE (FbSize, EFI_PAGE_SIZE),
-                   EFI_MEMORY_WT);
-  if (Status != EFI_SUCCESS) {
-    DEBUG ((DEBUG_ERROR, "Couldn't set framebuffer attributes: %r\n", Status));
-    return Status;
-  }
+    /*
+     * WT, because certain OS loaders access the frame buffer directly
+     * and we don't want to see corruption due to missing WB cache
+     * maintenance. Performance with WT is good.
+     */
+    Status = mCpu->SetMemoryAttributes (mCpu, mFbBase,
+                     ALIGN_VALUE (FbSize, EFI_PAGE_SIZE),
+                     EFI_MEMORY_WT);
 #else
-Status = mCpu->SetMemoryAttributes (mCpu, mFbBase,
-                   ALIGN_VALUE (FbSize, EFI_PAGE_SIZE),
-                   EFI_MEMORY_WC);
-  if (Status != EFI_SUCCESS) {
-    DEBUG ((DEBUG_ERROR, "Couldn't set framebuffer attributes: %r\n", Status));
-    return Status;
-  }
+    Status = mCpu->SetMemoryAttributes (mCpu, mFbBase,
+                     ALIGN_VALUE (FbSize, EFI_PAGE_SIZE),
+                     EFI_MEMORY_WC);
 #endif
+    if (Status != EFI_SUCCESS) {
+      DEBUG ((DEBUG_ERROR, "Couldn't set framebuffer attributes: %r\n", Status));
+      return Status;
+    }
+
+    if (mUseDsi) {
+      PcdSet64S (PcdDisplayScanoutBase, mFbBase);
+      PcdSet32S (PcdDisplayScanoutWidth, mNativeWidth);
+      PcdSet32S (PcdDisplayScanoutHeight, mNativeHeight);
+    }
+  }
+
+  /*
+   * The shadow of the turned picture: ordinary cached memory, which the
+   * CPU reads back quickly when it turns it.  Runtime services data, like
+   * the panel's buffer, so that an OS that still takes it for the
+   * framebuffer only writes where nobody looks, never into its own memory.
+   */
+  if (Turned && (mShadowBase == 0)) {
+    mShadowPages = EFI_SIZE_TO_PAGES (FbSize);
+    mShadowBase  = SIZE_4GB - 1;
+    Status = gBS->AllocatePages (AllocateMaxAddress, EfiRuntimeServicesData,
+                                mShadowPages, &mShadowBase);
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_ERROR, "Display: no memory for the turned picture: %r\n", Status));
+      mShadowBase = 0;
+      return EFI_DEVICE_ERROR;
+    }
+
+    ZeroMem ((VOID *)(UINTN)mShadowBase, EFI_PAGES_TO_SIZE (mShadowPages));
+  }
+
+  DEBUG ((DEBUG_INFO, "Mode %u: %u x %u framebuffer is %u bytes at %p%a\n",
+    ModeNumber, Mode->Width, Mode->Height, FbSize, Turned ? mShadowBase : mFbBase,
+    Turned ? ", turned onto the panel's buffer" : ""));
 
   This->Mode->Mode = ModeNumber;
   This->Mode->Info->Version = 0;
@@ -301,24 +621,34 @@ Status = mCpu->SetMemoryAttributes (mCpu, mFbBase,
   This->Mode->Info->VerticalResolution = Mode->Height;
   /*
    * NOTE: Windows REQUIRES BGR in 32 or 24 bit format.
-   * A turned picture is Blt only: the framebuffer is the panel's native scan.
    */
-  This->Mode->Info->PixelFormat = (mRotation != 0) ? PixelBltOnly : PixelBlueGreenRedReserved8BitPerColor;
+  This->Mode->Info->PixelFormat = PixelBlueGreenRedReserved8BitPerColor;
   This->Mode->Info->PixelsPerScanLine = Mode->Width;
   This->Mode->SizeOfInfo = sizeof (*This->Mode->Info);
-  This->Mode->FrameBufferBase = mFbBase;
+  This->Mode->FrameBufferBase = Turned ? mShadowBase : mFbBase;
   This->Mode->FrameBufferSize = Mode->Width * Mode->Height * RK_BYTES_PER_PIXEL;
   DEBUG((DEBUG_INFO, "Reported Mode->FrameBufferSize is %u\n", This->Mode->FrameBufferSize));
 
-  ClearScreen (This);
+  if (Clear) {
+    ClearScreen (This);
+  } else if (Turned) {
+    DisplayRotateChanged (TRUE);
+  }
 
   if (mUseDsi) {
-    DsiSetupClocks (&mDsiPanel);
-    Vop2SetMode (mFbBase, &mPreferredTimings, mDsiPanel.VideoPort,
-                 (mDsiPanel.DsiIndex == 0) ? Vop2OutputMipi0 : Vop2OutputMipi1);
-    Status = DsiEnable (&mDsiPanel);
-    if (EFI_ERROR (Status)) {
-      DEBUG ((DEBUG_ERROR, "Display: DSI panel bring-up: %r\n", Status));
+    /*
+     * The panel and the VOP once; a mode change only changes what the GOP
+     * shows of the one buffer.
+     */
+    if (!mHwReady) {
+      DsiSetupClocks (&mDsiPanel);
+      Vop2SetMode (mFbBase, &mPreferredTimings, mDsiPanel.VideoPort,
+                   (mDsiPanel.DsiIndex == 0) ? Vop2OutputMipi0 : Vop2OutputMipi1);
+      Status = DsiEnable (&mDsiPanel);
+      if (EFI_ERROR (Status)) {
+        DEBUG ((DEBUG_ERROR, "Display: DSI panel bring-up: %r\n", Status));
+      }
+      mHwReady = TRUE;
     }
   } else {
     Vop2SetMode (mFbBase, &mPreferredTimings, 0, Vop2OutputHdmi);
@@ -327,100 +657,20 @@ Status = mCpu->SetMemoryAttributes (mCpu, mFbBase,
     DwHdmiEnable (&mPreferredTimings);
   }
 
+  DisplayUpdateTimer ();
+
   return EFI_SUCCESS;
-}
-
-/*
- * Where picture pixel (X, Y) of a turned GOP is in the native framebuffer.
- * 270: the picture's top edge is the panel's left edge; 90: its right edge.
- */
-STATIC
-UINT32 *
-RotatedPixel (
-  IN  EFI_GRAPHICS_OUTPUT_PROTOCOL *This,
-  IN  UINTN                        X,
-  IN  UINTN                        Y
-  )
-{
-  UINT32 *Fb = (UINT32 *)(UINTN)This->Mode->FrameBufferBase;
-
-  if (mRotation == 270) {
-    return Fb + Y + (mNativeHeight - 1 - X) * mNativeWidth;
-  }
-
-  return Fb + (mNativeWidth - 1 - Y) + X * mNativeWidth;
 }
 
 STATIC
 EFI_STATUS
-DisplayBltRotated (
-  IN  EFI_GRAPHICS_OUTPUT_PROTOCOL      *This,
-  IN  EFI_GRAPHICS_OUTPUT_BLT_PIXEL     *BltBuffer, OPTIONAL
-  IN  EFI_GRAPHICS_OUTPUT_BLT_OPERATION BltOperation,
-  IN  UINTN                             SourceX,
-  IN  UINTN                             SourceY,
-  IN  UINTN                             DestinationX,
-  IN  UINTN                             DestinationY,
-  IN  UINTN                             Width,
-  IN  UINTN                             Height,
-  IN  UINTN                             Delta
+EFIAPI
+DisplaySetMode (
+  IN  EFI_GRAPHICS_OUTPUT_PROTOCOL *This,
+  IN  UINT32                       ModeNumber
   )
 {
-  UINTN  X, Y;
-  UINT32 *Row;
-  UINT32 Pixel;
-  BOOLEAN Backwards;
-
-  if (Delta == 0) {
-    Delta = Width * RK_BYTES_PER_PIXEL;
-  }
-
-  switch (BltOperation) {
-  case EfiBltVideoFill:
-    Pixel = *(UINT32 *)BltBuffer;
-    for (Y = 0; Y < Height; Y++) {
-      for (X = 0; X < Width; X++) {
-        *RotatedPixel (This, DestinationX + X, DestinationY + Y) = Pixel;
-      }
-    }
-    break;
-
-  case EfiBltVideoToBltBuffer:
-    for (Y = 0; Y < Height; Y++) {
-      Row = (UINT32 *)((UINTN)BltBuffer + (DestinationY + Y) * Delta) + DestinationX;
-      for (X = 0; X < Width; X++) {
-        Row[X] = *RotatedPixel (This, SourceX + X, SourceY + Y);
-      }
-    }
-    break;
-
-  case EfiBltBufferToVideo:
-    for (Y = 0; Y < Height; Y++) {
-      Row = (UINT32 *)((UINTN)BltBuffer + (SourceY + Y) * Delta) + SourceX;
-      for (X = 0; X < Width; X++) {
-        *RotatedPixel (This, DestinationX + X, DestinationY + Y) = Row[X];
-      }
-    }
-    break;
-
-  case EfiBltVideoToVideo:
-    /* Overlapping scrolls: copy from the far end when moving down/right */
-    Backwards = (DestinationY > SourceY) || (DestinationY == SourceY && DestinationX > SourceX);
-    for (Y = 0; Y < Height; Y++) {
-      UINTN Yi = Backwards ? Height - 1 - Y : Y;
-      for (X = 0; X < Width; X++) {
-        UINTN Xi = Backwards ? Width - 1 - X : X;
-        *RotatedPixel (This, DestinationX + Xi, DestinationY + Yi) =
-          *RotatedPixel (This, SourceX + Xi, SourceY + Yi);
-      }
-    }
-    break;
-
-  default:
-    return EFI_INVALID_PARAMETER;
-  }
-
-  return EFI_SUCCESS;
+  return DisplaySetModeInternal (This, ModeNumber, TRUE);
 }
 
 STATIC
@@ -464,11 +714,6 @@ DisplayBlt (
     }
   }
 
-  if (mRotation != 0) {
-    return DisplayBltRotated (This, BltBuffer, BltOperation, SourceX, SourceY,
-                              DestinationX, DestinationY, Width, Height, Delta);
-  }
-
   switch (BltOperation) {
   case EfiBltVideoFill:
     BltBuf = (UINT8*)BltBuffer;
@@ -510,11 +755,21 @@ DisplayBlt (
     break;
 
   case EfiBltVideoToVideo:
-    for (i = 0; i < Height; i++) {
-      VidBuf = POS_TO_FB (SourceX, SourceY + i);
-      VidBuf1 = POS_TO_FB (DestinationX, DestinationY + i);
+    /* Overlapping scrolls: copy from the far end when moving down */
+    if (DestinationY > SourceY) {
+      for (i = Height; i-- > 0;) {
+        VidBuf = POS_TO_FB (SourceX, SourceY + i);
+        VidBuf1 = POS_TO_FB (DestinationX, DestinationY + i);
 
-      gBS->CopyMem ((VOID*)VidBuf1, (VOID*)VidBuf, Width * RK_BYTES_PER_PIXEL);
+        gBS->CopyMem ((VOID*)VidBuf1, (VOID*)VidBuf, Width * RK_BYTES_PER_PIXEL);
+      }
+    } else {
+      for (i = 0; i < Height; i++) {
+        VidBuf = POS_TO_FB (SourceX, SourceY + i);
+        VidBuf1 = POS_TO_FB (DestinationX, DestinationY + i);
+
+        gBS->CopyMem ((VOID*)VidBuf1, (VOID*)VidBuf, Width * RK_BYTES_PER_PIXEL);
+      }
     }
     break;
 
@@ -523,7 +778,223 @@ DisplayBlt (
     break;
   }
 
+  /*
+   * The turned picture: what was drawn into the shadow goes onto the
+   * panel now, whether or not the timer runs.
+   */
+  if ((BltOperation != EfiBltVideoToBltBuffer) && DisplayShadowActive ()) {
+    DisplayRotateRect (DestinationX, DestinationY, Width, Height);
+  }
+
   return EFI_SUCCESS;
+}
+
+/*
+ * Images, and which mode they get
+ */
+
+/**
+  The same test as OnScreenKeyboardDxe's: an image loaded from somewhere
+  else than a firmware volume may write the framebuffer itself.
+**/
+STATIC
+BOOLEAN
+DisplayImageIsDirect (
+  IN EFI_LOADED_IMAGE_PROTOCOL  *Image
+  )
+{
+  VOID  *Fv;
+
+  if (Image->ImageCodeType != EfiLoaderCode) {
+    return FALSE;
+  }
+
+  return (Image->DeviceHandle == NULL) ||
+         EFI_ERROR (gBS->HandleProtocol (Image->DeviceHandle, &gEfiFirmwareVolume2ProtocolGuid, &Fv));
+}
+
+/**
+  An arm64 Linux kernel with its EFI stub: the "ARM\x64" magic of the
+  Image header at 0x38, or the "zimg" of an EFI zboot image at 4.
+**/
+STATIC
+BOOLEAN
+DisplayImageIsLinux (
+  IN EFI_LOADED_IMAGE_PROTOCOL  *Image
+  )
+{
+  UINT8  *Base;
+
+  Base = (UINT8 *)Image->ImageBase;
+  if ((Base == NULL) || (Image->ImageSize < 0x40)) {
+    return FALSE;
+  }
+
+  return (ReadUnaligned32 ((UINT32 *)(Base + 0x38)) == 0x644D5241) ||
+         (ReadUnaligned32 ((UINT32 *)(Base + 4)) == 0x676D697A);
+}
+
+/**
+  The turned picture's mode cannot be passed on: nothing turns the shadow
+  after ExitBootServices.  The panel's own buffer goes to OS loaders that
+  read the GOP and then keep using it.
+**/
+STATIC
+BOOLEAN
+DisplayImageWantsNative (
+  IN EFI_LOADED_IMAGE_PROTOCOL  *Image
+  )
+{
+  VOID  *Acpi;
+
+  if (DisplayImageIsLinux (Image)) {
+    return TRUE;
+  }
+
+  if (mScreenMode == DSI_SCREEN_PORTRAIT) {
+    return TRUE;
+  }
+
+  // ACPI tables: Windows can be booted, which takes the GOP's framebuffer
+  return !EFI_ERROR (EfiGetSystemConfigurationTable (&gEfiAcpi20TableGuid, &Acpi));
+}
+
+/**
+  The drivers that draw on this GOP (GraphicsConsole) stop: they lay text
+  out for the turned picture, which would land sideways and cut off in the
+  panel's own mode.  Text goes to the serial console only until they are
+  connected again.
+**/
+STATIC
+VOID
+DisplayDetachDrawers (
+  VOID
+  )
+{
+  EFI_OPEN_PROTOCOL_INFORMATION_ENTRY  *Info;
+  UINTN                                Count;
+  UINTN                                Index;
+
+  if (EFI_ERROR (gBS->OpenProtocolInformation (mController, &gEfiGraphicsOutputProtocolGuid, &Info, &Count))) {
+    return;
+  }
+
+  for (Index = 0; Index < Count; Index++) {
+    if ((Info[Index].Attributes & EFI_OPEN_PROTOCOL_BY_DRIVER) != 0) {
+      gBS->DisconnectController (mController, Info[Index].AgentHandle, NULL);
+    }
+  }
+
+  FreePool (Info);
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+DisplayStartImage (
+  IN  EFI_HANDLE  ImageHandle,
+  OUT UINTN       *ExitDataSize,
+  OUT CHAR16      **ExitData  OPTIONAL
+  )
+{
+  EFI_STATUS                 Status;
+  EFI_LOADED_IMAGE_PROTOCOL  *Image;
+  BOOLEAN                    Direct;
+  BOOLEAN                    Switched;
+
+  Direct   = FALSE;
+  Switched = FALSE;
+  if (!mExited && (gDisplayProto.Mode != NULL) &&
+      !EFI_ERROR (gBS->HandleProtocol (ImageHandle, &gEfiLoadedImageProtocolGuid, (VOID **)&Image)))
+  {
+    Direct = DisplayImageIsDirect (Image);
+    if (Direct && DisplayShadowActive () && DisplayImageWantsNative (Image)) {
+      DEBUG ((DEBUG_INFO, "Display: %a gets the panel's own %ux%u framebuffer at 0x%lx\n",
+              DisplayImageIsLinux (Image) ? "a Linux kernel" : "an OS loader",
+              mNativeWidth, mNativeHeight, mFbBase));
+      DisplayRotateChanged (TRUE);
+      DisplayDetachDrawers ();
+      DisplaySetModeInternal (&gDisplayProto, DISPLAY_MODE_NATIVE, FALSE);
+      Switched = TRUE;
+    }
+
+    if (Direct) {
+      mDirectDepth++;
+      DisplayUpdateTimer ();
+    }
+  }
+
+  Status = mOriginalStartImage (ImageHandle, ExitDataSize, ExitData);
+
+  if (Direct && !mExited) {
+    mDirectDepth--;
+    DisplayUpdateTimer ();
+  }
+
+  if (Switched && !mExited) {
+    // back to the turned picture, and the console with it
+    DisplaySetModeInternal (&gDisplayProto, DISPLAY_MODE_TURNED, FALSE);
+    gBS->ConnectController (mController, NULL, NULL, TRUE);
+  }
+
+  return Status;
+}
+
+/**
+  The OS takes over: no more turning.  If the turned picture is still the
+  mode, put the last of it on the panel.
+**/
+STATIC
+VOID
+EFIAPI
+DisplayExitBootServices (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
+  )
+{
+  if (mRotateTimer != NULL) {
+    gBS->SetTimer (mRotateTimer, TimerCancel, 0);
+  }
+
+  if (DisplayShadowActive ()) {
+    DisplayRotateRect (0, 0, mNativeHeight, mNativeWidth);
+  }
+
+  mRotateTimerOn = FALSE;
+  mExited        = TRUE;
+}
+
+/**
+  A portrait panel: the turned mode and the panel's own, the timer, the
+  StartImage wrapper and the end of boot services.
+**/
+STATIC
+VOID
+DisplaySetupTurned (
+  VOID
+  )
+{
+  EFI_STATUS  Status;
+  EFI_EVENT   Event;
+  EFI_TPL     Tpl;
+
+  Status = gBS->CreateEvent (EVT_TIMER | EVT_NOTIFY_SIGNAL, TPL_CALLBACK, DisplayRotateTick, NULL, &mRotateTimer);
+  if (EFI_ERROR (Status)) {
+    mRotateTimer = NULL;
+  }
+
+  gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_NOTIFY, DisplayExitBootServices, NULL,
+                      &gEfiEventExitBootServicesGuid, &Event);
+
+  //
+  // gBS->StartImage, wrapped; the table carries a CRC, so that is redone.
+  //
+  Tpl                 = gBS->RaiseTPL (TPL_HIGH_LEVEL);
+  mOriginalStartImage = gBS->StartImage;
+  gBS->StartImage     = DisplayStartImage;
+  gBS->Hdr.CRC32      = 0;
+  gBS->CalculateCrc32 (gBS, gBS->Hdr.HeaderSize, &gBS->Hdr.CRC32);
+  gBS->RestoreTPL (Tpl);
 }
 
 /**
@@ -628,6 +1099,7 @@ DriverStart (
   mPreferredTimings = mDefaultTimings;
   mUseDsi = FALSE;
   mRotation = 0;
+  mScreenMode = PcdGet8 (PcdDsiScreenMode);
   /*
    * PcdDisplayOutput (Platform Configuration > Display): 0 the DSI panel
    * when one is attached, else HDMI; 1 HDMI only, the panel not even
@@ -650,8 +1122,9 @@ DriverStart (
     if (mDsiPanel.Rotation == 90 || mDsiPanel.Rotation == 270) {
       mRotation = mDsiPanel.Rotation;
     }
-    DEBUG ((DEBUG_INFO, "Display: DSI%u panel %ux%u, rotation %u\n", mDsiPanel.DsiIndex,
-            mDsiPanel.HActive, mDsiPanel.VActive, mRotation));
+    DEBUG ((DEBUG_INFO, "Display: DSI%u panel %ux%u, rotation %u, screen mode %a\n", mDsiPanel.DsiIndex,
+            mDsiPanel.HActive, mDsiPanel.VActive, mRotation,
+            (mScreenMode == DSI_SCREEN_PORTRAIT) ? "portrait" : "landscape"));
   } else if (DwHdmiDetect (&mPreferredTimings) == FALSE) {
     DEBUG ((DEBUG_INFO, "No display detected\n"));
     Status = EFI_NOT_FOUND;
@@ -663,13 +1136,31 @@ DriverStart (
 
   mNativeWidth  = mPreferredTimings.HDisplay;
   mNativeHeight = mPreferredTimings.VDisplay;
-  if (mRotation != 0) {
-    PcdSet32S (PcdVideoHorizontalResolution, mPreferredTimings.VDisplay);
-    PcdSet32S (PcdVideoVerticalResolution, mPreferredTimings.HDisplay);
-  } else {
-    PcdSet32S (PcdVideoHorizontalResolution, mPreferredTimings.HDisplay);
-    PcdSet32S (PcdVideoVerticalResolution, mPreferredTimings.VDisplay);
+  if ((mRotation != 0) &&
+      (((mNativeWidth + ROTATE_BAND_ROWS - 1) / ROTATE_BAND_ROWS > ROTATE_MAX_BANDS) ||
+       ((mNativeWidth % 2) != 0) || ((mNativeHeight % 2) != 0)))
+  {
+    DEBUG ((DEBUG_ERROR, "Display: cannot turn a %ux%u panel, left as it is\n", mNativeWidth, mNativeHeight));
+    mRotation = 0;
   }
+
+  /*
+   * Mode 0 is what GraphicsConsole and the firmware's menus use: the
+   * turned picture on a portrait panel, else the native mode.  Mode 1, on
+   * a portrait panel only, is its own framebuffer.
+   */
+  if (mRotation != 0) {
+    mGopModeData[DISPLAY_MODE_TURNED].Width  = mNativeHeight;
+    mGopModeData[DISPLAY_MODE_TURNED].Height = mNativeWidth;
+    mGopModeData[DISPLAY_MODE_NATIVE].Width  = mNativeWidth;
+    mGopModeData[DISPLAY_MODE_NATIVE].Height = mNativeHeight;
+  } else {
+    mGopModeData[0].Width  = mNativeWidth;
+    mGopModeData[0].Height = mNativeHeight;
+  }
+
+  PcdSet32S (PcdVideoHorizontalResolution, mGopModeData[0].Width);
+  PcdSet32S (PcdVideoVerticalResolution, mGopModeData[0].Height);
 
   gDisplayProto.Mode = AllocateZeroPool (sizeof (EFI_GRAPHICS_OUTPUT_PROTOCOL_MODE));
   if (gDisplayProto.Mode == NULL) {
@@ -683,12 +1174,19 @@ DriverStart (
     goto Done;
   }
 
-  mGopModeData[0].Width = PcdGet32 (PcdVideoHorizontalResolution);
-  mGopModeData[0].Height = PcdGet32 (PcdVideoVerticalResolution);
+  mController = Controller;
 
   // Both set the mode and initialize current mode information.
-  gDisplayProto.Mode->MaxMode = ARRAY_SIZE (mGopModeData);
-  DisplaySetMode (&gDisplayProto, 0);
+  gDisplayProto.Mode->MaxMode = (mRotation != 0) ? 2 : 1;
+  Status = DisplaySetMode (&gDisplayProto, 0);
+  if (EFI_ERROR (Status)) {
+    goto Done;
+  }
+
+  if (mRotation != 0) {
+    DisplaySetupTurned ();
+    DisplayRotateMeasure ();
+  }
 
   Status = gBS->InstallMultipleProtocolInterfaces (
     &Controller, &gEfiGraphicsOutputProtocolGuid,

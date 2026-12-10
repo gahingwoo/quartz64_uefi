@@ -65,6 +65,9 @@
   gRk356xTokenSpaceGuid.PcdSystemTableMode
   gRk356xTokenSpaceGuid.PcdMultiPhy1Mode
   gRk356xTokenSpaceGuid.PcdFdtForceGop
+  gRk356xTokenSpaceGuid.PcdDisplayScanoutBase
+  gRk356xTokenSpaceGuid.PcdDisplayScanoutWidth
+  gRk356xTokenSpaceGuid.PcdDisplayScanoutHeight
   gRk356xTokenSpaceGuid.PcdFdtSupportOverrides
   gRk356xTokenSpaceGuid.PcdFdtOverrideFixup
 

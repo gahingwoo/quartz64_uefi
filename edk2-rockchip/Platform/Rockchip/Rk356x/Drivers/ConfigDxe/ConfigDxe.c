@@ -305,6 +305,9 @@ SetupVariables (
 #if FAN_GPIO_BANK != 0xFF
   BOOLEAN    VarBool;
 #endif
+#if FixedPcdGet8 (PcdDisplayPageEnabled) != 0
+  UINT8      Var8;
+#endif
   EFI_STATUS Status;
 
   /*
@@ -382,6 +385,22 @@ SetupVariables (
 #if FixedPcdGet8 (PcdDisplayPageEnabled) != 0
   SetupUint8Variable (L"DisplayOutput", PcdDisplayOutput);
   SetupUint8Variable (L"DsiPanelBrightness", PcdDsiPanelBrightness);
+
+  /*
+   * DsiScreenMode came with Force UEFI GOP Display's Auto (DSI screen),
+   * the default on these boards. A board that ran an earlier image has
+   * FdtForceGop stored as Disabled, the default then: move it to the new
+   * default once, the first time DsiScreenMode is created.
+   */
+  Size   = sizeof (UINT8);
+  Status = gRT->GetVariable (L"DsiScreenMode", &gConfigDxeFormSetGuid, NULL, &Size, &Var8);
+  if (Status == EFI_NOT_FOUND) {
+    if (PcdGet8 (PcdFdtForceGop) == FDT_FORCE_GOP_OFF) {
+      Status = PcdSet8S (PcdFdtForceGop, FDT_FORCE_GOP_AUTO_DSI);
+      ASSERT_EFI_ERROR (Status);
+    }
+  }
+  SetupUint8Variable (L"DsiScreenMode", PcdDsiScreenMode);
 #endif
 
   return EFI_SUCCESS;

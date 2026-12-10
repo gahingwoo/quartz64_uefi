@@ -551,11 +551,32 @@ ForceGopFindGop (
 }
 
 /**
+  Where the buffer the VOP scans out is.  DisplayDxe names it when it
+  drives the DSI panel (PcdDisplayScanoutBase): on a portrait panel the
+  GOP's current mode may be the turned 800 x 480 picture, a copy in memory
+  that nothing turns onto the panel after ExitBootServices, so the GOP's
+  FrameBufferBase is not the one to describe.  Otherwise the GOP's.
+**/
+STATIC
+EFI_PHYSICAL_ADDRESS
+ForceGopScanoutBase (
+  IN EFI_GRAPHICS_OUTPUT_PROTOCOL  *Gop
+  )
+{
+  if (PcdGet64 (PcdDisplayScanoutBase) != 0) {
+    return PcdGet64 (PcdDisplayScanoutBase);
+  }
+
+  return Gop->Mode->FrameBufferBase;
+}
+
+/**
   Add /chosen/framebuffer@<base> for the buffer the VOP scans out.
 
-  A GOP turned on a portrait panel (DisplayDxe, PcdDsiPanelRotation 90 or
-  270) reports the two dimensions swapped and is Blt only; its buffer
-  stays in the panel's native scan, and that is what is described.
+  On the DSI panel that is the panel's own buffer in its native scan
+  (PcdDisplayScanout*, 480 x 800 on the TaishanPi 1M), whatever mode the
+  GOP is in.  A GOP that is Blt only and reports the dimensions swapped
+  (older DisplayDxe) is described the same way.
 
   @retval TRUE   The node is there (added now or before).
   @retval FALSE  No usable GOP, or the tree has no room.
@@ -582,7 +603,11 @@ ForceGopAddSimpleFramebuffer (
   INT32                                 Ret;
 
   Info = Gop->Mode->Info;
-  switch (Info->PixelFormat) {
+  if (PcdGet64 (PcdDisplayScanoutBase) != 0) {
+    Width  = PcdGet32 (PcdDisplayScanoutWidth);
+    Height = PcdGet32 (PcdDisplayScanoutHeight);
+    Stride = Width * 4;
+  } else switch (Info->PixelFormat) {
     case PixelBlueGreenRedReserved8BitPerColor:
     case PixelRedGreenBlueReserved8BitPerColor:
       Width  = Info->HorizontalResolution;
@@ -603,8 +628,9 @@ ForceGopAddSimpleFramebuffer (
   // Memory order B, G, R, X: a little-endian x8r8g8b8 word, which is what
   // the VOP's ARGB8888 window reads.
   //
-  Format = (Info->PixelFormat == PixelRedGreenBlueReserved8BitPerColor) ? "x8b8g8r8" : "x8r8g8b8";
-  Base   = Gop->Mode->FrameBufferBase;
+  Format = ((PcdGet64 (PcdDisplayScanoutBase) == 0) &&
+            (Info->PixelFormat == PixelRedGreenBlueReserved8BitPerColor)) ? "x8b8g8r8" : "x8r8g8b8";
+  Base   = ForceGopScanoutBase (Gop);
   Size   = (UINT64)Stride * Height;
 
   Chosen = FdtPathOffset (Fdt, "/chosen");
@@ -714,7 +740,16 @@ FdtFixupForceGop (
   UINT32                        Clock[3];
   KEEP_CLOCK                    *Keep;
 
-  if (PcdGet8 (PcdFdtForceGop) == 0) {
+  if (PcdGet8 (PcdFdtForceGop) == FDT_FORCE_GOP_OFF) {
+    return;
+  }
+
+  //
+  // Auto: only when the firmware drives the DSI screen, which no kernel
+  // driver of the board's tree takes over by itself.
+  //
+  if ((PcdGet8 (PcdFdtForceGop) == FDT_FORCE_GOP_AUTO_DSI) && (PcdGet64 (PcdDisplayScanoutBase) == 0)) {
+    DEBUG ((DEBUG_INFO, "FdtDxe: force GOP (auto): the DSI screen is not in use, device tree left as it is\n"));
     return;
   }
 
@@ -730,7 +765,7 @@ FdtFixupForceGop (
 
   Node = FdtPathOffset (Fdt, "/chosen");
   if (Node >= 0) {
-    AsciiSPrint (NodeName, sizeof (NodeName), "framebuffer@%lx", Gop->Mode->FrameBufferBase);
+    AsciiSPrint (NodeName, sizeof (NodeName), "framebuffer@%lx", ForceGopScanoutBase (Gop));
     if (FdtSubnodeOffset (Fdt, Node, NodeName) >= 0) {
       return;   // done before
     }
