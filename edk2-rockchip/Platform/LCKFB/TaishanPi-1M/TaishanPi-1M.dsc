@@ -64,6 +64,9 @@
   MdeModulePkg/Bus/Usb/UsbMouseAbsolutePointerDxe/UsbMouseAbsolutePointerDxe.inf
   Platform/LCKFB/TaishanPi-1M/Drivers/LogoDxe/LogoDxe.inf
 
+  # UDF: Windows install ISOs and UDF DVDs (PartitionDxe finds the volumes)
+  MdeModulePkg/Universal/Disk/UdfDxe/UdfDxe.inf
+
   # NULL reads return zeros at boot time (Ventoy's ISO drivers read address 0)
   Silicon/Rockchip/Rk356x/Drivers/NullPageDxe/NullPageDxe.inf
 

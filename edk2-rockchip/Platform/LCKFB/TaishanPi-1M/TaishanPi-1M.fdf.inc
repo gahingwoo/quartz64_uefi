@@ -68,3 +68,10 @@ INF Platform/LCKFB/TaishanPi-1M/Drivers/LogoDxe/LogoDxe.inf
 # mount a volume; see NullPageDxe.c.
 #
 INF Silicon/Rockchip/Rk356x/Drivers/NullPageDxe/NullPageDxe.inf
+
+#
+# UDF: the file system of Windows install ISOs and of UDF DVDs. PartitionDxe
+# already finds UDF volumes (next to El Torito); without this driver nothing
+# mounts them, so on a Ventoy disk only Ventoy's own udf_aa64.efi could.
+#
+INF MdeModulePkg/Universal/Disk/UdfDxe/UdfDxe.inf
