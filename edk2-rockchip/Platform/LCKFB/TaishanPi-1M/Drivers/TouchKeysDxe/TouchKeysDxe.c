@@ -125,6 +125,7 @@ STATIC BOOLEAN  mTwoFingers;
 STATIC INT32    mStartX, mStartY;
 STATIC INT32    mAnchorX, mAnchorY;
 STATIC UINTN    mDownPolls;
+STATIC BOOLEAN  mHoldFired;     // the two-finger hold already toggled the keyboard
 
 //
 // The same touches as an absolute pointer, for whatever
@@ -324,6 +325,7 @@ TouchPoll (
       mStartY     = mAnchorY = Y;
       mDownPolls  = 0;
       mOskOwned   = FALSE;
+      mHoldFired  = FALSE;
     }
 
     mDownPolls++;
@@ -342,6 +344,20 @@ TouchPoll (
     }
 
     if (mOskOwned) {
+      return;
+    }
+
+    //
+    // Two fingers held long enough: open or close the keyboard now, while
+    // the fingers are still down, rather than on release.
+    //
+    if (mTwoFingers && !mHoldFired && (mDownPolls >= LONG_PRESS_POLLS) && (mOsk != NULL)) {
+      mHoldFired = TRUE;
+      mOsk->Toggle (mOsk);
+      return;
+    }
+
+    if (mHoldFired) {
       return;
     }
 
@@ -375,8 +391,8 @@ TouchPoll (
 
     if (mOskOwned) {
       mOskOwned = FALSE;
-    } else if (mTwoFingers && (mDownPolls >= LONG_PRESS_POLLS) && (mOsk != NULL)) {
-      mOsk->Toggle (mOsk);
+    } else if (mHoldFired) {
+      mHoldFired = FALSE;
     } else if (mTwoFingers) {
       TouchQueueKey (SCAN_ESC, 0);
     } else if (!mMoved) {
