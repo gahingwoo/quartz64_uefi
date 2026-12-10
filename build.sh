@@ -139,6 +139,11 @@ for board in ${RKUEFIBOARDS}; do
 		build_uefi Radxa Zero-3W
 		build_fit Zero-3W rk3566-radxa-zero-3w
 		;;
+	TAISHANPI-1M)
+		build_uefi LCKFB TaishanPi-1M
+		build_fit TaishanPi-1M rk3566-lckfb-tspi
+		NEED_IDBLOCK_1500000=1
+		;;
 	ODROID-M1S)
 		build_uefi HardKernel Odroid-M1S
 		build_fit Odroid-M1S rk3566-hardkernel-odroid-m1s
@@ -150,8 +155,11 @@ for board in ${RKUEFIBOARDS}; do
 	esac
 done
 
-build_idblock
+build_idblock 115200 idblock.bin
+if [ -n "${NEED_IDBLOCK_1500000}" ]; then
+	build_idblock 1500000 idblock-1500000.bin
+fi
 
 echo
-ls -l `pwd`/idblock.bin `pwd`/*_EFI.itb
+ls -l `pwd`/idblock*.bin `pwd`/*_EFI.itb
 echo

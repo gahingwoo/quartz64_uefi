@@ -1,0 +1,102 @@
+# @file
+#
+#  Copyright (c) 2011 - 2020, ARM Limited. All rights reserved.
+#  Copyright (c) 2014, Linaro Limited. All rights reserved.
+#  Copyright (c) 2015 - 2021, Intel Corporation. All rights reserved.
+#  Copyright (c) 2017 - 2021, Andrei Warkentin <andrey.warkentin@gmail.com>
+#  Copyright (C) 2021, Jared McNeill <jmcneill@invisible.ca>
+#  Copyright (c) 2026, gahingwoo <gahing@gahingwoo.com>
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+#
+##
+
+[Defines]
+  PLATFORM_NAME                  = TaishanPi-1M
+  PLATFORM_GUID                  = E024FE65-553C-4799-BEA6-7DCCD2F3357F
+  PLATFORM_VERSION               = 1.0
+  DSC_SPECIFICATION              = 0x0001001A
+  OUTPUT_DIRECTORY               = Build/$(PLATFORM_NAME)
+  SUPPORTED_ARCHITECTURES        = AARCH64
+  BUILD_TARGETS                  = DEBUG|RELEASE|NOOPT
+  SKUID_IDENTIFIER               = DEFAULT
+  FLASH_DEFINITION               = Platform/Rockchip/Rk356x/Rk356x.fdf
+  BOARD_DXE_FV_COMPONENTS        = Platform/LCKFB/TaishanPi-1M/TaishanPi-1M.fdf.inc
+
+  #
+  # Defines for default states.  These can be changed on the command line.
+  # -D FLAG=VALUE
+  #
+  DEFINE DEBUG_PRINT_ERROR_LEVEL = 0x8000004F
+
+!include MdePkg/MdeLibs.dsc.inc
+!include ../../Rockchip/Rk356x/Rk356x.dsc.inc
+
+[Components.common]
+  Platform/LCKFB/TaishanPi-1M/Drivers/BoardInitDxe/BoardInitDxe.inf
+  MdeModulePkg/Logo/LogoDxe.inf
+
+[PcdsFixedAtBuild.common]
+  #
+  # Platform identification
+  #
+  gRk356xTokenSpaceGuid.PcdPlatformName|"LCKFB TaishanPi 1M"
+  gRk356xTokenSpaceGuid.PcdCpuName|"Rockchip RK3566 (Cortex-A55)"
+  gRk356xTokenSpaceGuid.PcdPlatformVendorName|"LCKFB"
+  gRk356xTokenSpaceGuid.PcdFamilyName|"TaishanPi"
+  gRk356xTokenSpaceGuid.PcdProductUrl|"https://wiki.lckfb.com/zh-hans/tspi-rk3566/"
+  gRk356xTokenSpaceGuid.PcdMemoryVendorName|"Unknown"
+
+  #
+  # Debug console: UART2 (m0) at 1500000, the speed the vendor loader,
+  # U-Boot and the mainline DT (stdout-path = "serial2:1500000n8") all use.
+  # 24 MHz / (16 * 1500000) = 1, an exact divisor. Both PCDs are needed:
+  # BaseSerialPortLib16550 (SEC/PEI/DEBUG output) programs the divisor
+  # from PcdSerialBaudRate, SerialDxe and FdtDxe use PcdUartDefaultBaudRate.
+  #
+  gEfiMdeModulePkgTokenSpaceGuid.PcdSerialBaudRate|1500000
+  gEfiMdePkgTokenSpaceGuid.PcdUartDefaultBaudRate|1500000
+
+  #
+  # USB support: OTG port (USB2 only on RK3566), host port (USB3 on
+  # MULTI-PHY1) and the two EHCI/OHCI pairs
+  #
+  gRk356xTokenSpaceGuid.PcdOhc0Status|0xF
+  gRk356xTokenSpaceGuid.PcdOhc1Status|0xF
+  gRk356xTokenSpaceGuid.PcdEhc0Status|0xF
+  gRk356xTokenSpaceGuid.PcdEhc1Status|0xF
+  gRk356xTokenSpaceGuid.PcdXhc0Status|0xF
+  gRk356xTokenSpaceGuid.PcdXhc1Status|0xF
+
+  #
+  # PCI: the board has no PCIe slot. The reset GPIO is left unset so
+  # Rk356xPciHostBridgeLib does not touch the controller. The window is
+  # still described because the shared ACPI tables reference it.
+  #
+  gEfiMdePkgTokenSpaceGuid.PcdPciExpressBaseAddress|0x0000000300000000
+  gArmTokenSpaceGuid.PcdPciBusMin|0
+  gArmTokenSpaceGuid.PcdPciBusMax|1
+  gArmTokenSpaceGuid.PcdPciMmio32Base|0xF4000000
+  gArmTokenSpaceGuid.PcdPciMmio32Size|0x02000000
+  gArmTokenSpaceGuid.PcdPciMmio64Base|0x0000000310000000
+  gArmTokenSpaceGuid.PcdPciMmio64Size|0x000000002FFF0000
+  gArmTokenSpaceGuid.PcdPciIoBase|0x0000
+  gArmTokenSpaceGuid.PcdPciIoSize|0x10000
+  gEmbeddedTokenSpaceGuid.PcdPrePiCpuIoSize|34
+  gEfiMdePkgTokenSpaceGuid.PcdPciIoTranslation|0x000000033FFF0000
+
+  #
+  # SD card (sdmmc0): vcc3v3_sd is RK809 SWITCH_REG2, there is no PWREN GPIO
+  #
+  gRk356xTokenSpaceGuid.PcdMshcDxePwrEnUsed|FALSE
+
+[PcdsDynamicHii.common.DEFAULT]
+  #
+  # ConfigDxe
+  #
+  # SystemTableMode defaults to Devicetree (2): ACPI is built but untested
+  # on this board.
+  #
+  gRk356xTokenSpaceGuid.PcdSystemTableMode|L"SystemTableMode"|gConfigDxeFormSetGuid|0x0|2
+  gRk356xTokenSpaceGuid.PcdCpuClock|L"CpuClock"|gConfigDxeFormSetGuid|0x0|2
+  gRk356xTokenSpaceGuid.PcdCustomCpuClock|L"CustomCpuClock"|gConfigDxeFormSetGuid|0x0|816

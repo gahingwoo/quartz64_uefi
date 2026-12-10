@@ -1,4 +1,4 @@
-BOARDS ?= QUARTZ64 SOQUARTZ ROC-RK3566-PC ROC-RK3568-PC ORANGEPI3B PINETAB2 ZERO-3W ODROID-M1S
+BOARDS ?= QUARTZ64 SOQUARTZ ROC-RK3566-PC ROC-RK3568-PC ORANGEPI3B PINETAB2 ZERO-3W ODROID-M1S TAISHANPI-1M
 TARGET ?= RELEASE
 
 .PHONY: all
@@ -18,7 +18,9 @@ sdcard: uefi
 
 	for board in $(BOARDS); do							\
 		cp sdcard.img $${board}_EFI.img;				\
-		dd if=idblock.bin of=$${board}_EFI.img 			\
+		idb=idblock.bin;								\
+		[ "$${board}" = "TAISHANPI-1M" ] && idb=idblock-1500000.bin;	\
+		dd if=$$idb of=$${board}_EFI.img 				\
 		    seek=64 conv=notrunc;						\
 		dd if=$${board}_EFI.itb of=$${board}_EFI.img	\
 		    seek=20480 conv=notrunc;					\
@@ -34,7 +36,7 @@ release: sdcard
 clean:
 	rm -rf Build
 	rm -f bl31_*.bin
-	rm -f idblock.bin
+	rm -f idblock*.bin
 	rm -f *.itb
 	rm -f .uefitools_done
 	rm -f *_EFI.img *_EFI.img.gz
