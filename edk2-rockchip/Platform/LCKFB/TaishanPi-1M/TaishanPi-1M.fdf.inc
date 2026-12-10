@@ -32,6 +32,13 @@ INF ExtrasPkg/Drivers/ZhHansFontDxe/ZhHansFontDxe.inf
 INF Silicon/Rockchip/Rk356x/Drivers/ScreenshotDxe/ScreenshotDxe.inf
 
 #
+# USB mice: with one, the on-screen keyboard and a cursor appear, and a
+# click selects menu entries (patches/0013-0015)
+#
+INF MdeModulePkg/Bus/Usb/UsbMouseDxe/UsbMouseDxe.inf
+INF MdeModulePkg/Bus/Usb/UsbMouseAbsolutePointerDxe/UsbMouseAbsolutePointerDxe.inf
+
+#
 # Devicetree support
 #
 INF Platform/Rockchip/Rk356x/Drivers/FdtDxe/FdtDxe.inf

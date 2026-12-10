@@ -60,6 +60,8 @@
   ExtrasPkg/Drivers/ZhHansFontDxe/ZhHansFontDxe.inf
 !endif
   Silicon/Rockchip/Rk356x/Drivers/ScreenshotDxe/ScreenshotDxe.inf
+  MdeModulePkg/Bus/Usb/UsbMouseDxe/UsbMouseDxe.inf
+  MdeModulePkg/Bus/Usb/UsbMouseAbsolutePointerDxe/UsbMouseAbsolutePointerDxe.inf
   Platform/LCKFB/TaishanPi-1M/Drivers/LogoDxe/LogoDxe.inf
 
 [PcdsFixedAtBuild.common]
