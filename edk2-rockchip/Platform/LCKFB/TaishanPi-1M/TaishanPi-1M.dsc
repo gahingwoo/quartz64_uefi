@@ -59,6 +59,7 @@
 !if $(ZH_HANS_ENABLE) == TRUE
   ExtrasPkg/Drivers/ZhHansFontDxe/ZhHansFontDxe.inf
 !endif
+  Silicon/Rockchip/Rk356x/Drivers/ScreenshotDxe/ScreenshotDxe.inf
   MdeModulePkg/Logo/LogoDxe.inf
 
 [PcdsFixedAtBuild.common]

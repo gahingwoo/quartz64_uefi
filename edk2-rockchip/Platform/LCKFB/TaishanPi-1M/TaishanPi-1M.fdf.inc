@@ -27,6 +27,11 @@ INF ExtrasPkg/Drivers/ZhHansFontDxe/ZhHansFontDxe.inf
 !endif
 
 #
+# Screenshots (Ctrl+Alt+F12, F12 on serial, the keyboard's camera key)
+#
+INF Silicon/Rockchip/Rk356x/Drivers/ScreenshotDxe/ScreenshotDxe.inf
+
+#
 # Devicetree support
 #
 INF Platform/Rockchip/Rk356x/Drivers/FdtDxe/FdtDxe.inf

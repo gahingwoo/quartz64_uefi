@@ -113,3 +113,8 @@
   gRk356xTokenSpaceGuid.PcdNetworkStackIpv6EnabledDefault|TRUE|BOOLEAN|0x000000B2
   gRk356xTokenSpaceGuid.PcdNetworkStackPxeBootEnabledDefault|TRUE|BOOLEAN|0x000000B3
   gRk356xTokenSpaceGuid.PcdNetworkStackHttpBootEnabledDefault|TRUE|BOOLEAN|0x000000B4
+
+[PcdsFixedAtBuild, PcdsPatchableInModule, PcdsDynamic, PcdsDynamicEx]
+  # ScreenshotDxe: where screenshots go. 0 USB stick, then SD card, then
+  # internal storage; 1 USB stick only; 2 SD card only; 3 internal only.
+  gRk356xTokenSpaceGuid.PcdScreenshotTarget|0|UINT8|0x000000C0
