@@ -14,4 +14,7 @@
 
 extern EFI_GUID gConfigDxeFormSetGuid;
 
+/* Form IDs: 1 is the main page */
+#define CONFIGDXE_FORM_ID_FDT  0x1001
+
 #endif /* CONFIGDXE_FORM_SET_GUID_H */

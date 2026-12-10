@@ -41,4 +41,19 @@ typedef struct {
   BOOLEAN Mode;
 } FAN_VARSTORE_DATA;
 
+/*
+ * Device Tree page. FdtForceGop, FdtSupportOverrides and FdtOverrideFixup
+ * are UINT8 variables (PcdFdtForceGop and friends); the two paths are
+ * read by FdtDxe straight from their variables.
+ */
+typedef struct {
+  UINT8 State;
+} FDT_STATE_VARSTORE_DATA;
+
+#define FDT_OVERRIDE_PATH_MAX_LEN   254
+#define FDT_OVERRIDE_PATH_MAX_SIZE  255
+typedef struct {
+  CHAR16 Path[FDT_OVERRIDE_PATH_MAX_SIZE];
+} FDT_OVERRIDE_PATH_VARSTORE_DATA;
+
 #endif /* CONFIG_VARS_H */

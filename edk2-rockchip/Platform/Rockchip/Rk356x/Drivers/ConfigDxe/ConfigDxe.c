@@ -11,6 +11,7 @@
 #include <Uefi.h>
 
 #include <Library/AcpiLib.h>
+#include <Library/BaseMemoryLib.h>
 #include <Library/DebugLib.h>
 #include <Library/DevicePathLib.h>
 #include <Library/DxeServicesLib.h>
@@ -254,6 +255,45 @@ GetCpuSpeed (
   return EFI_SUCCESS;
 }
 
+/*
+ * A UINT8 setting backed by a DynamicHii PCD: setting the PCD to its own
+ * value creates the variable with the default.
+ */
+#define SetupUint8Variable(Name, Pcd)                                   \
+  do {                                                                  \
+    UINTN  VarSize = sizeof (UINT8);                                    \
+    UINT8  Var8;                                                        \
+    if (EFI_ERROR (gRT->GetVariable (Name, &gConfigDxeFormSetGuid,      \
+                     NULL, &VarSize, &Var8))) {                         \
+      EFI_STATUS  SetStatus = PcdSet8S (Pcd, PcdGet8 (Pcd));            \
+      ASSERT_EFI_ERROR (SetStatus);                                     \
+    }                                                                   \
+  } while (FALSE)
+
+/*
+ * A path setting, empty by default. FdtDxe reads the variable itself.
+ */
+STATIC VOID
+SetupPathVariable (
+  IN CHAR16  *Name
+  )
+{
+  EFI_STATUS                       Status;
+  UINTN                            Size;
+  FDT_OVERRIDE_PATH_VARSTORE_DATA  Path;
+
+  Size   = sizeof (Path);
+  Status = gRT->GetVariable (Name, &gConfigDxeFormSetGuid, NULL, &Size, &Path);
+  if (Status == EFI_NOT_FOUND) {
+    ZeroMem (&Path, sizeof (Path));
+    Status = gRT->SetVariable (Name, &gConfigDxeFormSetGuid,
+                    EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS |
+                    EFI_VARIABLE_RUNTIME_ACCESS,
+                    sizeof (Path), &Path);
+    ASSERT_EFI_ERROR (Status);
+  }
+}
+
 STATIC EFI_STATUS
 SetupVariables (
   VOID
@@ -320,6 +360,12 @@ SetupVariables (
     ASSERT_EFI_ERROR (Status);
   }
 #endif
+
+  SetupUint8Variable (L"FdtForceGop", PcdFdtForceGop);
+  SetupUint8Variable (L"FdtSupportOverrides", PcdFdtSupportOverrides);
+  SetupUint8Variable (L"FdtOverrideFixup", PcdFdtOverrideFixup);
+  SetupPathVariable (L"FdtOverrideBasePath");
+  SetupPathVariable (L"FdtOverrideOverlayPath");
 
   return EFI_SUCCESS;
 }

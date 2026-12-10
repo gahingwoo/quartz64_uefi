@@ -76,6 +76,12 @@
   gRk356xTokenSpaceGuid.PcdMemoryVendorName|"Unknown"
 
   #
+  # The board's DTB (dtb/rk3566-lckfb-tspi.dtb): the file name a DTB
+  # override directory on the boot disk is searched for
+  #
+  gRk356xTokenSpaceGuid.PcdDeviceTreeName|"rk3566-lckfb-tspi"
+
+  #
   # Debug console: UART2 (m0) at 1500000, the speed the vendor loader,
   # U-Boot and the mainline DT (stdout-path = "serial2:1500000n8") all use.
   # 24 MHz / (16 * 1500000) = 1, an exact divisor. Both PCDs are needed:

@@ -56,6 +56,9 @@
   gRk356xTokenSpaceGuid.PcdFanGpioBank|0xFF|UINT8|0x00003001
   gRk356xTokenSpaceGuid.PcdFanGpioPin|0xFF|UINT8|0x00003002
   gRk356xTokenSpaceGuid.PcdFanGpioActiveHigh|TRUE|BOOLEAN|0x00003003
+  # The board's device tree name, without ".dtb": FdtDxe looks for
+  # <name>.dtb in a DTB override directory. "" for boards that do not say.
+  gRk356xTokenSpaceGuid.PcdDeviceTreeName|""|VOID*|0x00003010
 
 [PcdsFixedAtBuild, PcdsPatchableInModule, PcdsDynamic, PcdsDynamicEx]
   gRk356xTokenSpaceGuid.PcdPlatformResetDelay|0|UINT32|0x00004000
@@ -64,3 +67,7 @@
   gRk356xTokenSpaceGuid.PcdCustomCpuClock|816|UINT32|0x00004003
   gRk356xTokenSpaceGuid.PcdMultiPhy1Mode|0|UINT32|0x00004004
   gRk356xTokenSpaceGuid.PcdFanMode|FALSE|BOOLEAN|0x00040005
+  # Device Tree page (ConfigDxe), read by FdtDxe
+  gRk356xTokenSpaceGuid.PcdFdtForceGop|0|UINT8|0x00004010
+  gRk356xTokenSpaceGuid.PcdFdtSupportOverrides|0|UINT8|0x00004011
+  gRk356xTokenSpaceGuid.PcdFdtOverrideFixup|1|UINT8|0x00004012

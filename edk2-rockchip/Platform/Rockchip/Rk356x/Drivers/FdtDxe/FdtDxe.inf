@@ -2,6 +2,7 @@
 #
 #  Copyright (c) 2017,2021 Andrei Warkentin <andrey.warkentin@gmail.com>
 #  Copyright (c) 2016, Linaro, Ltd. All rights reserved.
+#  Copyright (c) 2026, gahingwoo <gahing@gahingwoo.com>
 #
 #  SPDX-License-Identifier: BSD-2-Clause-Patent
 #
@@ -27,19 +28,29 @@
 
 [LibraryClasses]
   BaseLib
+  BaseMemoryLib
   FdtLib
   DebugLib
+  DevicePathLib
   PrintLib
   DxeServicesLib
   MemoryAllocationLib
   UefiBootServicesTableLib
   UefiDriverEntryPoint
+  UefiLib
+  UefiRuntimeServicesTableLib
 
 [Guids]
   gFdtTableGuid
+  gConfigDxeFormSetGuid                 ## CONSUMES ## Variable (FdtOverrideBasePath, FdtOverrideOverlayPath)
+  gEfiEventReadyToBootGuid
+  gEfiFileInfoGuid
 
 [Protocols]
   gEfiHiiDatabaseProtocolGuid
+  gEfiGraphicsOutputProtocolGuid        ## SOMETIMES_CONSUMES
+  gEfiLoadedImageProtocolGuid           ## SOMETIMES_CONSUMES
+  gEfiSimpleFileSystemProtocolGuid      ## SOMETIMES_CONSUMES
 
 [Depex]
   gEfiHiiDatabaseProtocolGuid
@@ -48,8 +59,12 @@
   gRk356xTokenSpaceGuid.PcdFdtBaseAddress
   gEfiMdePkgTokenSpaceGuid.PcdUartDefaultBaudRate
   gEfiMdeModulePkgTokenSpaceGuid.PcdSerialRegisterBase
+  gRk356xTokenSpaceGuid.PcdDeviceTreeName
 
 [Pcd]
   gRk356xTokenSpaceGuid.PcdSystemTableMode
   gRk356xTokenSpaceGuid.PcdMultiPhy1Mode
+  gRk356xTokenSpaceGuid.PcdFdtForceGop
+  gRk356xTokenSpaceGuid.PcdFdtSupportOverrides
+  gRk356xTokenSpaceGuid.PcdFdtOverrideFixup
 

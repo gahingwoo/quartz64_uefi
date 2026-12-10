@@ -51,6 +51,39 @@
 #string STR_SYSCONFIG_FAN_PROMPT   #language en-US "Enable FAN Power"
 #string STR_SYSCONFIG_FAN_HELP     #language en-US "Settings for GPIO fan"
 
+#string STR_ENABLED      #language en-US "Enabled"
+#string STR_DISABLED     #language en-US "Disabled"
+
+#string STR_FDT_FORM_TITLE  #language en-US "Device Tree"
+#string STR_FDT_FORM_HELP   #language en-US "What the firmware changes in the device tree it hands to the OS, and loading a DTB and overlays from the boot disk. Only used when the system table selection includes Devicetree."
+
+#string STR_FDT_FORCE_GOP_PROMPT  #language en-US "Force UEFI GOP Display"
+#string STR_FDT_FORCE_GOP_HELP    #language en-US "Keep the firmware's picture under Linux, for a kernel without a driver for the screen.\n\n"
+                                                  "The device tree gets a simple-framebuffer node for the firmware's framebuffer, and the display controller (VOP), its IOMMU, MIPI DSI, HDMI and their power domain are disabled so that no driver resets them; their clocks are kept on.\n\n"
+                                                  "A portrait screen the firmware draws turned on its side, such as the TaishanPi 1M's 3.1 inch screen, is described as it is scanned out (480 x 800). Add fbcon=rotate:3 to the kernel command line to turn the Linux console the same way as the firmware's.\n\n"
+                                                  "Linux cannot change the mode or the brightness of this screen."
+
+#string STR_FDT_SUPPORT_OVERRIDES_PROMPT  #language en-US "Support DTB Override & Overlays"
+#string STR_FDT_SUPPORT_OVERRIDES_HELP    #language en-US "Load a device tree and overlays from the disk the OS is started from, in place of the firmware's.\n\n"
+                                                          "When an EFI program (an OS loader, the kernel) is started, the firmware looks on the FAT partitions of its disk for a base DTB and for *.dtbo overlays, and applies the overlays with libfdt.\n\n"
+                                                          "Overlays that refer to labels (&dsi1) need a base DTB built with symbols (dtc -@). The firmware's own DTB has none, so use a base DTB override with them, or overlays with target-path."
+
+#string STR_FDT_OVERRIDE_SUBTITLE  #language en-US "DTB Override"
+
+#string STR_FDT_OVERRIDE_FIXUP_PROMPT  #language en-US "Firmware Fix-ups"
+#string STR_FDT_OVERRIDE_FIXUP_HELP    #language en-US "Apply the firmware's changes (memory node, console speed, Force UEFI GOP Display) to a base DTB loaded from disk as well."
+
+#string STR_FDT_OVERRIDE_BASE_PATH_PROMPT  #language en-US "Preferred Base DTB Path"
+#string STR_FDT_OVERRIDE_BASE_PATH_HELP    #language en-US "A file or directory, from the root of the partition. A directory gets the board's DTB name appended (<name>.dtb).\n\n"
+                                                           "Tried first; then \\dtb, \\dtb\\base and \\dtb\\rockchip. When none exists, the firmware's DTB is used.\n\n"
+                                                           "Examples:\n \\dtbs\n \\dtbs\\my-board.dtb\n\n"
+                                                           "To clear it, enter a single space."
+
+#string STR_FDT_OVERRIDE_OVERLAY_PATH_PROMPT  #language en-US "Preferred Overlays Path"
+#string STR_FDT_OVERRIDE_OVERLAY_PATH_HELP    #language en-US "A directory of *.dtbo overlays, from the root of the partition. A path ending in ! gets the board's DTB name appended.\n\n"
+                                                              "Also used: \\dtb\\overlays and \\dtb\\overlays\\<name>. If one overlay fails to apply, all of them are dropped.\n\n"
+                                                              "To clear it, enter a single space."
+
 /*
  * Simplified Chinese.  Every string above needs one: the setup browser
  * does not fall back to English.  Every run of CJK text is bracketed by
@@ -94,3 +127,36 @@
 
 #string STR_SYSCONFIG_FAN_PROMPT   #language zh-Hans "\wide打开风扇电源\narrow"
 #string STR_SYSCONFIG_FAN_HELP     #language zh-Hans "GPIO \wide风扇设置。\narrow"
+
+#string STR_ENABLED      #language zh-Hans "\wide启用\narrow"
+#string STR_DISABLED     #language zh-Hans "\wide禁用\narrow"
+
+#string STR_FDT_FORM_TITLE  #language zh-Hans "\wide设备树\narrow"
+#string STR_FDT_FORM_HELP   #language zh-Hans "\wide固件对交给操作系统的设备树所做的修改，以及从启动盘加载\narrow DTB \wide和\narrow overlay\wide。只在系统配置表模式包含设备树时使用。\narrow"
+
+#string STR_FDT_FORCE_GOP_PROMPT  #language zh-Hans "\wide强制使用\narrow UEFI GOP \wide显示\narrow"
+#string STR_FDT_FORCE_GOP_HELP    #language zh-Hans "\wide在没有该屏幕驱动的\narrow Linux \wide内核下保留固件的画面。\narrow\n\n"
+                                                    "\wide设备树中会加入一个指向固件显存的\narrow simple-framebuffer \wide节点，并禁用显示控制器（\narrowVOP\wide）、它的\narrow IOMMU\wide、\narrowMIPI DSI\wide、\narrowHDMI \wide及其电源，使驱动不会复位它们；它们的时钟保持打开。\narrow\n\n"
+                                                    "\wide固件转了\narrow 90 \wide度显示的屏幕（例如\narrow TaishanPi 1M \wide的\narrow 3.1 inch \wide屏幕）按扫描方向描述（\narrow480 x 800\wide）。在内核参数中加上\narrow fbcon=rotate:3 \wide可让\narrow Linux \wide控制台与固件方向一致。\narrow\n\n"
+                                                    "Linux \wide不能改变该屏幕的分辨率或亮度。\narrow"
+
+#string STR_FDT_SUPPORT_OVERRIDES_PROMPT  #language zh-Hans "\wide支持替换\narrow DTB \wide和\narrow overlay"
+#string STR_FDT_SUPPORT_OVERRIDES_HELP    #language zh-Hans "\wide从启动操作系统的磁盘加载设备树和\narrow overlay\wide，代替固件自带的设备树。\narrow\n\n"
+                                                            "\wide启动\narrow EFI \wide程序（操作系统引导程序或内核）时，固件会在其磁盘的\narrow FAT \wide文件系统上查找基础\narrow DTB \wide和\narrow *.dtbo overlay\wide，并用\narrow libfdt \wide应用。\narrow\n\n"
+                                                            "\wide引用标签（\narrow&dsi1\wide）的\narrow overlay \wide需要带符号生成（\narrowdtc -@\wide）的基础\narrow DTB\wide。固件自带的\narrow DTB \wide没有符号，请同时替换基础\narrow DTB\wide，或使用\narrow target-path\wide。\narrow"
+
+#string STR_FDT_OVERRIDE_SUBTITLE  #language zh-Hans "DTB \wide替换\narrow"
+
+#string STR_FDT_OVERRIDE_FIXUP_PROMPT  #language zh-Hans "\wide固件修正\narrow"
+#string STR_FDT_OVERRIDE_FIXUP_HELP    #language zh-Hans "\wide对从磁盘加载的基础\narrow DTB \wide也进行固件的修改（内存节点、控制台速率、强制使用\narrow UEFI GOP \wide显示）。\narrow"
+
+#string STR_FDT_OVERRIDE_BASE_PATH_PROMPT  #language zh-Hans "\wide首选基础\narrow DTB \wide路径\narrow"
+#string STR_FDT_OVERRIDE_BASE_PATH_HELP    #language zh-Hans "\wide文件或目录，相对于文件系统根目录。目录后会追加本板的\narrow DTB \wide名称（\narrow<name>.dtb\wide）。\narrow\n\n"
+                                                             "\wide先尝试这里，然后是\narrow \\dtb\wide、\narrow\\dtb\\base \wide和\narrow \\dtb\\rockchip\wide。都不存在时使用固件自带的\narrow DTB\wide。\narrow\n\n"
+                                                             "\wide示例：\narrow\n \\dtbs\n \\dtbs\\my-board.dtb\n\n"
+                                                             "\wide要清除它，请输入一个空格。\narrow"
+
+#string STR_FDT_OVERRIDE_OVERLAY_PATH_PROMPT  #language zh-Hans "\wide首选\narrow overlay \wide路径\narrow"
+#string STR_FDT_OVERRIDE_OVERLAY_PATH_HELP    #language zh-Hans "*.dtbo overlay \wide所在目录，相对于文件系统根目录。以\narrow ! \wide结束的路径会追加本板的\narrow DTB \wide名称。\narrow\n\n"
+                                                                "\wide同时使用\narrow \\dtb\\overlays \wide和\narrow \\dtb\\overlays\\<name>\wide。只要有一个\narrow overlay \wide应用失败，所有\narrow overlay \wide都会被丢弃。\narrow\n\n"
+                                                                "\wide要清除它，请输入一个空格。\narrow"

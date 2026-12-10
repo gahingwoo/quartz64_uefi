@@ -62,6 +62,34 @@ formset
       guid  = CONFIGDXE_FORM_SET_GUID;
 #endif
 
+    //
+    // Device Tree page, read by FdtDxe
+    //
+    efivarstore FDT_STATE_VARSTORE_DATA,
+      attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
+      name  = FdtForceGop,
+      guid  = CONFIGDXE_FORM_SET_GUID;
+
+    efivarstore FDT_STATE_VARSTORE_DATA,
+      attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
+      name  = FdtSupportOverrides,
+      guid  = CONFIGDXE_FORM_SET_GUID;
+
+    efivarstore FDT_STATE_VARSTORE_DATA,
+      attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
+      name  = FdtOverrideFixup,
+      guid  = CONFIGDXE_FORM_SET_GUID;
+
+    efivarstore FDT_OVERRIDE_PATH_VARSTORE_DATA,
+      attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
+      name  = FdtOverrideBasePath,
+      guid  = CONFIGDXE_FORM_SET_GUID;
+
+    efivarstore FDT_OVERRIDE_PATH_VARSTORE_DATA,
+      attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
+      name  = FdtOverrideOverlayPath,
+      guid  = CONFIGDXE_FORM_SET_GUID;
+
     form formid = 1,
         title  = STRING_TOKEN(STR_FORM_SET_TITLE);
         subtitle text = STRING_TOKEN(STR_NULL_STRING);
@@ -121,5 +149,66 @@ formset
             default     = 1,
         endcheckbox;
 #endif
+
+        subtitle text = STRING_TOKEN(STR_NULL_STRING);
+
+        grayoutif ideqval SystemTableMode.Mode == SYSTEM_TABLE_MODE_ACPI;
+          goto CONFIGDXE_FORM_ID_FDT,
+            prompt = STRING_TOKEN(STR_FDT_FORM_TITLE),
+            help   = STRING_TOKEN(STR_FDT_FORM_HELP);
+        endif;
+    endform;
+
+    //
+    // Device Tree: what FdtDxe does to the tree handed to the OS
+    //
+    form formid = CONFIGDXE_FORM_ID_FDT,
+        title  = STRING_TOKEN(STR_FDT_FORM_TITLE);
+        subtitle text = STRING_TOKEN(STR_NULL_STRING);
+
+        oneof varid = FdtForceGop.State,
+            prompt      = STRING_TOKEN(STR_FDT_FORCE_GOP_PROMPT),
+            help        = STRING_TOKEN(STR_FDT_FORCE_GOP_HELP),
+            flags       = NUMERIC_SIZE_1 | INTERACTIVE | RESET_REQUIRED,
+            option text = STRING_TOKEN(STR_DISABLED), value = 0, flags = DEFAULT;
+            option text = STRING_TOKEN(STR_ENABLED),  value = 1, flags = 0;
+        endoneof;
+
+        oneof varid = FdtSupportOverrides.State,
+            prompt      = STRING_TOKEN(STR_FDT_SUPPORT_OVERRIDES_PROMPT),
+            help        = STRING_TOKEN(STR_FDT_SUPPORT_OVERRIDES_HELP),
+            flags       = NUMERIC_SIZE_1 | INTERACTIVE | RESET_REQUIRED,
+            option text = STRING_TOKEN(STR_DISABLED), value = 0, flags = DEFAULT;
+            option text = STRING_TOKEN(STR_ENABLED),  value = 1, flags = 0;
+        endoneof;
+
+        suppressif ideqval FdtSupportOverrides.State == 0;
+          subtitle text = STRING_TOKEN(STR_NULL_STRING);
+          subtitle text = STRING_TOKEN(STR_FDT_OVERRIDE_SUBTITLE);
+
+          oneof varid = FdtOverrideFixup.State,
+              prompt      = STRING_TOKEN(STR_FDT_OVERRIDE_FIXUP_PROMPT),
+              help        = STRING_TOKEN(STR_FDT_OVERRIDE_FIXUP_HELP),
+              flags       = NUMERIC_SIZE_1 | INTERACTIVE | RESET_REQUIRED,
+              option text = STRING_TOKEN(STR_DISABLED), value = 0, flags = 0;
+              option text = STRING_TOKEN(STR_ENABLED),  value = 1, flags = DEFAULT;
+          endoneof;
+
+          string varid = FdtOverrideBasePath.Path,
+              prompt  = STRING_TOKEN(STR_FDT_OVERRIDE_BASE_PATH_PROMPT),
+              help    = STRING_TOKEN(STR_FDT_OVERRIDE_BASE_PATH_HELP),
+              flags   = INTERACTIVE | RESET_REQUIRED,
+              minsize = 0,
+              maxsize = FDT_OVERRIDE_PATH_MAX_LEN,
+          endstring;
+
+          string varid = FdtOverrideOverlayPath.Path,
+              prompt  = STRING_TOKEN(STR_FDT_OVERRIDE_OVERLAY_PATH_PROMPT),
+              help    = STRING_TOKEN(STR_FDT_OVERRIDE_OVERLAY_PATH_HELP),
+              flags   = INTERACTIVE | RESET_REQUIRED,
+              minsize = 0,
+              maxsize = FDT_OVERRIDE_PATH_MAX_LEN,
+          endstring;
+        endif;
     endform;
 endformset;

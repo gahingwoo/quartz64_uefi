@@ -41,6 +41,7 @@
 [LibraryClasses]
   AcpiLib
   BaseLib
+  BaseMemoryLib
   DebugLib
   DxeServicesLib
   DxeServicesTableLib
@@ -74,6 +75,9 @@
   gRk356xTokenSpaceGuid.PcdCustomCpuClock
   gRk356xTokenSpaceGuid.PcdMultiPhy1Mode
   gRk356xTokenSpaceGuid.PcdFanMode
+  gRk356xTokenSpaceGuid.PcdFdtForceGop
+  gRk356xTokenSpaceGuid.PcdFdtSupportOverrides
+  gRk356xTokenSpaceGuid.PcdFdtOverrideFixup
 
 [Depex]
   gPcdProtocolGuid
