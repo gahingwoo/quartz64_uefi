@@ -21,6 +21,7 @@ FIRMWARE_VER="$(git describe --tags --dirty)"
 
 fetch_deps() {
 	git submodule update --init --recursive
+	./patches/apply.sh edk2
 }
 
 build_uefitools() {
