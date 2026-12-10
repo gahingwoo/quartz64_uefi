@@ -49,10 +49,12 @@
 
 /*
  * Brightness comes from a GP7101 I2C-to-PWM chip on the screen, on the
- * touch controller's bus. [0x03, value] sets it in 8-bit mode, larger is
- * brighter; 0xff turns the backlight off, so it is never written. The
- * value is PcdDsiPanelBrightness (Platform Configuration > Display),
- * 0x80 by default.
+ * touch controller's bus. [0x03, duty] sets it in 8-bit mode. On this
+ * screen the duty is inverted: a larger duty is darker and 0xff turns the
+ * backlight off (measured under Linux, where the mainline and Armbian
+ * device trees mark it pwm-inverted). PcdDsiPanelBrightness (Platform
+ * Configuration > Display, 1..254, 128 by default) is larger-is-brighter,
+ * so the duty written is 0xff minus it, which stays in 1..254.
  */
 #define GP7101_I2C_ADDRESS      0x58
 #define GP7101_REG_PWM8         0x03
@@ -261,12 +263,13 @@ DsiPanelEnable (
   Reg   = GP7101_REG_PWM8;
   Value = PcdGet8 (PcdDsiPanelBrightness);
   Value = MIN (MAX (Value, GP7101_BRIGHTNESS_MIN), GP7101_BRIGHTNESS_MAX);
+  Value = (UINT8)(0xFF - Value);
   /* TouchKeysDxe polls the same bus from a TPL_CALLBACK timer */
   Tpl    = gBS->RaiseTPL (TPL_NOTIFY);
   Status = I2cWrite (I2C_BASE (TOUCH_I2C_BUS), GP7101_I2C_ADDRESS, &Reg, 1, &Value, 1);
   gBS->RestoreTPL (Tpl);
-  DEBUG ((DEBUG_INFO, "TSPI 1M DSI: GP7101 backlight at I2C1 0x%02x set to 0x%02x: %r\n",
-          GP7101_I2C_ADDRESS, Value, Status));
+  DEBUG ((DEBUG_INFO, "TSPI 1M DSI: GP7101 backlight at I2C1 0x%02x duty 0x%02x (brightness %u): %r\n",
+          GP7101_I2C_ADDRESS, Value, (UINTN)(0xFF - Value), Status));
 
   GpioPinSetFunction (BACKLIGHT_BANK, BACKLIGHT_PIN, 0);
   GpioPinWrite (BACKLIGHT_BANK, BACKLIGHT_PIN, TRUE);
