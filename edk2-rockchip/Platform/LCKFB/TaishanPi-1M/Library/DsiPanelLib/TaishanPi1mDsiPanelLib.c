@@ -275,3 +275,35 @@ DsiPanelEnable (
   GpioPinWrite (BACKLIGHT_BANK, BACKLIGHT_PIN, TRUE);
   GpioPinSetDirection (BACKLIGHT_BANK, BACKLIGHT_PIN, GPIO_PIN_OUTPUT);
 }
+
+/*
+ * The CST128-A for Linux, as the Armbian overlay lckfb-tspi-1m-dsi-c42388916
+ * describes it (board-tested there): FocalTech FT5x06 protocol, interrupt
+ * GPIO1_A0 falling edge with a pull-up, reset GPIO1_A1 active low, I2C1 at
+ * 400 kHz (at 100 kHz the bus hangs). Native 480x800 with X mirrored: taps
+ * at the top left and bottom right of the portrait screen read back there.
+ */
+EFI_STATUS
+EFIAPI
+DsiPanelGetTouchInfo (
+  OUT DSI_PANEL_TOUCH_INFO  *Info
+  )
+{
+  ZeroMem (Info, sizeof (*Info));
+  Info->I2cBus         = TOUCH_I2C_BUS;
+  Info->Address        = TOUCH_I2C_ADDRESS;
+  Info->I2cHz          = TOUCH_I2C_HZ;
+  Info->Compatible     = "edt,edt-ft5406";
+  Info->IrqBank        = 1;
+  Info->IrqPin         = GPIO_PIN_PA0;
+  Info->IrqType        = 2;           /* IRQ_TYPE_EDGE_FALLING */
+  Info->IrqPullUp      = TRUE;
+  Info->ResetBank      = 1;
+  Info->ResetPin       = GPIO_PIN_PA1;
+  Info->ResetActiveLow = TRUE;
+  Info->SizeX          = 480;
+  Info->SizeY          = 800;
+  Info->InvertedX      = TRUE;
+
+  return EFI_SUCCESS;
+}

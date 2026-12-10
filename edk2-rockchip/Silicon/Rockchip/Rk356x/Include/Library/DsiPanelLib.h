@@ -54,6 +54,32 @@ typedef struct {
   UINT16    Rotation;
 } DSI_PANEL_INFO;
 
+/*
+ * The screen's touch controller, as the OS's device tree describes it. GPIOs
+ * are bank and pin (GPIO_PIN_PA0 = 0 ... GPIO_PIN_PD7 = 31); sizes are the
+ * panel's native, unturned ones, the framebuffer Linux gets.
+ */
+#define DSI_PANEL_TOUCH_NO_GPIO  0xFF
+
+typedef struct {
+  UINT8          I2cBus;
+  UINT8          Address;
+  UINT32         I2cHz;            /* clock-frequency of the bus; 0 leaves it */
+  CONST CHAR8    *Compatible;
+  UINT8          IrqBank;
+  UINT8          IrqPin;
+  UINT32         IrqType;          /* IRQ_TYPE_*, dt-bindings */
+  BOOLEAN        IrqPullUp;
+  UINT8          ResetBank;        /* DSI_PANEL_TOUCH_NO_GPIO: none */
+  UINT8          ResetPin;
+  BOOLEAN        ResetActiveLow;
+  UINT32         SizeX;
+  UINT32         SizeY;
+  BOOLEAN        InvertedX;
+  BOOLEAN        InvertedY;
+  BOOLEAN        SwappedXY;
+} DSI_PANEL_TOUCH_INFO;
+
 /**
   Send one DCS command (first byte is the command) in low power mode.
 **/
@@ -95,6 +121,18 @@ VOID
 EFIAPI
 DsiPanelEnable (
   VOID
+  );
+
+/**
+  The touch controller of the panel DsiPanelDetect found, for the OS.
+
+  @retval EFI_SUCCESS    Info describes it.
+  @retval EFI_NOT_FOUND  The panel has none, or there is no panel lib.
+**/
+EFI_STATUS
+EFIAPI
+DsiPanelGetTouchInfo (
+  OUT DSI_PANEL_TOUCH_INFO  *Info
   );
 
 #endif /* DSI_PANEL_LIB_H__ */

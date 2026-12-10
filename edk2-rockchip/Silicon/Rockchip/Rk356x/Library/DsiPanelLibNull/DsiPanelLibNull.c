@@ -36,3 +36,12 @@ DsiPanelEnable (
   )
 {
 }
+
+EFI_STATUS
+EFIAPI
+DsiPanelGetTouchInfo (
+  OUT DSI_PANEL_TOUCH_INFO  *Info
+  )
+{
+  return EFI_NOT_FOUND;
+}
