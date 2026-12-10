@@ -334,8 +334,14 @@ InitializePciHost (
   DEBUG ((DEBUG_INFO, "PCIe: Reset GPIO %u %u\n", PCIE_RESET_GPIO_BANK, PCIE_RESET_GPIO_PIN));
   DEBUG ((DEBUG_INFO, "PCIe: Power GPIO %u %u\n", PCIE_POWER_GPIO_BANK, PCIE_POWER_GPIO_PIN));
 
-  ASSERT (PCIE_RESET_GPIO_BANK != 0xFFU);
-  ASSERT (PCIE_RESET_GPIO_PIN != 0xFFU);
+  /*
+   * Boards without a PCIe slot leave the reset GPIO unset. Do not touch
+   * the controller, its PHY or any GPIO on those.
+   */
+  if (PCIE_RESET_GPIO_BANK == 0xFFU || PCIE_RESET_GPIO_PIN == 0xFFU) {
+    DEBUG ((DEBUG_INFO, "PCIe: no reset GPIO configured, skipping\n"));
+    return EFI_UNSUPPORTED;
+  }
 
   /* Power PCIe */
   if (PCIE_POWER_GPIO_BANK != 0xFFU) {
