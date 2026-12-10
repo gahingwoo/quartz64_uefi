@@ -61,3 +61,10 @@ INF MdeModulePkg/Universal/SmbiosDxe/SmbiosDxe.inf
 # JLCLab logo (splash screen), as on the TaishanPi 3M
 #
 INF Platform/LCKFB/TaishanPi-1M/Drivers/LogoDxe/LogoDxe.inf
+
+#
+# Address 0 reads as zeros at boot time. It is TF-A's reserved memory, and
+# Ventoy's ISO file system drivers read through a NULL pointer when they
+# mount a volume; see NullPageDxe.c.
+#
+INF Silicon/Rockchip/Rk356x/Drivers/NullPageDxe/NullPageDxe.inf

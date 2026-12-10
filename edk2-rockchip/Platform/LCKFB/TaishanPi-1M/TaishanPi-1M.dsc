@@ -64,6 +64,9 @@
   MdeModulePkg/Bus/Usb/UsbMouseAbsolutePointerDxe/UsbMouseAbsolutePointerDxe.inf
   Platform/LCKFB/TaishanPi-1M/Drivers/LogoDxe/LogoDxe.inf
 
+  # NULL reads return zeros at boot time (Ventoy's ISO drivers read address 0)
+  Silicon/Rockchip/Rk356x/Drivers/NullPageDxe/NullPageDxe.inf
+
 [PcdsFixedAtBuild.common]
   #
   # Platform identification
