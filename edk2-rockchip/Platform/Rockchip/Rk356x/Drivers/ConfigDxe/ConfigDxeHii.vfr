@@ -3,6 +3,7 @@
  *  Copyright (c) 2023, Jared McNeill <jmcneill@invisible.ca>
  *  Copyright (c) 2018 Andrei Warkentin <andrey.warkentin@gmail.com>
  *  Copyright (c) 2020, ARM Limited. All rights reserved.
+ *  Copyright (c) 2026, gahingwoo <gahing@gahingwoo.com>
  *
  *  SPDX-License-Identifier: BSD-2-Clause-Patent
  *
@@ -24,7 +25,13 @@ formset
     guid      = CONFIGDXE_FORM_SET_GUID,
     title     = STRING_TOKEN(STR_FORM_SET_TITLE),
     help      = STRING_TOKEN(STR_FORM_SET_TITLE_HELP),
-    classguid = EFI_HII_PLATFORM_SETUP_FORMSET_GUID,
+    //
+    // A front page entry of its own, as "RK3576 Platform Configuration" is
+    // on the RK3576 boards: UiApp lists every formset of class
+    // gEfiIfrFrontPageGuid. Not EFI_HII_PLATFORM_SETUP_FORMSET_GUID as
+    // well, or Device Manager would list it a second time.
+    //
+    classguid = gEfiIfrFrontPageGuid,
 
     efivarstore SYSTEM_TABLE_MODE_VARSTORE_DATA,
       attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,

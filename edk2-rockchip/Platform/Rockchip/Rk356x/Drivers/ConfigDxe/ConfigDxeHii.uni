@@ -3,26 +3,28 @@
  *  Copyright (c) 2023, Jared McNeill <jmcneill@invisible.ca>
  *  Copyright (c) 2018, Andrei Warkentin <andrey.warkentin@gmail.com>
  *  Copyright (c) 2020, ARM Limited. All rights reserved.
+ *  Copyright (c) 2026, gahingwoo <gahing@gahingwoo.com>
  *
  *  SPDX-License-Identifier: BSD-2-Clause-Patent
  *
  **/
 
 #langdef en-US  "English"
+#langdef zh-Hans "\wide简体中文\narrow"
 
 #string STR_NULL_STRING          #language en-US ""
 
-#string STR_FORM_SET_TITLE       #language en-US "System Configuration"
-#string STR_FORM_SET_TITLE_HELP  #language en-US "Press <Enter> to configure system settings."
+#string STR_FORM_SET_TITLE       #language en-US "RK356x Platform Configuration"
+#string STR_FORM_SET_TITLE_HELP  #language en-US "Configure the CPU clock and the ACPI and Device Tree system table support."
 
 #string STR_SYSCONFIG_SYSTAB_PROMPT   #language en-US "System Table Selection"
-#string STR_SYSCONFIG_SYSTAB_HELP     #language en-US "ACPI/DT choice for specific OSes"
+#string STR_SYSCONFIG_SYSTAB_HELP     #language en-US "Choose what config tables to expose to the OS.\n\nACPI - exposes ACPI tables only.\n\nDevicetree - the board's device tree, which Linux uses.\n\nIf both are exposed, the OS decides which one to use. Linux prefers the device tree."
 #string STR_SYSCONFIG_SYSTAB_ACPI     #language en-US "ACPI"
 #string STR_SYSCONFIG_SYSTAB_BOTH     #language en-US "ACPI + Devicetree"
 #string STR_SYSCONFIG_SYSTAB_DT       #language en-US "Devicetree"
 
 #string STR_SYSCONFIG_CPUCLOCK_PROMPT   #language en-US "CPU Clock"
-#string STR_SYSCONFIG_CPUCLOCK_HELP     #language en-US "CPU Speed"
+#string STR_SYSCONFIG_CPUCLOCK_HELP     #language en-US "The CPU clock the firmware sets at boot.\n\nLow - the lowest rate the SoC offers.\n\nDefault - the rate the boot loader left.\n\nMax - the highest rate the SoC offers.\n\nCustom - the rate chosen below."
 #string STR_SYSCONFIG_CPUCLOCK_LOW      #language en-US "Low"
 #string STR_SYSCONFIG_CPUCLOCK_DEFAULT  #language en-US "Default"
 #string STR_SYSCONFIG_CPUCLOCK_MAX      #language en-US "Max"
@@ -48,3 +50,47 @@
 
 #string STR_SYSCONFIG_FAN_PROMPT   #language en-US "Enable FAN Power"
 #string STR_SYSCONFIG_FAN_HELP     #language en-US "Settings for GPIO fan"
+
+/*
+ * Simplified Chinese.  Every string above needs one: the setup browser
+ * does not fall back to English.  Every run of CJK text is bracketed by
+ * \wide ... \narrow; see edk2-extras scripts/gen-zh-hans-font.py.
+ */
+#string STR_NULL_STRING          #language zh-Hans ""
+
+#string STR_FORM_SET_TITLE       #language zh-Hans "RK356x \wide平台配置\narrow"
+#string STR_FORM_SET_TITLE_HELP  #language zh-Hans "\wide配置\narrow CPU \wide频率，以及\narrow ACPI \wide和设备树系统表支持。\narrow"
+
+#string STR_SYSCONFIG_SYSTAB_PROMPT   #language zh-Hans "\wide系统配置表模式\narrow"
+#string STR_SYSCONFIG_SYSTAB_HELP     #language zh-Hans "\wide选择向操作系统提供哪种配置表。\narrow\n\nACPI - \wide只提供\narrow ACPI \wide表。\narrow\n\n\wide设备树\narrow - \wide本板的设备树，\narrowLinux \wide使用它。\narrow\n\n\wide两者都提供时由操作系统决定使用哪一种。\narrowLinux \wide优先使用设备树。\narrow"
+#string STR_SYSCONFIG_SYSTAB_ACPI     #language zh-Hans "ACPI"
+#string STR_SYSCONFIG_SYSTAB_BOTH     #language zh-Hans "ACPI + \wide设备树\narrow"
+#string STR_SYSCONFIG_SYSTAB_DT       #language zh-Hans "\wide设备树\narrow"
+
+#string STR_SYSCONFIG_CPUCLOCK_PROMPT   #language zh-Hans "CPU \wide频率\narrow"
+#string STR_SYSCONFIG_CPUCLOCK_HELP     #language zh-Hans "\wide固件启动时设定的\narrow CPU \wide频率。\narrow\n\n\wide低\narrow - \wide芯片提供的最低频率。\narrow\n\n\wide默认\narrow - \wide保持引导程序设定的频率。\narrow\n\n\wide最高\narrow - \wide芯片提供的最高频率。\narrow\n\n\wide自定义\narrow - \wide使用下面选择的频率。\narrow"
+#string STR_SYSCONFIG_CPUCLOCK_LOW      #language zh-Hans "\wide低\narrow"
+#string STR_SYSCONFIG_CPUCLOCK_DEFAULT  #language zh-Hans "\wide默认\narrow"
+#string STR_SYSCONFIG_CPUCLOCK_MAX      #language zh-Hans "\wide最高\narrow"
+#string STR_SYSCONFIG_CPUCLOCK_CUSTOM   #language zh-Hans "\wide自定义\narrow"
+
+#string STR_SYSCONFIG_CUSTOM_CPUCLOCK_PROMPT #language zh-Hans "CPU \wide频率\narrow (MHz)"
+#string STR_SYSCONFIG_CUSTOM_CPUCLOCK_HELP   #language zh-Hans "\wide手动设置\narrow CPU \wide频率。\narrow"
+#string STR_SYSCONFIG_CUSTOM_CPUCLOCK_216    #language zh-Hans "216"
+#string STR_SYSCONFIG_CUSTOM_CPUCLOCK_312    #language zh-Hans "312"
+#string STR_SYSCONFIG_CUSTOM_CPUCLOCK_408    #language zh-Hans "408"
+#string STR_SYSCONFIG_CUSTOM_CPUCLOCK_816    #language zh-Hans "816"
+#string STR_SYSCONFIG_CUSTOM_CPUCLOCK_1008   #language zh-Hans "1008"
+#string STR_SYSCONFIG_CUSTOM_CPUCLOCK_1200   #language zh-Hans "1200"
+#string STR_SYSCONFIG_CUSTOM_CPUCLOCK_1416   #language zh-Hans "1416"
+#string STR_SYSCONFIG_CUSTOM_CPUCLOCK_1608   #language zh-Hans "1608"
+#string STR_SYSCONFIG_CUSTOM_CPUCLOCK_1800   #language zh-Hans "1800"
+#string STR_SYSCONFIG_CUSTOM_CPUCLOCK_1992   #language zh-Hans "1992"
+
+#string STR_SYSCONFIG_MULTIPHY1_PROMPT   #language zh-Hans "USB3/SATA \wide接口选择\narrow"
+#string STR_SYSCONFIG_MULTIPHY1_HELP     #language zh-Hans "\wide启用\narrow USB3 \wide或\narrow SATA \wide接口。\narrow"
+#string STR_SYSCONFIG_MULTIPHY1_USB3     #language zh-Hans "USB3"
+#string STR_SYSCONFIG_MULTIPHY1_SATA     #language zh-Hans "SATA"
+
+#string STR_SYSCONFIG_FAN_PROMPT   #language zh-Hans "\wide打开风扇电源\narrow"
+#string STR_SYSCONFIG_FAN_HELP     #language zh-Hans "GPIO \wide风扇设置。\narrow"
