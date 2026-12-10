@@ -618,6 +618,11 @@
   MdeModulePkg/Universal/BootManagerPolicyDxe/BootManagerPolicyDxe.inf
 
   #
+  # Restart into MaskROM (a boot option, see PlatformBootManagerLib)
+  #
+  Silicon/Rockchip/Rk356x/Applications/MaskromReset/MaskromReset.inf
+
+  #
   # UEFI application (Shell Embedded Boot Loader)
   #
   ShellPkg/Application/Shell/Shell.inf {

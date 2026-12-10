@@ -222,6 +222,11 @@ READ_LOCK_STATUS   = TRUE
   #
   INF ShellPkg/Application/Shell/Shell.inf
 
+  #
+  # Restart into MaskROM
+  #
+  INF Silicon/Rockchip/Rk356x/Applications/MaskromReset/MaskromReset.inf
+
 !include $(BOARD_DXE_FV_COMPONENTS)
 
   #
