@@ -821,6 +821,7 @@ PlatformRegisterOptionsAndKeys (
   EFI_INPUT_KEY                 F1;
   EFI_INPUT_KEY                 F2;
   EFI_INPUT_KEY                 F4;
+  EFI_INPUT_KEY                 F9;
   EFI_INPUT_KEY                 Esc;
   EFI_BOOT_MANAGER_LOAD_OPTION  BootOption;
 
@@ -875,6 +876,17 @@ PlatformRegisterOptionsAndKeys (
   F4.ScanCode    = SCAN_F4;
   F4.UnicodeChar = CHAR_NULL;
   PlatformRegisterFvBootOption (&gRockchipMaskromResetFileGuid, L"Reset to MaskROM", 0, &F4);
+
+  //
+  // Register "Reset All Settings" (Applications/FullReset), F9: the key
+  // firmware setups use for "load defaults", which works during the boot
+  // countdown from a serial terminal too.  The application asks before it
+  // does anything.  It deletes this option and its key with everything
+  // else; this code puts them back on the boot after.
+  //
+  F9.ScanCode    = SCAN_F9;
+  F9.UnicodeChar = CHAR_NULL;
+  PlatformRegisterFvBootOption (&gRockchipFullResetFileGuid, L"Reset All Settings", 0, &F9);
 }
 
 //

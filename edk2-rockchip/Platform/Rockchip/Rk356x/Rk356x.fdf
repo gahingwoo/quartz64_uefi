@@ -227,6 +227,11 @@ READ_LOCK_STATUS   = TRUE
   #
   INF Silicon/Rockchip/Rk356x/Applications/MaskromReset/MaskromReset.inf
 
+  #
+  # Reset All Settings
+  #
+  INF Silicon/Rockchip/Rk356x/Applications/FullReset/FullReset.inf
+
 !include $(BOARD_DXE_FV_COMPONENTS)
 
   #

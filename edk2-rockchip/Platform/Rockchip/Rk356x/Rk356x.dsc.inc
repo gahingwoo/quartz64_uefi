@@ -623,6 +623,11 @@
   Silicon/Rockchip/Rk356x/Applications/MaskromReset/MaskromReset.inf
 
   #
+  # Reset All Settings (front page, F9)
+  #
+  Silicon/Rockchip/Rk356x/Applications/FullReset/FullReset.inf
+
+  #
   # UEFI application (Shell Embedded Boot Loader)
   #
   ShellPkg/Application/Shell/Shell.inf {

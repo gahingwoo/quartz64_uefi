@@ -1,0 +1,44 @@
+#/** @file
+#
+#  Reset All Settings: ask, then delete every UEFI variable and restart.
+#  Started from the front page and by the F9 hotkey.
+#
+#  Copyright (c) 2026, gahingwoo <gahing@gahingwoo.com>
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+#
+#**/
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = FullReset
+  #
+  # The FILE_GUID of edk2-rk3576's FullReset: patches/0016 starts the
+  # application by this GUID from the front page.
+  #
+  FILE_GUID                      = 4bdbb2bd-8c5c-4400-bcca-0fd73a11ed49
+  MODULE_TYPE                    = UEFI_APPLICATION
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = UefiMain
+
+[Sources]
+  FullReset.c
+  FullResetStrings.uni
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  HiiLib
+  MemoryAllocationLib
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+  UefiRuntimeServicesTableLib
+
+[Protocols]
+  gEfiHiiPopupProtocolGuid
