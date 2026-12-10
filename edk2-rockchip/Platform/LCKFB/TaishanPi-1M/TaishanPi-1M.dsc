@@ -32,8 +32,16 @@
 !include MdePkg/MdeLibs.dsc.inc
 !include ../../Rockchip/Rk356x/Rk356x.dsc.inc
 
+[LibraryClasses.common]
+  #
+  # The 3.1 inch MIPI DSI screen on DSI1, found through its touch controller
+  #
+  DsiPanelLib|Platform/LCKFB/TaishanPi-1M/Library/DsiPanelLib/TaishanPi1mDsiPanelLib.inf
+
 [Components.common]
   Platform/LCKFB/TaishanPi-1M/Drivers/BoardInitDxe/BoardInitDxe.inf
+  Platform/LCKFB/TaishanPi-1M/Drivers/TouchKeysDxe/TouchKeysDxe.inf
+  Silicon/Rockchip/Rk356x/Drivers/OnScreenKeyboardDxe/OnScreenKeyboardDxe.inf
   MdeModulePkg/Logo/LogoDxe.inf
 
 [PcdsFixedAtBuild.common]
@@ -89,6 +97,14 @@
   # SD card (sdmmc0): vcc3v3_sd is RK809 SWITCH_REG2, there is no PWREN GPIO
   #
   gRk356xTokenSpaceGuid.PcdMshcDxePwrEnUsed|FALSE
+
+  #
+  # The DSI screen is a 480 x 800 portrait panel; the firmware's console
+  # needs at least 640 x 475, so the picture is turned on its side.
+  # 270: the top of the picture is at the panel's left edge (as on the
+  # TaishanPi 3M's screen); 90 if it comes out upside down.
+  #
+  gRk356xTokenSpaceGuid.PcdDsiPanelRotation|270
 
 [PcdsDynamicHii.common.DEFAULT]
   #

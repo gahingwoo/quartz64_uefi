@@ -1,0 +1,36 @@
+#/** @file
+#
+#  LCKFB 3.1 inch 480x800 MIPI DSI screen on the TaishanPi 1M.
+#
+#  Copyright (c) 2026, gahingwoo <gahing@gahingwoo.com>
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+#
+#**/
+
+[Defines]
+  INF_VERSION                    = 0x0001001A
+  BASE_NAME                      = TaishanPi1mDsiPanelLib
+  FILE_GUID                      = 4C0E9D61-7A2B-4F35-8E1C-5B9D3A6F2C48
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = DsiPanelLib|DXE_DRIVER UEFI_DRIVER UEFI_APPLICATION
+
+[Sources]
+  TaishanPi1mDsiPanelLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  Silicon/Rockchip/Rk356x/Rk356x.dec
+
+[LibraryClasses]
+  BaseMemoryLib
+  DebugLib
+  GpioLib
+  I2cLib
+  PcdLib
+  TimerLib
+  UefiBootServicesTableLib
+
+[FixedPcd]
+  gRk356xTokenSpaceGuid.PcdDsiPanelRotation

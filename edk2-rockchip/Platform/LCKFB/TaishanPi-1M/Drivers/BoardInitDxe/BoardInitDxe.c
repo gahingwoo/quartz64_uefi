@@ -159,6 +159,35 @@ BoardInitPmic (
   PmicWrite (PMIC_POWER_EN3, 0xdd); /* LDO9, SWITCH1 (vcc_3v3), SWITCH2 (vcc3v3_sd) */
 }
 
+/*
+ * The 3.1 inch DSI screen's touch controller (CST128-A, FT5x06 registers)
+ * on I2C1 at 0x38: INT GPIO1_A0 (needs a pull-up), RST GPIO1_A1 active
+ * low. Reset it here, early, so that it has long left its bootloader
+ * (0x1a) and answers at 0x38 by the time DisplayDxe looks for the screen
+ * and TouchKeysDxe for the controller. Without the screen the pins are
+ * the touch connector's only.
+ */
+STATIC
+VOID
+BoardInitTouch (
+  VOID
+  )
+{
+  /* I2C1: GPIO0_B3 SCL, GPIO0_B4 SDA */
+  GpioPinSetFunction (0, GPIO_PIN_PB3, 1);
+  GpioPinSetFunction (0, GPIO_PIN_PB4, 1);
+
+  GpioPinSetFunction (1, GPIO_PIN_PA0, 0);
+  GpioPinSetDirection (1, GPIO_PIN_PA0, GPIO_PIN_INPUT);
+  GpioPinSetPull (1, GPIO_PIN_PA0, GPIO_PIN_PULL_UP);
+
+  GpioPinSetFunction (1, GPIO_PIN_PA1, 0);
+  GpioPinWrite (1, GPIO_PIN_PA1, FALSE);
+  GpioPinSetDirection (1, GPIO_PIN_PA1, GPIO_PIN_OUTPUT);
+  MicroSecondDelay (10 * 1000);
+  GpioPinWrite (1, GPIO_PIN_PA1, TRUE);
+}
+
 EFI_STATUS
 EFIAPI
 BoardInitDriverEntryPoint (
@@ -209,6 +238,8 @@ BoardInitDriverEntryPoint (
   /* GPIO4 PC4 (vcc5v0_host enable) high to power the USB host ports */
   GpioPinSetDirection (4, GPIO_PIN_PC4, GPIO_PIN_OUTPUT);
   GpioPinWrite (4, GPIO_PIN_PC4, TRUE);
+
+  BoardInitTouch ();
 
   return EFI_SUCCESS;
 }
