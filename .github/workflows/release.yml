@@ -26,7 +26,8 @@ jobs:
             gcc-aarch64-linux-gnu \
             iasl \
             device-tree-compiler \
-            python3-pyelftools
+            python3-pyelftools \
+            u-boot-tools
 
       - name: Build release artifacts
         run: make release
@@ -45,3 +46,4 @@ jobs:
             ./PINETAB2_EFI.img.gz
             ./ROC-RK3566-PC_EFI.img.gz
             ./ROC-RK3568-PC_EFI.img.gz
+            ./TAISHANPI-1M_EFI.img.gz

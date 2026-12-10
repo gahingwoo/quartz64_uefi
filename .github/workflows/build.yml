@@ -2,9 +2,9 @@ name: build
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, taishanpi-1m ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, taishanpi-1m ]
   workflow_dispatch: # Allows you to manually trigger the build from the GitHub Actions UI
 
 permissions:
