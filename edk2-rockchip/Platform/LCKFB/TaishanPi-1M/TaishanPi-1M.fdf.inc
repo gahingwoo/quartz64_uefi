@@ -15,7 +15,9 @@ INF Platform/LCKFB/TaishanPi-1M/Drivers/BoardInitDxe/BoardInitDxe.inf
 # DSI screen touch, as keys and a pointer, and the on-screen keyboard
 #
 INF Platform/LCKFB/TaishanPi-1M/Drivers/TouchKeysDxe/TouchKeysDxe.inf
-INF Silicon/Rockchip/Rk356x/Drivers/OnScreenKeyboardDxe/OnScreenKeyboardDxe.inf
+!if $(OSK_ENABLE) == TRUE
+INF ExtrasPkg/Drivers/OnScreenKeyboardDxe/OnScreenKeyboardDxe.inf
+!endif
 
 #
 # Devicetree support

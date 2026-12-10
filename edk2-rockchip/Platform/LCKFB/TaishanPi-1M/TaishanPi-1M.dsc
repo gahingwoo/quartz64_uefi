@@ -29,6 +29,14 @@
   #
   DEFINE DEBUG_PRINT_ERROR_LEVEL = 0x8000004F
 
+  #
+  # Board-independent extras from edk2-extras (ExtrasPkg, a submodule on
+  # PACKAGES_PATH): the on-screen keyboard
+  #
+!ifndef OSK_ENABLE
+  DEFINE OSK_ENABLE              = TRUE
+!endif
+
 !include MdePkg/MdeLibs.dsc.inc
 !include ../../Rockchip/Rk356x/Rk356x.dsc.inc
 
@@ -41,7 +49,9 @@
 [Components.common]
   Platform/LCKFB/TaishanPi-1M/Drivers/BoardInitDxe/BoardInitDxe.inf
   Platform/LCKFB/TaishanPi-1M/Drivers/TouchKeysDxe/TouchKeysDxe.inf
-  Silicon/Rockchip/Rk356x/Drivers/OnScreenKeyboardDxe/OnScreenKeyboardDxe.inf
+!if $(OSK_ENABLE) == TRUE
+  ExtrasPkg/Drivers/OnScreenKeyboardDxe/OnScreenKeyboardDxe.inf
+!endif
   MdeModulePkg/Logo/LogoDxe.inf
 
 [PcdsFixedAtBuild.common]
