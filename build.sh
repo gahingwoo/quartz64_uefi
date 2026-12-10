@@ -39,25 +39,35 @@ build_uefi() {
 }
 
 build_idblock() {
-	echo " => Building idblock.bin"
+	baud=${1:-115200}
+	out=${2:-idblock.bin}
+	echo " => Building ${out} (DDR init console at ${baud})"
 	FLASHFILES="FlashHead.bin FlashData.bin FlashBoot.bin"
-	rm -f idblock.bin rk35*_ddr_*.bin rk356x_usbplug*.bin UsbHead.bin ${FLASHFILES}
+	rm -f ${out} rk35*_ddr_*.bin rk356x_usbplug*.bin UsbHead.bin ${FLASHFILES}
 
-	# Default DDR image uses 1.5M baud. Patch it to use 115200 to match UEFI first.
+	# Default DDR image uses 1.5M baud. Patch it to match UEFI.
 	cat `pwd`/${RKBIN}/tools/ddrbin_param.txt					 		\
-		| sed 's/^uart baudrate=.*$/uart baudrate=115200/'  		\
+		| sed "s/^uart baudrate=.*$/uart baudrate=${baud}/"  		\
 		| sed 's/^dis_printf_training=.*$/dis_printf_training=1/' 	\
 		> `pwd`/Build/ddrbin_param.txt
 	echo " => Calling ddrbin_tool"
 	./${RKBIN}/tools/ddrbin_tool.py rk356x `pwd`/Build/ddrbin_param.txt ${RKBIN}/${DDR}
 	./${RKBIN}/tools/ddrbin_tool.py rk356x -g `pwd`/Build/ddrbin_param_dump.txt ${RKBIN}/${DDR}
 
-	# Create idblock.bin
-	echo " => Calling boot_merger"
-	(cd ${RKBIN} && ./tools/boot_merger RKBOOT/${MINIALL_INI})
-	echo " => Calling boot_merger unpack"
-	./${RKBIN}/tools/boot_merger unpack -i ${RKBIN}/rk356x_spl_loader_*.bin -o .
-	cat ${FLASHFILES} > idblock.bin
+	if [ "$(uname -m)" = "x86_64" ]; then
+		# Create idblock with Rockchip's boot_merger (x86-64 only)
+		echo " => Calling boot_merger"
+		(cd ${RKBIN} && ./tools/boot_merger RKBOOT/${MINIALL_INI})
+		echo " => Calling boot_merger unpack"
+		./${RKBIN}/tools/boot_merger unpack -i ${RKBIN}/rk356x_spl_loader_*.bin -o .
+		cat ${FLASHFILES} > ${out}
+	else
+		# Other hosts: U-Boot's mkimage writes the same RK3568 IDB
+		# (DDR init blob + SPL) that the BootROM loads.
+		SPL=$(grep '^FlashBoot=' ${RKBIN}/RKBOOT/${MINIALL_INI} | cut -d = -f 2-)
+		echo " => Calling mkimage -T rksd"
+		mkimage -n rk3568 -T rksd -d ${RKBIN}/${DDR}:${RKBIN}/${SPL} ${out}
+	fi
 	git restore ${RKBIN}/${DDR}
 
 	# Cleanup
@@ -72,8 +82,20 @@ build_fit() {
 	echo " => Building FIT"
 	./scripts/extractbl31.py ${RKBIN}/${BL31}
 	cat uefi.its | sed "s,@BOARDTYPE@,${type},g" > ${board_upper}_EFI.its
-	./${RKBIN}/tools/mkimage -f ${board_upper}_EFI.its -E ${board_upper}_EFI.itb
-	dd if=Build/${board}/${RKUEFIBUILDTYPE}_GCC/FV/RK356X_EFI.fd of=${board_upper}_EFI.itb bs=512 seek=$((1024 * 1024 / 512))
+	if [ "$(uname -m)" = "x86_64" ]; then
+		./${RKBIN}/tools/mkimage -f ${board_upper}_EFI.its -E ${board_upper}_EFI.itb
+		dd if=Build/${board}/${RKUEFIBUILDTYPE}_GCC/FV/RK356X_EFI.fd of=${board_upper}_EFI.itb bs=512 seek=$((1024 * 1024 / 512))
+	else
+		# U-Boot's mkimage will not accept an image node without data.
+		# Point the UEFI node at the FD and place all external data from
+		# 1 MiB on, each 512-byte aligned for the SPL block reads, so the
+		# UEFI image (listed first) lands at 0x100000, where the rkbin
+		# flow puts it with dd. No dd here: it would truncate the file.
+		sed -i -e '/data-position = <0x00100000>;/d' \
+		    -e "s#data-size = <0x200000>;#data = /incbin/(\"./Build/${board}/${RKUEFIBUILDTYPE}_GCC/FV/RK356X_EFI.fd\");#" \
+		    ${board_upper}_EFI.its
+		mkimage -f ${board_upper}_EFI.its -E -B 0x200 -p 0x100000 ${board_upper}_EFI.itb
+	fi
 	rm -f bl31_0x*.bin ${board_upper}_EFI.its
 }
 
