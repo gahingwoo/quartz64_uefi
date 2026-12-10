@@ -17,6 +17,40 @@
 STATIC BOOLEAN mVop2Initialized = FALSE;
 STATIC HDMI_DISPLAY_TIMING *mCurrentTimings;
 
+/*
+ * RK3568 SYS_DSP_INFACE_EN / DSP_IF_POL fields (rockchip_drm_vop2.h)
+ */
+#define DSP_INFACE_EN_MIPI1_MUX_SHIFT   21
+#define DSP_INFACE_EN_MIPI1_MUX_MASK    (0x3U << DSP_INFACE_EN_MIPI1_MUX_SHIFT)
+#define DSP_INFACE_EN_MIPI1             BIT20
+#define DSP_INFACE_EN_MIPI0_MUX_SHIFT   16
+#define DSP_INFACE_EN_MIPI0_MUX_MASK    (0x3U << DSP_INFACE_EN_MIPI0_MUX_SHIFT)
+#define DSP_INFACE_EN_MIPI0             BIT4
+#define DSP_IF_POL_MIPI_PIN_POL_MASK    (0xFU << 16)
+
+/*
+ * OVL_PORT_SEL: each window's video port in bits 31:16 (2 bits each:
+ * cluster0 17:16, cluster1 19:18, esmart0 25:24, esmart1 27:26,
+ * smart0 29:28, smart1 31:30) and each port's last layer in 11:0
+ * (8 = no layer). Every window on one port, all six layers to it:
+ * what rk3568_vop2_setup_layer_mixer() ends up with for a single VP.
+ */
+STATIC
+UINT32
+Vop2PortSelAllTo (
+  IN UINT32 Port
+  )
+{
+  UINT32 Sel;
+  UINT32 Mux;
+
+  Sel = (Port << 16) | (Port << 18) | (Port << 24) | (Port << 26) | (Port << 28) | (Port << 30);
+  Mux = (8U << 0) | (8U << 4) | (8U << 8);
+  Mux &= ~(0xFU << (4 * Port));
+  Mux |= 5U << (4 * Port);
+  return Sel | Mux;
+}
+
 STATIC
 VOID
 Vop2DebugDumpFrame (
@@ -72,7 +106,10 @@ Vop2Initialize (
 
 VOID
 Vop2SetMode (
-    IN EFI_GRAPHICS_OUTPUT_PROTOCOL_MODE *Mode
+    IN EFI_PHYSICAL_ADDRESS     FrameBufferBase,
+    IN HDMI_DISPLAY_TIMING      *Timings,
+    IN UINT32                   Port,
+    IN VOP2_OUTPUT              Output
     )
 {
     UINT32 Val;
@@ -80,38 +117,80 @@ Vop2SetMode (
     UINT32 VSyncLen, VActSt, VActEnd;
     UINTN Rate;
 
-    mCurrentTimings = &mPreferredTimings;
+    mCurrentTimings = Timings;
 
     ASSERT (mCurrentTimings != NULL);
-    ASSERT (Mode->Info->HorizontalResolution == mCurrentTimings->HDisplay);
-    ASSERT (Mode->Info->VerticalResolution == mCurrentTimings->VDisplay);
-    ASSERT (Mode->FrameBufferBase != 0 && Mode->FrameBufferBase < SIZE_4GB);
+    ASSERT (Port <= 2);
+    ASSERT (FrameBufferBase != 0 && FrameBufferBase < SIZE_4GB);
 
     if (!mVop2Initialized) {
         Vop2Initialize ();
         mVop2Initialized = TRUE;
     }
 
-    CruSetHdmiClockRate (mCurrentTimings->FrequencyKHz * 1000);
+    if (Output == Vop2OutputHdmi) {
+        CruSetHdmiClockRate (mCurrentTimings->FrequencyKHz * 1000);
 
-    gBS->Stall (100000); // XXX wait for lock
+        gBS->Stall (100000); // XXX wait for lock
 
-    Rate = CruGetHdmiClockRate ();
-    DEBUG ((DEBUG_INFO, "Vop2SetMode(): HPLL rate %u Hz\n", Rate));
-
-    /* Enable HDMI interface */
-    MmioOr32 (VOP2_SYS_DSP_INFACE_EN, VOP2_SYS_DSP_INFACE_EN_HDMI_OUT_EN);
-    Val = MmioRead32 (VOP2_SYS_DSP_INFACE_POL);
-    Val |= VOP2_SYS_DSP_INFACE_POL_REGDONE_IMD_EN;
-    Val |= VOP2_SYS_DSP_INFACE_POL_HDMI_DCLK_POL;
-    Val &= ~(VOP2_SYS_DSP_INFACE_POL_HDMI_VSYNC_POL|VOP2_SYS_DSP_INFACE_POL_HDMI_HSYNC_POL|VOP2_SYS_DSP_INFACE_POL_HDMI_DEN_POL);
-    if (mCurrentTimings->VSyncPol) {
-        Val |= VOP2_SYS_DSP_INFACE_POL_HDMI_VSYNC_POL;
+        Rate = CruGetHdmiClockRate ();
+        DEBUG ((DEBUG_INFO, "Vop2SetMode(): HPLL rate %u Hz\n", Rate));
     }
-    if (mCurrentTimings->HSyncPol) {
-        Val |= VOP2_SYS_DSP_INFACE_POL_HDMI_HSYNC_POL;
+
+    if (Port != 0) {
+        /* All windows and layers to this port, as for VP0 in Vop2Initialize () */
+        MmioWrite32 (VOP2_LAYER_SEL, 0x00107632);
+        MmioWrite32 (VOP2_PORT_SEL, Vop2PortSelAllTo (Port));
     }
-    MmioWrite32 (VOP2_SYS_DSP_INFACE_POL, Val);
+
+    switch (Output) {
+    case Vop2OutputHdmi:
+        /* Enable HDMI interface */
+        MmioOr32 (VOP2_SYS_DSP_INFACE_EN, VOP2_SYS_DSP_INFACE_EN_HDMI_OUT_EN);
+        Val = MmioRead32 (VOP2_SYS_DSP_INFACE_POL);
+        Val |= VOP2_SYS_DSP_INFACE_POL_REGDONE_IMD_EN;
+        Val |= VOP2_SYS_DSP_INFACE_POL_HDMI_DCLK_POL;
+        Val &= ~(VOP2_SYS_DSP_INFACE_POL_HDMI_VSYNC_POL|VOP2_SYS_DSP_INFACE_POL_HDMI_HSYNC_POL|VOP2_SYS_DSP_INFACE_POL_HDMI_DEN_POL);
+        if (mCurrentTimings->VSyncPol) {
+            Val |= VOP2_SYS_DSP_INFACE_POL_HDMI_VSYNC_POL;
+        }
+        if (mCurrentTimings->HSyncPol) {
+            Val |= VOP2_SYS_DSP_INFACE_POL_HDMI_HSYNC_POL;
+        }
+        MmioWrite32 (VOP2_SYS_DSP_INFACE_POL, Val);
+        break;
+
+    case Vop2OutputMipi0:
+    case Vop2OutputMipi1:
+        /*
+         * rk3568_set_intf_mux (): interface on, muxed to this port; pin
+         * polarity from the mode flags (positive syncs set a bit, DCLK not
+         * inverted for DSI).
+         */
+        Val = MmioRead32 (VOP2_SYS_DSP_INFACE_EN);
+        if (Output == Vop2OutputMipi1) {
+            Val &= ~DSP_INFACE_EN_MIPI1_MUX_MASK;
+            Val |= DSP_INFACE_EN_MIPI1 | (Port << DSP_INFACE_EN_MIPI1_MUX_SHIFT);
+        } else {
+            Val &= ~DSP_INFACE_EN_MIPI0_MUX_MASK;
+            Val |= DSP_INFACE_EN_MIPI0 | (Port << DSP_INFACE_EN_MIPI0_MUX_SHIFT);
+        }
+        MmioWrite32 (VOP2_SYS_DSP_INFACE_EN, Val);
+
+        Val = MmioRead32 (VOP2_SYS_DSP_INFACE_POL);
+        Val |= VOP2_SYS_DSP_INFACE_POL_REGDONE_IMD_EN;
+        Val &= ~DSP_IF_POL_MIPI_PIN_POL_MASK;
+        if (mCurrentTimings->HSyncPol) {
+            Val |= BIT16;
+        }
+        if (mCurrentTimings->VSyncPol) {
+            Val |= BIT17;
+        }
+        MmioWrite32 (VOP2_SYS_DSP_INFACE_POL, Val);
+
+        MmioWrite32 (VOP2_POSTn_MIPI_CTRL (Port), 0);
+        break;
+    }
 
     /* Setup post-process timings */
     HSyncLen = mCurrentTimings->HSyncEnd - mCurrentTimings->HSyncStart;
@@ -121,24 +200,24 @@ Vop2SetMode (
     VActSt = mCurrentTimings->VTotal - mCurrentTimings->VSyncStart;
     VActEnd = VActSt + mCurrentTimings->VDisplay;
 
-    MmioWrite32 (VOP2_POSTn_DSP_BG (0), 0x1FF);
-    MmioWrite32 (VOP2_POSTn_PRE_SCAN_HTIMING (0), ((42 + (mCurrentTimings->HDisplay >> 1) - 1) << 16) | HSyncLen);
-    MmioWrite32 (VOP2_POSTn_DSP_HACT_INFO (0), (HActSt << 16) | HActEnd);
-    MmioWrite32 (VOP2_POSTn_DSP_VACT_INFO (0), (VActSt << 16) | VActEnd);
-    MmioWrite32 (VOP2_POSTn_SCL_FACTOR_YRGB (0), 0x10001000);   /* No scaling */
-    MmioWrite32 (VOP2_POSTn_DSP_HTOTAL_HS_END (0), (mCurrentTimings->HTotal << 16) | HSyncLen);
-    MmioWrite32 (VOP2_POSTn_DSP_HACT_ST_END (0), (HActSt << 16) | HActEnd);
-    MmioWrite32 (VOP2_POSTn_DSP_VTOTAL_VS_END (0), (mCurrentTimings->VTotal << 16) | VSyncLen);
-    MmioWrite32 (VOP2_POSTn_DSP_VACT_ST_END (0), (VActSt << 16) | VActEnd);
+    MmioWrite32 (VOP2_POSTn_DSP_BG (Port), 0x1FF);
+    MmioWrite32 (VOP2_POSTn_PRE_SCAN_HTIMING (Port), ((42 + (mCurrentTimings->HDisplay >> 1) - 1) << 16) | HSyncLen);
+    MmioWrite32 (VOP2_POSTn_DSP_HACT_INFO (Port), (HActSt << 16) | HActEnd);
+    MmioWrite32 (VOP2_POSTn_DSP_VACT_INFO (Port), (VActSt << 16) | VActEnd);
+    MmioWrite32 (VOP2_POSTn_SCL_FACTOR_YRGB (Port), 0x10001000);   /* No scaling */
+    MmioWrite32 (VOP2_POSTn_DSP_HTOTAL_HS_END (Port), (mCurrentTimings->HTotal << 16) | HSyncLen);
+    MmioWrite32 (VOP2_POSTn_DSP_HACT_ST_END (Port), (HActSt << 16) | HActEnd);
+    MmioWrite32 (VOP2_POSTn_DSP_VTOTAL_VS_END (Port), (mCurrentTimings->VTotal << 16) | VSyncLen);
+    MmioWrite32 (VOP2_POSTn_DSP_VACT_ST_END (Port), (VActSt << 16) | VActEnd);
 
-    MmioAndThenOr32 (VOP2_DPn_BG_MIX_CTRL (0),
+    MmioAndThenOr32 (VOP2_DPn_BG_MIX_CTRL (Port),
                      ~VOP2_DPn_BG_MIX_CTRL_DP_BG_DLY_NUM_MASK,
                      42 << VOP2_DPn_BG_MIX_CTRL_DP_BG_DLY_NUM_SHIFT);
 
     /* Setup layer */
     MmioWrite32 (VOP2_ESMART_CTRL0 (0), BIT0);
-    MmioWrite32 (VOP2_ESMART_REGION0_VIR (0), Mode->Info->HorizontalResolution);
-    MmioWrite32 (VOP2_ESMART_REGION0_MST_YRGB (0), (UINT32)Mode->FrameBufferBase);
+    MmioWrite32 (VOP2_ESMART_REGION0_VIR (0), mCurrentTimings->HDisplay);
+    MmioWrite32 (VOP2_ESMART_REGION0_MST_YRGB (0), (UINT32)FrameBufferBase);
     MmioWrite32 (VOP2_ESMART_REGION0_ACT_INFO (0), ((mCurrentTimings->VDisplay - 1) << 16) | (mCurrentTimings->HDisplay - 1));
     MmioWrite32 (VOP2_ESMART_REGION0_DSP_INFO (0), ((mCurrentTimings->VDisplay - 1) << 16) | (mCurrentTimings->HDisplay - 1));
     MmioWrite32 (VOP2_ESMART_REGION0_DSP_OFFSET (0), 0);
@@ -147,12 +226,15 @@ Vop2SetMode (
                      VOP2_ESMART_REGION0_MST_CTL_DATA_FMT_ARGB8888 | VOP2_ESMART_REGION0_MST_CTL_MST_ENABLE);
 
     /* Set output mode and enable */
-    Val = MmioRead32 (VOP2_POSTn_DSP_CTRL (0));
+    Val = MmioRead32 (VOP2_POSTn_DSP_CTRL (Port));
     Val &= ~VOP2_POSTn_DSP_CTRL_DSP_OUT_MODE;
-    Val |= VOP2_POSTn_DSP_CTRL_DSP_OUT_MODE_30BIT;
-    // Val |= VOP2_POSTn_DSP_CTRL_DSP_OUT_MODE_24BIT;
+    if (Output == Vop2OutputHdmi) {
+        Val |= VOP2_POSTn_DSP_CTRL_DSP_OUT_MODE_30BIT;
+    } else {
+        Val |= VOP2_POSTn_DSP_CTRL_DSP_OUT_MODE_24BIT;  /* ROCKCHIP_OUT_MODE_P888 */
+    }
     Val &= ~VOP2_POSTn_DSP_CTRL_VOP_STANDBY_EN_IMD;
-    MmioWrite32 (VOP2_POSTn_DSP_CTRL (0), Val);
+    MmioWrite32 (VOP2_POSTn_DSP_CTRL (Port), Val);
 
     /* XXX color bars */
     // MmioWrite32 (VOP2_POSTn_COLOR_CTRL (0), 1);
@@ -160,7 +242,7 @@ Vop2SetMode (
     /* Commit settings */
     MmioWrite32 (VOP2_SYS_REG_CFG_DONE,
                  VOP2_SYS_REG_CFG_DONE_SW_GLOBAL_REGDONE_EN |
-                 VOP2_SYS_REG_CFG_DONE_REG_LOAD_GLOBAL0_EN);
+                 (VOP2_SYS_REG_CFG_DONE_REG_LOAD_GLOBAL0_EN << Port));
  
     /* Dump registers */
     Vop2DebugDump ();

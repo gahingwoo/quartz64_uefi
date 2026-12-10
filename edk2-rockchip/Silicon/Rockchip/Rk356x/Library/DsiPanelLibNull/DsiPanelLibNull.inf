@@ -1,0 +1,24 @@
+#/** @file
+#
+#  No MIPI DSI panel.
+#
+#  Copyright (c) 2026, gahingwoo <gahing@gahingwoo.com>
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+#
+#**/
+
+[Defines]
+  INF_VERSION                    = 0x0001001A
+  BASE_NAME                      = DsiPanelLibNull
+  FILE_GUID                      = 6A1F3C2E-0B7D-4E58-9C41-2D8E5F7A9B13
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = DsiPanelLib
+
+[Sources]
+  DsiPanelLibNull.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  Silicon/Rockchip/Rk356x/Rk356x.dec

@@ -88,3 +88,6 @@
   # Pcds for UART
   gRk356xTokenSpaceGuid.PcdUart3Status|0|UINT8|0x00000090
   gRk356xTokenSpaceGuid.PcdUart4Status|0|UINT8|0x00000091
+  # Pcds for a MIPI DSI panel: 0, 90 or 270, how the firmware's picture
+  # is turned on it (DsiPanelLib reports it, the touch driver follows it)
+  gRk356xTokenSpaceGuid.PcdDsiPanelRotation|0|UINT16|0x000000A0

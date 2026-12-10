@@ -13,7 +13,9 @@
 #include "DisplayDxe.h"
 #include "DwHdmi.h"
 #include "Vop2.h"
+#include "DwMipiDsi.h"
 #include <Library/CruLib.h>
+#include <Library/DsiPanelLib.h>
 
 #define POS_TO_FB(posX, posY) ((UINT8*)                                 \
                                ((UINTN)This->Mode->FrameBufferBase +    \
@@ -22,6 +24,20 @@
                                 (posX) * RK_BYTES_PER_PIXEL))
 
 HDMI_DISPLAY_TIMING mPreferredTimings;
+
+/*
+ * A DSI panel, when the board has one attached, is the only output.
+ * Rotation 90/270 turns the firmware's picture on a portrait panel: the
+ * GOP reports the two dimensions swapped, offers Blt only (the
+ * framebuffer stays in the panel's native scan) and Blt maps every pixel.
+ * GraphicsConsole needs at least 80 x 25 cells (640 x 475), which a
+ * 480 x 800 panel only gives turned on its side.
+ */
+STATIC BOOLEAN        mUseDsi;
+STATIC DSI_PANEL_INFO mDsiPanel;
+STATIC UINT16         mRotation;
+STATIC UINT32         mNativeWidth;
+STATIC UINT32         mNativeHeight;
 
 /* Fallback to 720p when DDC fails */
 STATIC HDMI_DISPLAY_TIMING mDefaultTimings = {
@@ -285,8 +301,9 @@ Status = mCpu->SetMemoryAttributes (mCpu, mFbBase,
   This->Mode->Info->VerticalResolution = Mode->Height;
   /*
    * NOTE: Windows REQUIRES BGR in 32 or 24 bit format.
+   * A turned picture is Blt only: the framebuffer is the panel's native scan.
    */
-  This->Mode->Info->PixelFormat = PixelBlueGreenRedReserved8BitPerColor;
+  This->Mode->Info->PixelFormat = (mRotation != 0) ? PixelBltOnly : PixelBlueGreenRedReserved8BitPerColor;
   This->Mode->Info->PixelsPerScanLine = Mode->Width;
   This->Mode->SizeOfInfo = sizeof (*This->Mode->Info);
   This->Mode->FrameBufferBase = mFbBase;
@@ -295,10 +312,113 @@ Status = mCpu->SetMemoryAttributes (mCpu, mFbBase,
 
   ClearScreen (This);
 
-  Vop2SetMode (This->Mode);
+  if (mUseDsi) {
+    DsiSetupClocks (&mDsiPanel);
+    Vop2SetMode (mFbBase, &mPreferredTimings, mDsiPanel.VideoPort,
+                 (mDsiPanel.DsiIndex == 0) ? Vop2OutputMipi0 : Vop2OutputMipi1);
+    Status = DsiEnable (&mDsiPanel);
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_ERROR, "Display: DSI panel bring-up: %r\n", Status));
+    }
+  } else {
+    Vop2SetMode (mFbBase, &mPreferredTimings, 0, Vop2OutputHdmi);
 
-  /* Start HDMI TX */
-  DwHdmiEnable (&mPreferredTimings);
+    /* Start HDMI TX */
+    DwHdmiEnable (&mPreferredTimings);
+  }
+
+  return EFI_SUCCESS;
+}
+
+/*
+ * Where picture pixel (X, Y) of a turned GOP is in the native framebuffer.
+ * 270: the picture's top edge is the panel's left edge; 90: its right edge.
+ */
+STATIC
+UINT32 *
+RotatedPixel (
+  IN  EFI_GRAPHICS_OUTPUT_PROTOCOL *This,
+  IN  UINTN                        X,
+  IN  UINTN                        Y
+  )
+{
+  UINT32 *Fb = (UINT32 *)(UINTN)This->Mode->FrameBufferBase;
+
+  if (mRotation == 270) {
+    return Fb + Y + (mNativeHeight - 1 - X) * mNativeWidth;
+  }
+
+  return Fb + (mNativeWidth - 1 - Y) + X * mNativeWidth;
+}
+
+STATIC
+EFI_STATUS
+DisplayBltRotated (
+  IN  EFI_GRAPHICS_OUTPUT_PROTOCOL      *This,
+  IN  EFI_GRAPHICS_OUTPUT_BLT_PIXEL     *BltBuffer, OPTIONAL
+  IN  EFI_GRAPHICS_OUTPUT_BLT_OPERATION BltOperation,
+  IN  UINTN                             SourceX,
+  IN  UINTN                             SourceY,
+  IN  UINTN                             DestinationX,
+  IN  UINTN                             DestinationY,
+  IN  UINTN                             Width,
+  IN  UINTN                             Height,
+  IN  UINTN                             Delta
+  )
+{
+  UINTN  X, Y;
+  UINT32 *Row;
+  UINT32 Pixel;
+  BOOLEAN Backwards;
+
+  if (Delta == 0) {
+    Delta = Width * RK_BYTES_PER_PIXEL;
+  }
+
+  switch (BltOperation) {
+  case EfiBltVideoFill:
+    Pixel = *(UINT32 *)BltBuffer;
+    for (Y = 0; Y < Height; Y++) {
+      for (X = 0; X < Width; X++) {
+        *RotatedPixel (This, DestinationX + X, DestinationY + Y) = Pixel;
+      }
+    }
+    break;
+
+  case EfiBltVideoToBltBuffer:
+    for (Y = 0; Y < Height; Y++) {
+      Row = (UINT32 *)((UINTN)BltBuffer + (DestinationY + Y) * Delta) + DestinationX;
+      for (X = 0; X < Width; X++) {
+        Row[X] = *RotatedPixel (This, SourceX + X, SourceY + Y);
+      }
+    }
+    break;
+
+  case EfiBltBufferToVideo:
+    for (Y = 0; Y < Height; Y++) {
+      Row = (UINT32 *)((UINTN)BltBuffer + (SourceY + Y) * Delta) + SourceX;
+      for (X = 0; X < Width; X++) {
+        *RotatedPixel (This, DestinationX + X, DestinationY + Y) = Row[X];
+      }
+    }
+    break;
+
+  case EfiBltVideoToVideo:
+    /* Overlapping scrolls: copy from the far end when moving down/right */
+    Backwards = (DestinationY > SourceY) || (DestinationY == SourceY && DestinationX > SourceX);
+    for (Y = 0; Y < Height; Y++) {
+      UINTN Yi = Backwards ? Height - 1 - Y : Y;
+      for (X = 0; X < Width; X++) {
+        UINTN Xi = Backwards ? Width - 1 - X : X;
+        *RotatedPixel (This, DestinationX + Xi, DestinationY + Yi) =
+          *RotatedPixel (This, SourceX + Xi, SourceY + Yi);
+      }
+    }
+    break;
+
+  default:
+    return EFI_INVALID_PARAMETER;
+  }
 
   return EFI_SUCCESS;
 }
@@ -321,6 +441,7 @@ DisplayBlt (
 {
   UINT8 *VidBuf, *BltBuf, *VidBuf1;
   UINTN i;
+  UINTN HRes, VRes;
 
   if ((UINTN)BltOperation >= EfiGraphicsOutputBltOperationMax) {
     return EFI_INVALID_PARAMETER;
@@ -328,6 +449,24 @@ DisplayBlt (
 
   if (Width == 0 || Height == 0) {
     return EFI_INVALID_PARAMETER;
+  }
+
+  HRes = This->Mode->Info->HorizontalResolution;
+  VRes = This->Mode->Info->VerticalResolution;
+  if (BltOperation == EfiBltVideoToBltBuffer || BltOperation == EfiBltVideoToVideo) {
+    if (SourceX + Width > HRes || SourceY + Height > VRes) {
+      return EFI_INVALID_PARAMETER;
+    }
+  }
+  if (BltOperation != EfiBltVideoToBltBuffer) {
+    if (DestinationX + Width > HRes || DestinationY + Height > VRes) {
+      return EFI_INVALID_PARAMETER;
+    }
+  }
+
+  if (mRotation != 0) {
+    return DisplayBltRotated (This, BltBuffer, BltOperation, SourceX, SourceY,
+                              DestinationX, DestinationY, Width, Height, Delta);
   }
 
   switch (BltOperation) {
@@ -487,7 +626,28 @@ DriverStart (
   }
 
   mPreferredTimings = mDefaultTimings;
-  if (DwHdmiDetect (&mPreferredTimings) == FALSE) {
+  mUseDsi = FALSE;
+  mRotation = 0;
+  if (!EFI_ERROR (DsiPanelDetect (&mDsiPanel))) {
+    mUseDsi = TRUE;
+    ZeroMem (&mPreferredTimings, sizeof (mPreferredTimings));
+    mPreferredTimings.FrequencyKHz = mDsiPanel.PixelClockKHz;
+    mPreferredTimings.HDisplay     = mDsiPanel.HActive;
+    mPreferredTimings.HSyncStart   = mDsiPanel.HActive + mDsiPanel.HFrontPorch;
+    mPreferredTimings.HSyncEnd     = mPreferredTimings.HSyncStart + mDsiPanel.HSync;
+    mPreferredTimings.HTotal       = mPreferredTimings.HSyncEnd + mDsiPanel.HBackPorch;
+    mPreferredTimings.VDisplay     = mDsiPanel.VActive;
+    mPreferredTimings.VSyncStart   = mDsiPanel.VActive + mDsiPanel.VFrontPorch;
+    mPreferredTimings.VSyncEnd     = mPreferredTimings.VSyncStart + mDsiPanel.VSync;
+    mPreferredTimings.VTotal       = mPreferredTimings.VSyncEnd + mDsiPanel.VBackPorch;
+    mPreferredTimings.HSyncPol     = !mDsiPanel.HSyncActiveLow;
+    mPreferredTimings.VSyncPol     = !mDsiPanel.VSyncActiveLow;
+    if (mDsiPanel.Rotation == 90 || mDsiPanel.Rotation == 270) {
+      mRotation = mDsiPanel.Rotation;
+    }
+    DEBUG ((DEBUG_INFO, "Display: DSI%u panel %ux%u, rotation %u\n", mDsiPanel.DsiIndex,
+            mDsiPanel.HActive, mDsiPanel.VActive, mRotation));
+  } else if (DwHdmiDetect (&mPreferredTimings) == FALSE) {
     DEBUG ((DEBUG_INFO, "No display detected\n"));
     Status = EFI_NOT_FOUND;
     goto Done;
@@ -496,8 +656,15 @@ DriverStart (
   DEBUG ((DEBUG_INFO, "Display: Detected %ux%u display\n",
           mPreferredTimings.HDisplay, mPreferredTimings.VDisplay));
 
-  PcdSet32S (PcdVideoHorizontalResolution, mPreferredTimings.HDisplay);
-  PcdSet32S (PcdVideoVerticalResolution, mPreferredTimings.VDisplay);
+  mNativeWidth  = mPreferredTimings.HDisplay;
+  mNativeHeight = mPreferredTimings.VDisplay;
+  if (mRotation != 0) {
+    PcdSet32S (PcdVideoHorizontalResolution, mPreferredTimings.VDisplay);
+    PcdSet32S (PcdVideoVerticalResolution, mPreferredTimings.HDisplay);
+  } else {
+    PcdSet32S (PcdVideoHorizontalResolution, mPreferredTimings.HDisplay);
+    PcdSet32S (PcdVideoVerticalResolution, mPreferredTimings.VDisplay);
+  }
 
   gDisplayProto.Mode = AllocateZeroPool (sizeof (EFI_GRAPHICS_OUTPUT_PROTOCOL_MODE));
   if (gDisplayProto.Mode == NULL) {
