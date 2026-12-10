@@ -31,10 +31,14 @@
 
   #
   # Board-independent extras from edk2-extras (ExtrasPkg, a submodule on
-  # PACKAGES_PATH): the on-screen keyboard
+  # PACKAGES_PATH): the on-screen keyboard and the glyphs for the
+  # Simplified Chinese setup UI
   #
 !ifndef OSK_ENABLE
   DEFINE OSK_ENABLE              = TRUE
+!endif
+!ifndef ZH_HANS_ENABLE
+  DEFINE ZH_HANS_ENABLE          = TRUE
 !endif
 
 !include MdePkg/MdeLibs.dsc.inc
@@ -51,6 +55,9 @@
   Platform/LCKFB/TaishanPi-1M/Drivers/TouchKeysDxe/TouchKeysDxe.inf
 !if $(OSK_ENABLE) == TRUE
   ExtrasPkg/Drivers/OnScreenKeyboardDxe/OnScreenKeyboardDxe.inf
+!endif
+!if $(ZH_HANS_ENABLE) == TRUE
+  ExtrasPkg/Drivers/ZhHansFontDxe/ZhHansFontDxe.inf
 !endif
   MdeModulePkg/Logo/LogoDxe.inf
 
@@ -115,6 +122,17 @@
   # TaishanPi 3M's screen); 90 if it comes out upside down.
   #
   gRk356xTokenSpaceGuid.PcdDsiPanelRotation|270
+
+!if $(ZH_HANS_ENABLE) == TRUE
+  #
+  # Setup UI languages: English and Simplified Chinese, chosen with
+  # "Select Language" on the front page. The two lists are in the same
+  # order: the variable driver keeps Lang in step with PlatformLang by
+  # position.
+  #
+  gEfiMdePkgTokenSpaceGuid.PcdUefiVariableDefaultPlatformLangCodes|"en-US;zh-Hans"
+  gEfiMdePkgTokenSpaceGuid.PcdUefiVariableDefaultLangCodes|"engzho"
+!endif
 
 [PcdsDynamicHii.common.DEFAULT]
   #

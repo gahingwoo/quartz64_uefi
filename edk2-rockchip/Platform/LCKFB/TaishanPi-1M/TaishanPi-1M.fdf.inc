@@ -20,6 +20,13 @@ INF ExtrasPkg/Drivers/OnScreenKeyboardDxe/OnScreenKeyboardDxe.inf
 !endif
 
 #
+# Glyphs for the Simplified Chinese setup UI
+#
+!if $(ZH_HANS_ENABLE) == TRUE
+INF ExtrasPkg/Drivers/ZhHansFontDxe/ZhHansFontDxe.inf
+!endif
+
+#
 # Devicetree support
 #
 INF Platform/Rockchip/Rk356x/Drivers/FdtDxe/FdtDxe.inf
