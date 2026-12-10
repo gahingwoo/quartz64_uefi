@@ -98,6 +98,10 @@
 #string STR_DSI_BRIGHTNESS_HELP    #language en-US "Brightness the firmware sets the MIPI DSI screen to, 1 (dimmest) to 254 (brightest). Default 128.\n\n"
                                                    "The setting holds until an operating system changes it."
 
+#string STR_BOOT_TIMEOUT_PROMPT  #language en-US "Boot Timeout (seconds)"
+#string STR_BOOT_TIMEOUT_HELP    #language en-US "How long the firmware waits on the boot screen before it starts the first boot option. 0 starts it at once; 65535 waits for a key.\n\n"
+                                                 "The same setting as Boot Maintenance Manager > Set Time Out Value."
+
 /*
  * Simplified Chinese.  Every string above needs one: the setup browser
  * does not fall back to English.  Every run of CJK text is bracketed by
@@ -188,3 +192,7 @@
 #string STR_DSI_BRIGHTNESS_PROMPT  #language zh-Hans "DSI \wide屏幕亮度\narrow"
 #string STR_DSI_BRIGHTNESS_HELP    #language zh-Hans "\wide固件设置的\narrow MIPI DSI \wide屏幕亮度，从\narrow 1\wide（最低）到\narrow 254\wide（最高），默认\narrow 128\wide。\narrow\n\n"
                                                      "\wide在操作系统改变它之前保持这个亮度。\narrow"
+
+#string STR_BOOT_TIMEOUT_PROMPT  #language zh-Hans "\wide启动等待时间（秒）\narrow"
+#string STR_BOOT_TIMEOUT_HELP    #language zh-Hans "\wide固件在启动画面等待的秒数，之后启动第一个启动项。\narrow0 \wide立即启动；\narrow65535 \wide一直等待按键。\narrow\n\n"
+                                                   "\wide与启动维护管理器\narrow > \wide设置超时时间是同一个设置。\narrow"

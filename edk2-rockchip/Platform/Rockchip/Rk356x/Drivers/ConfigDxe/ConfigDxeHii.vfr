@@ -10,6 +10,7 @@
  **/
 
 #include <Guid/HiiPlatformSetupFormset.h>
+#include <Guid/GlobalVariable.h>
 #include "ConfigDxeFormSetGuid.h"
 #include <ConfigVars.h>
 
@@ -89,6 +90,15 @@ formset
       attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
       name  = FdtOverrideOverlayPath,
       guid  = CONFIGDXE_FORM_SET_GUID;
+
+    //
+    // The UEFI Timeout variable, also on Boot Maintenance Manager's
+    // "Set Time Out Value" page
+    //
+    efivarstore BOOT_TIMEOUT_VARSTORE_DATA,
+      attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
+      name  = Timeout,
+      guid  = EFI_GLOBAL_VARIABLE;
 
 #if FixedPcdGet8 (PcdDisplayPageEnabled) != 0
     //
@@ -178,6 +188,18 @@ formset
           prompt = STRING_TOKEN(STR_DISPLAY_FORM_TITLE),
           help   = STRING_TOKEN(STR_DISPLAY_FORM_HELP);
 #endif
+
+        subtitle text = STRING_TOKEN(STR_NULL_STRING);
+
+        numeric varid = Timeout.Seconds,
+            prompt  = STRING_TOKEN(STR_BOOT_TIMEOUT_PROMPT),
+            help    = STRING_TOKEN(STR_BOOT_TIMEOUT_HELP),
+            flags   = NUMERIC_SIZE_2 | DISPLAY_UINT_DEC,
+            minimum = 0,
+            maximum = 0xFFFF,
+            step    = 1,
+            default = 5,
+        endnumeric;
     endform;
 
 #if FixedPcdGet8 (PcdDisplayPageEnabled) != 0

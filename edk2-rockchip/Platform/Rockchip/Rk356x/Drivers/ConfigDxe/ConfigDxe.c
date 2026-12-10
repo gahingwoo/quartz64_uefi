@@ -301,6 +301,7 @@ SetupVariables (
 {
   UINTN      Size;
   UINT32     Var32;
+  UINT16     Var16;
 #if FAN_GPIO_BANK != 0xFF
   BOOLEAN    VarBool;
 #endif
@@ -366,6 +367,17 @@ SetupVariables (
   SetupUint8Variable (L"FdtOverrideFixup", PcdFdtOverrideFixup);
   SetupPathVariable (L"FdtOverrideBasePath");
   SetupPathVariable (L"FdtOverrideOverlayPath");
+
+  /*
+   * BdsDxe writes Timeout from PcdPlatformBootTimeOut too, but not when it
+   * is 0xFFFF, and the form needs the variable to exist.
+   */
+  Size   = sizeof (UINT16);
+  Status = gRT->GetVariable (L"Timeout", &gEfiGlobalVariableGuid, NULL, &Size, &Var16);
+  if (EFI_ERROR (Status)) {
+    Status = PcdSet16S (PcdPlatformBootTimeOut, PcdGet16 (PcdPlatformBootTimeOut));
+    ASSERT_EFI_ERROR (Status);
+  }
 
 #if FixedPcdGet8 (PcdDisplayPageEnabled) != 0
   SetupUint8Variable (L"DisplayOutput", PcdDisplayOutput);

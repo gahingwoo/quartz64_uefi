@@ -70,4 +70,12 @@ typedef struct {
 #define DSI_PANEL_BRIGHTNESS_MIN  1
 #define DSI_PANEL_BRIGHTNESS_MAX  254
 
+/*
+ * The UEFI global variable Timeout (PcdPlatformBootTimeOut): seconds the
+ * front page waits before the first boot option; 0xFFFF waits for a key.
+ */
+typedef struct {
+  UINT16 Seconds;
+} BOOT_TIMEOUT_VARSTORE_DATA;
+
 #endif /* CONFIG_VARS_H */

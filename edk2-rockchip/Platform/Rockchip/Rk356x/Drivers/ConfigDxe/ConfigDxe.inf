@@ -57,6 +57,7 @@
 
 [Guids]
   gConfigDxeFormSetGuid
+  gEfiGlobalVariableGuid                ## SOMETIMES_PRODUCES ## Variable:L"Timeout"
   gEfiIfrFrontPageGuid                  ## CONSUMES ## GUID (formset class: listed on the front page)
   gEfiEndOfDxeEventGroupGuid
   gEfiAcpiTableGuid
@@ -81,6 +82,7 @@
   gRk356xTokenSpaceGuid.PcdFdtOverrideFixup
   gRk356xTokenSpaceGuid.PcdDisplayOutput
   gRk356xTokenSpaceGuid.PcdDsiPanelBrightness
+  gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut
 
 [Depex]
   gPcdProtocolGuid
