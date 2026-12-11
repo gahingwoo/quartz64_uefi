@@ -85,4 +85,18 @@ Device (EMMC) {
         })
         Return (RBUF)
     }
+
+    //
+    // The eMMC itself, as a child of the host: not removable. Without this
+    // Windows reports the eMMC as removable media and diskpart refuses to
+    // create an MSR partition on it.
+    //
+    Device (SDMM) {
+        Method (_ADR) {
+            Return (0)
+        }
+        Method (_RMV) {
+            Return (0)
+        }
+    }
 }
