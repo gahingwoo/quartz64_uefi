@@ -23,6 +23,19 @@
 #define RK356X_EHC1_STA FixedPcdGet8(PcdEhc1Status)
 #endif
 
+//
+// A board may also give EHCI a vendor _HID instead of PNP0D20, the way
+// edk2-rk3588 does for Windows (RKCP0D20). Windows' inbox usbehci then
+// does not bind; the usbehci_nointerlocked package of
+// worproject/Rockchip-Windows-Drivers (or the inbox driver of Windows 11
+// 24H2 and later with NoInterlockedOpOnCommonBuffers set) does, and keeps
+// its atomics off the uncached descriptors. OSes that match PNP0D20 only
+// (Linux ehci-platform) no longer bind either.
+//
+#ifndef RK356X_EHCI_HID
+#define RK356X_EHCI_HID "PNP0D20"
+#endif
+
 // USB OHCI Host Controller
 Device (OHC0) {
     Name (_HID, "PRP0001")
@@ -76,7 +89,7 @@ Device (OHC0) {
 
 // USB EHCI Host Controller
 Device (EHC0) {
-    Name (_HID, "PNP0D20")
+    Name (_HID, RK356X_EHCI_HID)
     Name (_UID, Zero)
     Name (_CCA, Zero)
 
@@ -170,7 +183,7 @@ Device (OHC1) {
 
 // USB EHCI Host Controller
 Device (EHC1) {
-    Name (_HID, "PNP0D20")
+    Name (_HID, RK356X_EHCI_HID)
     Name (_UID, One)
     Name (_CCA, Zero)
 

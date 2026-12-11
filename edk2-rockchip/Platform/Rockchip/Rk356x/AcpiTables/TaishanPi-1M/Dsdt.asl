@@ -28,12 +28,15 @@
 #define RK356X_EMMC_HID "RKCP6D40"
 
 //
-// WHEA bisect, image C: EHC0 and EHC1 not present for the OS (Usb2.asl
-// says why). UEFI still drives them; only the DSDT changes. OHC0/OHC1
-// (PRP0001) stay, Windows has no driver for them.
+// EHC0 and EHC1 (the top Type-A port is on EHC1) are present, but as
+// RKCP0D20, not PNP0D20: the inbox usbehci would bind to PNP0D20 and hit
+// WHEA_UNCORRECTABLE_ERROR (Usb2.asl says why). Windows needs the
+// usbehci_nointerlocked package for RKCP0D20. _CCA stays 0: the USB2
+// masters do not snoop the CPU caches. OHC0/OHC1 (PRP0001) stay, Windows
+// has no driver for them, so full/low-speed devices on the USB2 ports do
+// not work in Windows.
 //
-#define RK356X_EHC0_STA 0x0
-#define RK356X_EHC1_STA 0x0
+#define RK356X_EHCI_HID "RKCP0D20"
 
 //
 // SARADC channel 0: the RECOVERY key (adc-keys in rk3566-lckfb-tspi.dts:
