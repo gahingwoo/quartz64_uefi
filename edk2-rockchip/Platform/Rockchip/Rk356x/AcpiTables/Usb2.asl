@@ -8,6 +8,21 @@
 
 #include <IndustryStandard/Acpi60.h>
 
+//
+// A board may hide the EHCI controllers from the OS. Windows' inbox
+// usbehci uses atomic instructions on its uncached transfer descriptors;
+// on Rockchip SoCs that is an external abort, WHEA_UNCORRECTABLE_ERROR
+// (0x124, SEA) as soon as a device enumerates on an EHCI port
+// (jaredmcneill/quartz64_uefi issue #2; edk2-rk3588 hides EHCI from
+// Windows for the same reason).
+//
+#ifndef RK356X_EHC0_STA
+#define RK356X_EHC0_STA FixedPcdGet8(PcdEhc0Status)
+#endif
+#ifndef RK356X_EHC1_STA
+#define RK356X_EHC1_STA FixedPcdGet8(PcdEhc1Status)
+#endif
+
 // USB OHCI Host Controller
 Device (OHC0) {
     Name (_HID, "PRP0001")
@@ -73,7 +88,7 @@ Device (EHC0) {
         Return (RBUF)
     }
 
-    Name (_STA, FixedPcdGet8(PcdEhc0Status))
+    Name (_STA, RK356X_EHC0_STA)
 
     Device (RHUB) {
         Name (_ADR, 0)
@@ -167,7 +182,7 @@ Device (EHC1) {
         Return (RBUF)
     }
 
-    Name (_STA, FixedPcdGet8(PcdEhc1Status))
+    Name (_STA, RK356X_EHC1_STA)
 
     Device (RHUB) {
         Name (_ADR, 0)

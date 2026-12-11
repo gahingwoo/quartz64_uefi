@@ -28,6 +28,14 @@
 #define RK356X_EMMC_HID "RKCP6D40"
 
 //
+// WHEA bisect, image C: EHC0 and EHC1 not present for the OS (Usb2.asl
+// says why). UEFI still drives them; only the DSDT changes. OHC0/OHC1
+// (PRP0001) stay, Windows has no driver for them.
+//
+#define RK356X_EHC0_STA 0x0
+#define RK356X_EHC1_STA 0x0
+
+//
 // SARADC channel 0: the RECOVERY key (adc-keys in rk3566-lckfb-tspi.dts:
 // key-up 1.8 V, pressed 108 uV, KEY_RESTART 0x198). Channel 1 is the
 // hardware ID divider, not a key.
