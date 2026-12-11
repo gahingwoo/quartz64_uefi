@@ -18,6 +18,7 @@
 #include <Library/DsiPanelLib.h>
 #include <Guid/Acpi.h>
 #include <Guid/EventGroup.h>
+#include <IndustryStandard/PeImage.h>
 #include <Protocol/FirmwareVolume2.h>
 #include <Protocol/LoadedImage.h>
 
@@ -895,8 +896,69 @@ DisplayImageIsDirect (
 }
 
 /**
+  A PE image with a ".linux" section: a kernel wrapped in a stub that
+  starts it itself, from the section, without StartImage: a unified
+  kernel image (systemd-stub) or Ubuntu's stubble (25.10 and later, its
+  arm64 vmlinuz).  The wrapper's own header has neither magic of
+  DisplayImageIsLinux, and the kernel inside never passes through
+  DisplayStartImage.
+
+  The image is as loaded: the headers are at ImageBase, every offset is
+  checked against ImageSize.
+**/
+STATIC
+BOOLEAN
+DisplayImageHasLinuxSection (
+  IN EFI_LOADED_IMAGE_PROTOCOL  *Image
+  )
+{
+  STATIC CONST UINT8        LinuxName[EFI_IMAGE_SIZEOF_SHORT_NAME] = { '.', 'l', 'i', 'n', 'u', 'x', 0, 0 };
+  UINT8                     *Base;
+  UINT64                    Size;
+  UINT64                    PeOffset;
+  UINT64                    Sections;
+  UINTN                     Count;
+  UINTN                     Index;
+  EFI_IMAGE_FILE_HEADER     *File;
+  EFI_IMAGE_SECTION_HEADER  *Section;
+
+  Base = (UINT8 *)Image->ImageBase;
+  Size = Image->ImageSize;
+  if ((Base == NULL) || (Size < sizeof (EFI_IMAGE_DOS_HEADER)) ||
+      (ReadUnaligned16 ((UINT16 *)Base) != EFI_IMAGE_DOS_SIGNATURE))
+  {
+    return FALSE;
+  }
+
+  PeOffset = ReadUnaligned32 (&((EFI_IMAGE_DOS_HEADER *)Base)->e_lfanew);
+  if ((PeOffset + sizeof (UINT32) + sizeof (EFI_IMAGE_FILE_HEADER) > Size) ||
+      (ReadUnaligned32 ((UINT32 *)(Base + PeOffset)) != EFI_IMAGE_NT_SIGNATURE))
+  {
+    return FALSE;
+  }
+
+  File     = (EFI_IMAGE_FILE_HEADER *)(Base + PeOffset + sizeof (UINT32));
+  Count    = ReadUnaligned16 (&File->NumberOfSections);
+  Sections = PeOffset + sizeof (UINT32) + sizeof (EFI_IMAGE_FILE_HEADER) +
+             ReadUnaligned16 (&File->SizeOfOptionalHeader);
+  if (Sections + (UINT64)Count * sizeof (EFI_IMAGE_SECTION_HEADER) > Size) {
+    return FALSE;
+  }
+
+  Section = (EFI_IMAGE_SECTION_HEADER *)(Base + Sections);
+  for (Index = 0; Index < Count; Index++) {
+    if (CompareMem (Section[Index].Name, LinuxName, sizeof (LinuxName)) == 0) {
+      return TRUE;
+    }
+  }
+
+  return FALSE;
+}
+
+/**
   An arm64 Linux kernel with its EFI stub: the "ARM\x64" magic of the
-  Image header at 0x38, or the "zimg" of an EFI zboot image at 4.
+  Image header at 0x38, or the "zimg" of an EFI zboot image at 4; or a
+  stub that carries the kernel in a ".linux" section.
 **/
 STATIC
 BOOLEAN
@@ -912,7 +974,8 @@ DisplayImageIsLinux (
   }
 
   return (ReadUnaligned32 ((UINT32 *)(Base + 0x38)) == 0x644D5241) ||
-         (ReadUnaligned32 ((UINT32 *)(Base + 4)) == 0x676D697A);
+         (ReadUnaligned32 ((UINT32 *)(Base + 4)) == 0x676D697A) ||
+         DisplayImageHasLinuxSection (Image);
 }
 
 /**
@@ -928,6 +991,16 @@ DisplayImageWantsNative (
 {
   VOID  *Acpi;
 
+  //
+  // Not every image from a disk: GRUB and Ventoy are what the turned
+  // picture is for (menus in landscape), and they draw through the GOP
+  // until they start the kernel.  A loader that starts a kernel some
+  // other way than LoadImage/StartImage and is not recognised here
+  // hands it the turned mode, whose buffer is not scanned out after
+  // ExitBootServices; under a device tree FdtDxe's simple-framebuffer
+  // node still describes the panel's own buffer, which Linux uses
+  // instead.
+  //
   if (DisplayImageIsLinux (Image)) {
     return DisplayNativeLinux;
   }
