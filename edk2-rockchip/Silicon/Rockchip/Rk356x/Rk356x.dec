@@ -63,6 +63,9 @@
   gRk356xTokenSpaceGuid.PcdMshcDxeFifoDepth|0x100|UINT32|0x00000012
   gRk356xTokenSpaceGuid.PcdMshcDxePwrEnUsed|FALSE|BOOLEAN|0x00000013
   gRk356xTokenSpaceGuid.PcdMshcDxePwrEnInverted|FALSE|BOOLEAN|0x00000014
+  # TSADC hardware thermal shutdown (CRU reset) on both channels, in
+  # millidegrees Celsius; 0 = none
+  gRk356xTokenSpaceGuid.PcdTsadcTshutTemp|0|UINT32|0x0000001c
   # SDMMC0_DET (GPIO0_A4) is wired to the slot: CDETECT says whether a card is in
   gRk356xTokenSpaceGuid.PcdMshcDxeCardDetect|FALSE|BOOLEAN|0x0000001b
   gRk356xTokenSpaceGuid.PcdMshc1Status|0x0|UINT8|0x00000015

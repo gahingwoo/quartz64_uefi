@@ -152,6 +152,13 @@
   gRk356xTokenSpaceGuid.PcdMshcDxeCardDetect|TRUE
 
   #
+  # Hardware thermal shutdown: the CPU runs up to 1.99 GHz with no fan.
+  # 110 C on CPU or GPU resets the SoC through the CRU (not the mainline
+  # tree's TSHUT pin to the PMIC: no pin setup to get wrong).
+  #
+  gRk356xTokenSpaceGuid.PcdTsadcTshutTemp|110000
+
+  #
   # The DSI screen is a 480 x 800 portrait panel; the firmware's console
   # needs at least 640 x 475, so the picture is turned on its side.
   # 270: the top of the picture is at the panel's left edge (as on the
