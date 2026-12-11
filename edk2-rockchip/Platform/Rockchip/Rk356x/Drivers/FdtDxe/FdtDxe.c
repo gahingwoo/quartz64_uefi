@@ -875,6 +875,51 @@ FdtFixupForceGop (
     }
   }
 
+  //
+  // Also hand the clocks to the simple-framebuffer node itself. Linux's
+  // simplefb and simpledrm take every clock listed there and keep it on,
+  // and they are built in, so they hold the clocks before
+  // "clk: Disabling unused clocks". Board test 2026-12-11: with only the
+  // regulator-fixed-clock nodes, a Debian 6.12 kernel still turned off
+  // aclk_vop, hclk_vop, dclk_vop1, pclk_dsitx_1 and pclk_mipidsiphy1, and
+  // the picture shifted sideways and changed colour.
+  //
+  if (State->ClockCount > 0) {
+    UINT32  *List;
+    UINTN   Cells;
+
+    List = AllocatePool (State->ClockCount * 3 * sizeof (UINT32));
+    if (List != NULL) {
+      Cells = 0;
+      for (Index = 0; Index < State->ClockCount; Index++) {
+        Keep          = &State->Clocks[Index];
+        List[Cells++] = CpuToFdt32 (Keep->Phandle);
+        if (Keep->Cells > 0) {
+          List[Cells++] = CpuToFdt32 (Keep->Args[0]);
+        }
+
+        if (Keep->Cells > 1) {
+          List[Cells++] = CpuToFdt32 (Keep->Args[1]);
+        }
+      }
+
+      Node = FdtPathOffset (Fdt, "/chosen");
+      if (Node >= 0) {
+        AsciiSPrint (NodeName, sizeof (NodeName), "framebuffer@%lx", ForceGopScanoutBase (Gop));
+        Node = FdtSubnodeOffset (Fdt, Node, NodeName);
+      }
+
+      if (Node >= 0) {
+        Ret = FdtSetProp (Fdt, Node, "clocks", List, (UINT32)(Cells * sizeof (UINT32)));
+        if (Ret < 0) {
+          DEBUG ((DEBUG_ERROR, "FdtDxe: force GOP: framebuffer clocks: %a\n", FdtStrerror (Ret)));
+        }
+      }
+
+      FreePool (List);
+    }
+  }
+
   DEBUG ((
     DEBUG_INFO,
     "FdtDxe: force GOP: %u display nodes disabled, %u clocks kept on\n",
