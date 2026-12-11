@@ -42,6 +42,7 @@ build_uefi() {
 build_idblock() {
 	baud=${1:-115200}
 	out=${2:-idblock.bin}
+	order=${3:-}
 	echo " => Building ${out} (DDR init console at ${baud})"
 	FLASHFILES="FlashHead.bin FlashData.bin FlashBoot.bin"
 	rm -f ${out} rk35*_ddr_*.bin rk356x_usbplug*.bin UsbHead.bin ${FLASHFILES}
@@ -55,6 +56,14 @@ build_idblock() {
 	./${RKBIN}/tools/ddrbin_tool.py rk356x `pwd`/Build/ddrbin_param.txt ${RKBIN}/${DDR}
 	./${RKBIN}/tools/ddrbin_tool.py rk356x -g `pwd`/Build/ddrbin_param_dump.txt ${RKBIN}/${DDR}
 
+	SPL=$(grep '^FlashBoot=' ${RKBIN}/RKBOOT/${MINIALL_INI} | cut -d = -f 2-)
+	if [ "${order}" = "emmc-first" ]; then
+		# The rkbin SPL tries the SD card first and starts any U-Boot
+		# it finds there, even one built for another board.
+		echo " => Making the SPL try the eMMC first"
+		./scripts/spl-boot-order.py ${RKBIN}/${SPL}
+	fi
+
 	if [ "$(uname -m)" = "x86_64" ]; then
 		# Create idblock with Rockchip's boot_merger (x86-64 only)
 		echo " => Calling boot_merger"
@@ -65,11 +74,10 @@ build_idblock() {
 	else
 		# Other hosts: U-Boot's mkimage writes the same RK3568 IDB
 		# (DDR init blob + SPL) that the BootROM loads.
-		SPL=$(grep '^FlashBoot=' ${RKBIN}/RKBOOT/${MINIALL_INI} | cut -d = -f 2-)
 		echo " => Calling mkimage -T rksd"
 		mkimage -n rk3568 -T rksd -d ${RKBIN}/${DDR}:${RKBIN}/${SPL} ${out}
 	fi
-	git restore ${RKBIN}/${DDR}
+	git restore ${RKBIN}/${DDR} ${RKBIN}/${SPL}
 
 	# Cleanup
 	rm -f ${RKBIN}/rk356x_spl_loader_*.bin
@@ -158,7 +166,7 @@ done
 
 build_idblock 115200 idblock.bin
 if [ -n "${NEED_IDBLOCK_1500000}" ]; then
-	build_idblock 1500000 idblock-1500000.bin
+	build_idblock 1500000 idblock-1500000.bin emmc-first
 fi
 
 echo
