@@ -180,8 +180,16 @@
   gRk356xTokenSpaceGuid.PcdDisplayPageEnabled|1
 
   #
+  # Ethernet: GMAC1 (RGMII, M1 pins) for the port on the bottom expansion
+  # board; BoardInitDxe sets it up, GmacPlatformDxe hands it to UEFI's
+  # network stack, the DSDT describes it as MAC1 (TaishanPi-1M/Gmac1.asl).
+  #
+  gRk356xTokenSpaceGuid.PcdMac1Status|0xF
+
+  #
   # Network Stack Configuration defaults, those of the RK3576 boards:
-  # IPv6 and HTTP boot off. The board has no Ethernet port of its own.
+  # IPv6 and HTTP boot off. The board has no Ethernet port of its own,
+  # only the expansion board's.
   #
   gRk356xTokenSpaceGuid.PcdNetworkStackEnabledDefault|TRUE
   gRk356xTokenSpaceGuid.PcdNetworkStackIpv4EnabledDefault|TRUE

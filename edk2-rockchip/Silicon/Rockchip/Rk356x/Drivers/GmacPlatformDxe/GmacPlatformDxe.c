@@ -314,13 +314,40 @@ GmacPlatformSetInterfaceSpeed (
   IN UINT32                             Speed
   )
 {
-#if 0 // NOTYET
   GMAC_DEVICE  *Gmac = GMAC_DEVICE_FROM_EQOS_PLATFORM (This);
+  UINTN        ClkSel;
+  UINT32       Mux;
 
-  return GmacSetTxClockSpeed (Gmac->Id, TRUE, Speed);
-#else
+  //
+  // The RGMII TX clock is clk_gmacN_rx_tx <- clk_gmacN_rgmii_speed, a mux
+  // of clk_gmacN (125 MHz), /50 and /5 in CRU_CLKSEL_CON(31) (GMAC0) or
+  // (33) (GMAC1) bits [5:4] (clk-rk3568.c). Only when clk_gmacN comes from
+  // the CRU (bit 2 = 0, BoardInitDxe's choice for clock_in_out "output")
+  // does that mux decide the TX clock rate. Boards that take clk_gmacN
+  // from the PHY (bit 2 = 1) set it up once in BoardInitDxe and are left
+  // alone here, as before.
+  //
+  ClkSel = CRU_BASE + 0x100 + ((Gmac->Id == 0) ? 31 : 33) * 4;
+  if ((MmioRead32 (ClkSel) & BIT2) != 0) {
+    return EFI_SUCCESS;
+  }
+
+  switch (Speed) {
+    case 1000:
+      Mux = 0;
+      break;
+    case 100:
+      Mux = 3;                  // clk_gmacN / 5 = 25 MHz
+      break;
+    case 10:
+      Mux = 2;                  // clk_gmacN / 50 = 2.5 MHz
+      break;
+    default:
+      return EFI_UNSUPPORTED;
+  }
+
+  MmioWrite32 (ClkSel, (0x3U << (4 + 16)) | (Mux << 4));
   return EFI_SUCCESS;
-#endif
 }
 
 STATIC

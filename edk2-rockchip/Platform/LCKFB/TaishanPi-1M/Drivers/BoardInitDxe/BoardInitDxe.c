@@ -319,6 +319,228 @@ BoardInitWireless (
 }
 
 /*
+ * Ethernet on the bottom expansion board (39-pin, "4G HUB2.0 ET100 HS",
+ * LCSC C22440611): GMAC1 in RGMII mode on its M1 pins, PHY at MDIO
+ * address 0, PHY reset GPIO0_C7 active low. Values from LCKFB's SDK
+ * (tspi-rk3566-gmac1-v10.dtsi, the vendor rk3566-lckfb-tspi.dts &gmac1)
+ * and Armbian's lckfb-tspi-1m-exp39-4g-hub overlay:
+ *
+ *   clock_in_out = "output": the RGMII TX clock comes from the CRU, not
+ *     from the PHY. CRU_CLKSEL_CON(33) (clk-rk3568.c): [9:8] clk_mac1_2top
+ *     = 0 (cpll_125m), [2] clk_gmac1 = 0 (clk_mac1_2top, not gmac1_clkin),
+ *     [5:4] clk_gmac1_rgmii_speed = 0 (clk_gmac1, 125 MHz; 3 = /5 for
+ *     100M, 2 = /50 for 10M, which GmacPlatformDxe and the DSDT's _DSM
+ *     switch with the link), [1:0] clk_gmac1_rx_tx = 0 (rgmii_speed).
+ *     The other boards here take clk_gmac1 from the PHY (0x00370004).
+ *   tx_delay 0x4f, rx_delay 0x25 in GRF_MAC1_CON0, delay lines on and
+ *     RGMII selected in GRF_MAC1_CON1 (dwmac-rk.c rk3568_set_to_rgmii).
+ *   pins: gmac1m1_miim, _tx_bus2, _rx_bus2, _rgmii_clk, _rgmii_bus
+ *     (rk3568-pinctrl.dtsi), all function 3; GPIO4_C1 (mclkinout) is not
+ *     in the list and stays as it is. M1 is selected by GRF_IOFUNC_SEL0
+ *     bit 8 (pinctrl-rockchip.c rk3568_mux_route_data).
+ *   reset: 20 ms low, then 100 ms before the PHY is used.
+ *
+ * None of these pins is used on the main board (mainline
+ * rk3566-lckfb-tspi.dts), so this runs whether or not the expansion board
+ * is there; without it the PHY ID reads back as FFFF FFFF.
+ */
+#define GMAC1_MAC_ADDRESS0_LOW    (GMAC1_BASE + 0x0304)
+#define GMAC1_MAC_ADDRESS0_HIGH   (GMAC1_BASE + 0x0300)
+#define GMAC_MAC_MDIO_ADDRESS     0x0200
+#define  MDIO_PA_SHIFT            21
+#define  MDIO_RDA_SHIFT           16
+#define  MDIO_CR_100_150          (1U << 8)
+#define  MDIO_GOC_READ            (3U << 2)
+#define  MDIO_GOC_WRITE           (1U << 2)
+#define  MDIO_GB                  BIT0
+#define GMAC_MAC_MDIO_DATA        0x0204
+
+#define GRF_IOFUNC_SEL0           (SYS_GRF + 0x0300)
+#define  GRF_GMAC1_IOMUX_M1       BIT8
+#define GRF_MAC1_CON0             (SYS_GRF + 0x0388)
+#define  CLK_RX_DL_CFG_SHIFT      8
+#define  CLK_TX_DL_CFG_SHIFT      0
+#define GRF_MAC1_CON1             (SYS_GRF + 0x038C)
+#define  PHY_INTF_SEL_MASK        (0x7U << 4)
+#define  PHY_INTF_SEL_RGMII       (1U << 4)
+#define  RXCLK_DLY_ENA            BIT1
+#define  TXCLK_DLY_ENA            BIT0
+
+#define GMAC1_TX_DELAY            0x4F
+#define GMAC1_RX_DELAY            0x25
+
+#define GMAC1_PHY_ADDR            0
+#define GMAC1_PHY_RESET_GPIO      0
+#define GMAC1_PHY_RESET_PIN       GPIO_PIN_PC7
+
+STATIC CONST GPIO_IOMUX_CONFIG mGmac1M1Iomux[] = {
+  { "gmac1_mdcm1",        4, GPIO_PIN_PB6, 3, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "gmac1_mdiom1",       4, GPIO_PIN_PB7, 3, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "gmac1_txd0m1",       4, GPIO_PIN_PA4, 3, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_2 },
+  { "gmac1_txd1m1",       4, GPIO_PIN_PA5, 3, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_2 },
+  { "gmac1_txenm1",       4, GPIO_PIN_PA6, 3, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "gmac1_rxd0m1",       4, GPIO_PIN_PA7, 3, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "gmac1_rxd1m1",       4, GPIO_PIN_PB0, 3, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "gmac1_rxdvcrsm1",    4, GPIO_PIN_PB1, 3, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "gmac1_rxclkm1",      4, GPIO_PIN_PA3, 3, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "gmac1_txclkm1",      4, GPIO_PIN_PA0, 3, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_1 },
+  { "gmac1_rxd2m1",       4, GPIO_PIN_PA1, 3, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "gmac1_rxd3m1",       4, GPIO_PIN_PA2, 3, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "gmac1_txd2m1",       3, GPIO_PIN_PD6, 3, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_2 },
+  { "gmac1_txd3m1",       3, GPIO_PIN_PD7, 3, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_2 },
+};
+
+STATIC
+BOOLEAN
+Gmac1MdioWait (
+  VOID
+  )
+{
+  UINTN  Retry;
+
+  for (Retry = 1000; Retry > 0; Retry--) {
+    if ((MmioRead32 (GMAC1_BASE + GMAC_MAC_MDIO_ADDRESS) & MDIO_GB) == 0) {
+      return TRUE;
+    }
+    MicroSecondDelay (10);
+  }
+  return FALSE;
+}
+
+STATIC
+UINT16
+Gmac1PhyRead (
+  IN UINT16  Reg
+  )
+{
+  MmioWrite32 (GMAC1_BASE + GMAC_MAC_MDIO_ADDRESS,
+               MDIO_CR_100_150 | (GMAC1_PHY_ADDR << MDIO_PA_SHIFT) |
+               ((UINT32)Reg << MDIO_RDA_SHIFT) | MDIO_GOC_READ | MDIO_GB);
+  if (!Gmac1MdioWait ()) {
+    return 0xFFFF;
+  }
+  return (UINT16)(MmioRead32 (GMAC1_BASE + GMAC_MAC_MDIO_DATA) & 0xFFFF);
+}
+
+STATIC
+VOID
+Gmac1PhyWrite (
+  IN UINT16  Reg,
+  IN UINT16  Value
+  )
+{
+  MmioWrite32 (GMAC1_BASE + GMAC_MAC_MDIO_DATA, Value);
+  MmioWrite32 (GMAC1_BASE + GMAC_MAC_MDIO_ADDRESS,
+               MDIO_CR_100_150 | (GMAC1_PHY_ADDR << MDIO_PA_SHIFT) |
+               ((UINT32)Reg << MDIO_RDA_SHIFT) | MDIO_GOC_WRITE | MDIO_GB);
+  Gmac1MdioWait ();
+}
+
+/*
+ * RTL8211F (the vendor DT's "rtl8211f" reset timing): with phy-mode
+ * "rgmii" the delays are the MAC's (above), so Linux's realtek driver
+ * (rtl8211f_config_init) turns the PHY's own TX and RX delays off,
+ * whatever its straps say: page 0xd08, reg 0x11 bit 8 and reg 0x15 bit 3.
+ * Do the same, since Windows and UEFI have no PHY driver. The LED setup
+ * is the one the other Rk356x boards with this PHY use (page 0xd04).
+ */
+#define RTL8211F_PAGSR            0x1F
+#define RTL8211F_TXDLY_REG        0x11
+#define  RTL8211F_TXDLY_EN        BIT8
+#define RTL8211F_RXDLY_REG        0x15
+#define  RTL8211F_RXDLY_EN        BIT3
+#define RTL8211F_LCR              0x10
+#define  RTL8211F_LCR_VALUE       0x6940
+
+STATIC
+VOID
+Gmac1PhyInit (
+  VOID
+  )
+{
+  UINT16  Id1;
+  UINT16  Id2;
+  UINT16  Tx;
+  UINT16  Rx;
+
+  Id1 = Gmac1PhyRead (2);
+  Id2 = Gmac1PhyRead (3);
+
+  if (((Id1 == 0xFFFF) && (Id2 == 0xFFFF)) || ((Id1 == 0) && (Id2 == 0))) {
+    DEBUG ((DEBUG_ERROR, "BOARD: GMAC1: no PHY at MDIO 0 (ID %04x %04x): expansion board not fitted?\n",
+            Id1, Id2));
+    return;
+  }
+
+  if ((Id1 == 0x001C) && ((Id2 & 0xFFF0) == 0xC910 || Id2 == 0xC878)) {
+    Gmac1PhyWrite (RTL8211F_PAGSR, 0xD08);
+    Tx = Gmac1PhyRead (RTL8211F_TXDLY_REG);
+    Rx = Gmac1PhyRead (RTL8211F_RXDLY_REG);
+    Gmac1PhyWrite (RTL8211F_TXDLY_REG, Tx & ~RTL8211F_TXDLY_EN);
+    Gmac1PhyWrite (RTL8211F_RXDLY_REG, Rx & ~RTL8211F_RXDLY_EN);
+    Gmac1PhyWrite (RTL8211F_PAGSR, 0xD04);
+    Gmac1PhyWrite (RTL8211F_LCR, RTL8211F_LCR_VALUE);
+    Gmac1PhyWrite (RTL8211F_PAGSR, 0);
+    DEBUG ((DEBUG_ERROR, "BOARD: GMAC1: RTL8211F (ID %04x %04x), PHY delays were TX %a RX %a, now off\n",
+            Id1, Id2, (Tx & RTL8211F_TXDLY_EN) ? "on" : "off", (Rx & RTL8211F_RXDLY_EN) ? "on" : "off"));
+  } else {
+    DEBUG ((DEBUG_ERROR, "BOARD: GMAC1: PHY ID %04x %04x (not an RTL8211F, left as it is)\n", Id1, Id2));
+  }
+}
+
+STATIC
+VOID
+BoardInitGmac1 (
+  VOID
+  )
+{
+  UINT32  MacLo;
+  UINT32  MacHi;
+
+  CruAssertSoftReset (14, 12);    /* SRST_A_GMAC1 */
+
+  MmioWrite32 (GRF_IOFUNC_SEL0, (GRF_GMAC1_IOMUX_M1 << 16) | GRF_GMAC1_IOMUX_M1);
+  GpioSetIomuxConfig (mGmac1M1Iomux, ARRAY_SIZE (mGmac1M1Iomux));
+
+  /* [9:8] [5:4] [2] [1:0] all 0: 125 MHz from cpll_125m */
+  MmioWrite32 (CRU_CLKSEL_CON (33), 0x03370000);
+
+  MmioWrite32 (GRF_MAC1_CON0,
+               0x7F7F0000U |
+               (GMAC1_TX_DELAY << CLK_TX_DL_CFG_SHIFT) |
+               (GMAC1_RX_DELAY << CLK_RX_DL_CFG_SHIFT));
+  MmioWrite32 (GRF_MAC1_CON1,
+               ((PHY_INTF_SEL_MASK | TXCLK_DLY_ENA | RXCLK_DLY_ENA) << 16) |
+               PHY_INTF_SEL_RGMII | TXCLK_DLY_ENA | RXCLK_DLY_ENA);
+
+  GpioPinSetFunction (GMAC1_PHY_RESET_GPIO, GMAC1_PHY_RESET_PIN, 0);
+  GpioPinSetPull (GMAC1_PHY_RESET_GPIO, GMAC1_PHY_RESET_PIN, GPIO_PIN_PULL_NONE);
+  GpioPinWrite (GMAC1_PHY_RESET_GPIO, GMAC1_PHY_RESET_PIN, FALSE);
+  GpioPinSetDirection (GMAC1_PHY_RESET_GPIO, GMAC1_PHY_RESET_PIN, GPIO_PIN_OUTPUT);
+  MicroSecondDelay (20000);
+  GpioPinWrite (GMAC1_PHY_RESET_GPIO, GMAC1_PHY_RESET_PIN, TRUE);
+  MicroSecondDelay (100000);
+
+  CruDeassertSoftReset (14, 12);
+
+  /*
+   * The address GmacPlatformDxe gives UEFI's network stack (its first
+   * and only instance: last octet even), so that Windows' dwc_eqos, which
+   * reads it from these registers, uses the same one.
+   */
+  OtpGetMacAddress (&MacLo, &MacHi);
+  MacHi &= ~0x100U;
+  MmioWrite32 (GMAC1_MAC_ADDRESS0_LOW, MacLo);
+  MmioWrite32 (GMAC1_MAC_ADDRESS0_HIGH, MacHi);
+
+  Gmac1PhyInit ();
+
+  DEBUG ((DEBUG_ERROR, "BOARD: GMAC1 RGMII M1 up: CLKSEL_CON33=0x%08x MAC1_CON0=0x%08x MAC1_CON1=0x%08x VER=0x%08x\n",
+          MmioRead32 (CRU_CLKSEL_CON (33)), MmioRead32 (GRF_MAC1_CON0),
+          MmioRead32 (GRF_MAC1_CON1), MmioRead32 (GMAC1_BASE + 0x0110)));
+}
+
+/*
  * vcc5v0_host (GPIO4 PC4) feeds VBUS of both Type-A ports: the USB 2.0
  * one on usb2phy1 host (EHC1/OHC1) and the USB2 half of the USB 3.0 one.
  */
@@ -427,6 +649,8 @@ BoardInitDriverEntryPoint (
   GpioPinWrite (USB_HOST_VBUS_GPIO, USB_HOST_VBUS_PIN, TRUE);
 
   BoardInitTouch ();
+
+  BoardInitGmac1 ();
 
   gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, BoardWirelessEndOfDxe, NULL,
                       &gEfiEndOfDxeEventGroupGuid, &Event);

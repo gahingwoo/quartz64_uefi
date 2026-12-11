@@ -85,5 +85,8 @@ DefinitionBlock ("DsdtTable.aml", "DSDT",
     // I2S1 to the RK809 codec (data only)
     include ("TaishanPi-1M/Audio.asl")
 
+    // GMAC1: Ethernet on the bottom expansion board
+    include ("TaishanPi-1M/Gmac1.asl")
+
   } // Scope (_SB)
 }
