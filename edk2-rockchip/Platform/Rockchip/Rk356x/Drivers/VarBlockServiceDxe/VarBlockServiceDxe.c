@@ -203,12 +203,16 @@ DumpVars (
 
   Status = DoDump (mFvInstance->Device, mFvInstance->MediaId);
   if (EFI_ERROR (Status)) {
+    //
+    // No ASSERT: a DEBUG build would hang here, at ReadyToBoot or in
+    // ResetSystem, on one failed write.  The store stays dirty, so the
+    // next ReadyToBoot, image start or reset tries again.
+    //
     CHAR16* DevicePathText = ConvertDevicePathToText (mFvInstance->Device, FALSE, FALSE);
-    DEBUG ((DEBUG_ERROR, "Couldn't dump '%s'\n", DevicePathText));
+    DEBUG ((DEBUG_ERROR, "Couldn't dump '%s': %r\n", DevicePathText, Status));
     if (DevicePathText != NULL) {
       gBS->FreePool (DevicePathText);
     }
-    ASSERT_EFI_ERROR (Status);
     return;
   }
 
@@ -396,8 +400,8 @@ OnDiskIoInstall (
 
     Status = DoDump (Device, BlkIo->Media->MediaId);
     if (EFI_ERROR (Status)) {
-      DEBUG ((DEBUG_ERROR, "VarBlockService: [%s] Couldn't update %a\n", DevicePathText));
-      ASSERT_EFI_ERROR (Status);
+      DEBUG ((DEBUG_ERROR, "VarBlockService: [%s] Couldn't update the variable store: %r\n", DevicePathText, Status));
+      gBS->FreePool (Device);
       continue;
     }
 
