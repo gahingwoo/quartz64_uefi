@@ -105,6 +105,9 @@
   # (bit 6 MODE, bit 7 BUCK_EN), 0x7F for the TCS4525/TCS4526 (7 bits, 128
   # steps; mainline fan53555.c, FAN53526_NVOLTAGES)
   gRk356xTokenSpaceGuid.PcdCpuVoltageVselMask|0x3F|UINT8|0x00000086
+  # I2C0 address of an RK809/RK817 PMIC that ResetLib switches off (DEV_OFF)
+  # before PSCI SYSTEM_OFF; 0: PSCI only
+  gRk356xTokenSpaceGuid.PcdRk8xxPowerOffI2cAddr|0x0|UINT8|0x00000087
   # Pcds for UART
   gRk356xTokenSpaceGuid.PcdUart3Status|0|UINT8|0x00000090
   gRk356xTokenSpaceGuid.PcdUart4Status|0|UINT8|0x00000091

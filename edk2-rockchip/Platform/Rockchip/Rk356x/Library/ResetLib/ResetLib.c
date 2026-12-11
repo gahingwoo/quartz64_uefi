@@ -21,6 +21,7 @@
 #include <Library/ResetSystemLib.h>
 #include <Library/ArmSmcLib.h>
 #include <Library/BaseMemoryLib.h>
+#include <Library/I2cLib.h>
 #include <Library/IoLib.h>
 #include <Library/ResetUtilityLib.h>
 #include <Library/UefiBootServicesTableLib.h>
@@ -55,6 +56,89 @@
 //
 #define RK356X_BOOT_MODE_REG  (PMU_GRF + 0x200)
 #define BOOT_BROM_DOWNLOAD    0xEF08A53CU
+
+//
+// RK809/RK817 power off, as mainline rk8xx-core.c rk808_power_off () does
+// it for these two: DEV_OFF (bit 0) in SYS_CFG3, RK817_SYS_CFG(3) = 0xf4.
+// The chip is told by CHIP_NAME/CHIP_VER (0xed/0xee), as BoardInitDxe
+// reads them.
+//
+#define RK817_CHIP_NAME       0xED
+#define RK817_CHIP_VER        0xEE
+#define RK817_SYS_CFG3        0xF4
+#define RK817_DEV_OFF         BIT0
+
+/**
+  Switch the board off through its RK809/RK817 PMIC on I2C0, at boot time.
+
+  PSCI SYSTEM_OFF is handled by the closed rkbin BL31, and whether that
+  cuts the PMIC's power on a given board is not known; Linux does not rely
+  on it either (the PMIC node is the system-power-controller and Linux
+  writes DEV_OFF itself).  So the firmware's own shutdown (the front
+  page's Shut Down, the Shell's reset -s, a loader calling ResetSystem
+  before ExitBootServices) writes DEV_OFF first.  If the board is still
+  running 100 ms later, or the PMIC does not answer, PSCI SYSTEM_OFF
+  follows as before.
+
+  Does nothing unless the board sets PcdRk8xxPowerOffI2cAddr.
+**/
+STATIC
+VOID
+Rk8xxPowerOff (
+  VOID
+  )
+{
+  UINT8       Address;
+  UINT8       Register;
+  UINT8       Name;
+  UINT8       Version;
+  UINT8       Value;
+  UINT16      Chip;
+  EFI_STATUS  Status;
+
+  Address = FixedPcdGet8 (PcdRk8xxPowerOffI2cAddr);
+  if (Address == 0) {
+    return;
+  }
+
+  Register = RK817_CHIP_NAME;
+  Status   = I2cRead (I2C0_BASE, Address, &Register, 1, &Name, 1);
+  if (!EFI_ERROR (Status)) {
+    Register = RK817_CHIP_VER;
+    Status   = I2cRead (I2C0_BASE, Address, &Register, 1, &Version, 1);
+  }
+
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_ERROR, "ResetLib: PMIC at 0x%02x does not answer: %r\n", Address, Status));
+    return;
+  }
+
+  Chip = (UINT16)(((UINT16)Name << 4) | (Version >> 4));
+  if ((Chip != 0x809) && (Chip != 0x817)) {
+    DEBUG ((DEBUG_ERROR, "ResetLib: PMIC at 0x%02x is RK%03X, not RK809/RK817\n", Address, Chip));
+    return;
+  }
+
+  Register = RK817_SYS_CFG3;
+  Status   = I2cRead (I2C0_BASE, Address, &Register, 1, &Value, 1);
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_ERROR, "ResetLib: RK%03X SYS_CFG3 read: %r\n", Chip, Status));
+    return;
+  }
+
+  DEBUG ((DEBUG_INFO, "ResetLib: RK%03X power off (SYS_CFG3 0x%02x)\n", Chip, Value));
+
+  Value   |= RK817_DEV_OFF;
+  Register = RK817_SYS_CFG3;
+  Status   = I2cWrite (I2C0_BASE, Address, &Register, 1, &Value, 1);
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_ERROR, "ResetLib: RK%03X DEV_OFF write: %r\n", Chip, Status));
+    return;
+  }
+
+  MicroSecondDelay (100000);
+  DEBUG ((DEBUG_ERROR, "ResetLib: still running after DEV_OFF, trying PSCI\n"));
+}
 
 
 /**
@@ -102,6 +186,11 @@ LibResetSystem (
     ArmSmcArgs.Arg0 = ARM_SMC_ID_PSCI_SYSTEM_RESET;
     break;
   case EfiResetShutdown:
+    if (!EfiAtRuntime ()) {
+      // after the variables were written out above; I2C is not mapped at runtime
+      Rk8xxPowerOff ();
+    }
+
     // Send a PSCI 0.2 SYSTEM_OFF command
     ArmSmcArgs.Arg0 = ARM_SMC_ID_PSCI_SYSTEM_OFF;
     break;

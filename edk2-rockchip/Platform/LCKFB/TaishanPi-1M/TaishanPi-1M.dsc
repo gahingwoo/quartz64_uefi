@@ -133,6 +133,12 @@
   gRk356xTokenSpaceGuid.PcdCpuVoltageVselMask|0x7F
 
   #
+  # Shut Down switches the RK809 (I2C0 0x20) off itself, as Linux does,
+  # before trying PSCI SYSTEM_OFF
+  #
+  gRk356xTokenSpaceGuid.PcdRk8xxPowerOffI2cAddr|0x20
+
+  #
   # SD card (sdmmc0): vcc3v3_sd is RK809 SWITCH_REG2, there is no PWREN GPIO
   #
   gRk356xTokenSpaceGuid.PcdMshcDxePwrEnUsed|FALSE

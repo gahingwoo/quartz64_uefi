@@ -37,6 +37,7 @@
   BaseLib
   BaseMemoryLib
   ArmSmcLib
+  I2cLib
   IoLib
   PcdLib
   ResetUtilityLib
@@ -50,3 +51,6 @@
 
 [Pcd]
   gRk356xTokenSpaceGuid.PcdPlatformResetDelay      ## CONSUMES
+
+[FixedPcd]
+  gRk356xTokenSpaceGuid.PcdRk8xxPowerOffI2cAddr
