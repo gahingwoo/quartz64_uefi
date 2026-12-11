@@ -8,6 +8,7 @@
  **/
 
 #include <Library/BaseLib.h>
+#include <Library/CruLib.h>
 #include <Library/DebugLib.h>
 #include <Library/IoLib.h>
 #include <Library/PcdLib.h>
@@ -39,7 +40,15 @@
 #define TSADC_INT_EN                (TSADC_BASE + 0x0008)   /* TSADCV2_INT_EN */
 #define  SHUT_2GPIO_SRC_EN(chn)     (BIT4 << (chn))         /* TSADCV2_SHUT_2GPIO_SRC_EN */
 #define  SHUT_2CRU_SRC_EN(chn)      (BIT8 << (chn))         /* TSADCV2_SHUT_2CRU_SRC_EN */
+#define TSADC_INT_PD                (TSADC_BASE + 0x000C)   /* TSADCV2_INT_PD */
+/*
+ * [3:0] high-temperature and [7:4] TSHUT status per source; the bits
+ * above are not documented in mainline (v2 irq_ack leaves bit 8 alone),
+ * so any of [15:0] set counts as "already fired".
+ */
+#define  INT_PD_STATUS              0xFFFF
 #define TSADC_DATA(chn)             (TSADC_BASE + 0x0020 + (chn) * 4)   /* TSADCV2_DATA */
+#define TSADC_COMP_INT(chn)         (TSADC_BASE + 0x0030 + (chn) * 4)   /* TSADCV2_COMP_INT */
 #define TSADC_COMP_SHUT(chn)        (TSADC_BASE + 0x0040 + (chn) * 4)   /* TSADCV2_COMP_SHUT */
 #define TSADC_HIGHT_INT_DEBOUNCE    (TSADC_BASE + 0x0060)
 #define TSADC_HIGHT_TSHUT_DEBOUNCE  (TSADC_BASE + 0x0064)
@@ -53,10 +62,31 @@
 #define CRU_GLB_RST_CON             (CRU_BASE + 0x00DC)
 
 /*
+ * The TSADC's resets, as the mainline DT lists them (resets = SRST_P_TSADC,
+ * SRST_TSADC, SRST_TSADCPHY; rk3568-cru.h ids 385, 386, 471, linear:
+ * CRU_SOFTRST_CON (id / 16), bit id % 16).
+ */
+#define SRST_P_TSADC_CON            24
+#define SRST_P_TSADC_BIT            1
+#define SRST_TSADC_CON              24
+#define SRST_TSADC_BIT              2
+#define SRST_TSADCPHY_CON           29
+#define SRST_TSADCPHY_BIT           7
+
+/*
  * Samples are 1622 TSADC clocks apart (TSADCV5_AUTO_PERIOD_TIME, 2.5 ms
  * at the 700 kHz of CLK_TSADC); a few periods give each channel a value.
  */
 #define TSADC_FIRST_SAMPLE_US       20000
+
+/*
+ * Before the shutdown is routed to the CRU: 12 periods, three times the
+ * HIGHT_TSHUT_DEBOUNCE of 4, so a comparator that would fire has fired.
+ */
+#define TSADC_SETTLE_US             30000
+
+/* After routing: the status is read again once more than a debounce later */
+#define TSADC_RECHECK_US            15000
 
 typedef struct {
   UINT32    Code;
@@ -172,33 +202,157 @@ TsadcCodeToTemp (
 }
 
 /**
+  rk_tsadcv7_initialize () with TSHUT_LOW_ACTIVE: AUTO_CON is written as 0,
+  so no channel compares against anything until its COMP_SHUT is set.
+**/
+STATIC
+VOID
+TsadcInitialize (
+  VOID
+  )
+{
+  UINT32  Index;
+
+  MmioWrite32 (TSADC_USER_CON, 0x3F << INTER_PD_SOC_SHIFT);
+  MmioWrite32 (TSADC_AUTO_PERIOD, 1622);
+  MmioWrite32 (TSADC_HIGHT_INT_DEBOUNCE, 4);
+  MmioWrite32 (TSADC_AUTO_PERIOD_HT, 1622);
+  MmioWrite32 (TSADC_HIGHT_TSHUT_DEBOUNCE, 4);
+  MmioWrite32 (TSADC_AUTO_CON, 0);
+
+  MmioWrite32 (GRF_TSADC_CON, (TSADC_TSEN << 16) | TSADC_TSEN);
+  MicroSecondDelay (100);
+  for (Index = 0; Index <= 2; Index++) {
+    MmioWrite32 (GRF_TSADC_CON, (TSADC_ANA_REG (Index) << 16) | TSADC_ANA_REG (Index));
+  }
+
+  MicroSecondDelay (200);
+}
+
+/**
+  rockchip_thermal_reset_controller (): every TSADC register back to its
+  reset value, including the status bits in INT_PD.  The GRF TSEN and
+  ANA_REG bits are dropped first, so TsadcInitialize () gives the analog
+  part the rising edges the RK3568 TRM (18.5) sequence is written for.
+**/
+STATIC
+VOID
+TsadcResetController (
+  VOID
+  )
+{
+  MmioWrite32 (GRF_TSADC_CON, (TSADC_TSEN | TSADC_ANA_REG (0) | TSADC_ANA_REG (1) | TSADC_ANA_REG (2)) << 16);
+  CruAssertSoftReset (SRST_P_TSADC_CON, SRST_P_TSADC_BIT);
+  CruAssertSoftReset (SRST_TSADC_CON, SRST_TSADC_BIT);
+  CruAssertSoftReset (SRST_TSADCPHY_CON, SRST_TSADCPHY_BIT);
+  MicroSecondDelay (20);
+  CruDeassertSoftReset (SRST_P_TSADC_CON, SRST_P_TSADC_BIT);
+  CruDeassertSoftReset (SRST_TSADC_CON, SRST_TSADC_BIT);
+  CruDeassertSoftReset (SRST_TSADCPHY_CON, SRST_TSADCPHY_BIT);
+}
+
+/**
+  Read both channels.
+
+  @retval TRUE  Both channels have a valid sample below Threshold.
+**/
+STATIC
+BOOLEAN
+TsadcReadBelow (
+  IN  INT32   Threshold,
+  OUT UINT32  Code[TSADC_CHANNELS],
+  OUT INT32   Temp[TSADC_CHANNELS]
+  )
+{
+  UINT32   Chn;
+  BOOLEAN  Below;
+
+  Below = TRUE;
+  for (Chn = 0; Chn < TSADC_CHANNELS; Chn++) {
+    Code[Chn] = MmioRead32 (TSADC_DATA (Chn)) & TSADC_DATA_MASK;
+    Temp[Chn] = 0;
+    if (!TsadcCodeToTemp (Code[Chn], &Temp[Chn]) || (Temp[Chn] >= Threshold)) {
+      Below = FALSE;
+    }
+  }
+
+  return Below;
+}
+
+/**
+  Take the shutdown back off the CRU and say why.  Sampling goes on.
+**/
+STATIC
+VOID
+TsadcDisarm (
+  IN CONST CHAR8  *Why
+  )
+{
+  UINT32  IntPd;
+
+  IntPd = MmioRead32 (TSADC_INT_PD);
+  MmioWrite32 (TSADC_INT_EN, 0);
+  DEBUG ((
+    DEBUG_ERROR,
+    "TSADC: TSHUT NOT armed (%a): INT_PD 0x%x DATA %u %u COMP_SHUT 0x%x 0x%x AUTO_CON 0x%x\n",
+    Why,
+    IntPd,
+    MmioRead32 (TSADC_DATA (0)) & TSADC_DATA_MASK,
+    MmioRead32 (TSADC_DATA (1)) & TSADC_DATA_MASK,
+    MmioRead32 (TSADC_COMP_SHUT (0)),
+    MmioRead32 (TSADC_COMP_SHUT (1)),
+    MmioRead32 (TSADC_AUTO_CON)
+    ));
+}
+
+/**
   Hardware thermal shutdown: when a channel reads above the threshold for
   HIGHT_TSHUT_DEBOUNCE samples in a row, the TSADC resets the SoC through
   the CRU, whatever the software is doing.
 
   CRU mode, not the GPIO mode of the mainline tree (hw-tshut-mode 1, the
-  TSHUT pin to the PMIC, active low): the pin is not touched, so a wrong
-  pin setup cannot hold the board in reset or power it off at every boot.
-  Programmed as rockchip_thermal_probe () does it: the sampling off, then
-  per channel rk_tsadcv2_tshut_mode () and rk_tsadcv2_tshut_temp (), then
-  rk_tsadcv3_control () on.  Linux's driver resets the TSADC at probe and
-  sets its own (GPIO, 95 C); an OS without one (Windows) keeps this.
+  TSHUT pin to the PMIC, active low): the pin is not touched.  Linux's
+  driver resets the TSADC at probe and sets its own (GPIO, 95 C); an OS
+  without one (Windows) keeps this.
 
-  Not armed when a channel has no valid sample or already reads at or
-  above the threshold: the reset would come at once, on every boot.
+  The sampling done before this (InitializeTsadc ()) runs with SRC_EN set
+  and COMP_SHUT at its reset value (0, as far as can be told), so every
+  sample is "above" it and the TSHUT condition is already met; routing it
+  to the CRU then resets the SoC at once, at any threshold and any
+  temperature.  06a4b57 did that and looped at 55 C.  The INT_PD and
+  COMP_SHUT values logged with the first temperature line show what the
+  sampling left behind.  So, as rockchip_thermal_probe () does it:
+
+   1. rockchip_thermal_reset_controller (): the stale status goes;
+   2. rk_tsadcv7_initialize (): AUTO_CON 0, nothing compared;
+   3. per channel rk_tsadcv2_tshut_temp (): COMP_SHUT first, then SRC_EN
+      (COMP_INT too, the same code: its status is an early warning, its
+      interrupt stays off);
+   4. rk_tsadcv3_control (true);
+
+  then, which mainline does not do: wait TSADC_SETTLE_US with the shutdown
+  not yet routed, and route it (rk_tsadcv2_tshut_mode (TSHUT_MODE_CRU))
+  only if both channels read below the threshold and no status bit in
+  INT_PD is set.  Otherwise nothing is routed and the reason is logged,
+  so a wrong threshold or a wrong sequence can no longer reset the board.
+  After routing the status is read once more; if a bit is set by then
+  (and the CRU has not acted) the routing is taken off again.
 **/
 STATIC
 VOID
 TsadcArmShutdown (
-  IN INT32  Threshold,
+  IN INT32    Threshold,
   IN BOOLEAN  Valid[TSADC_CHANNELS],
-  IN INT32  Temp[TSADC_CHANNELS]
+  IN INT32    Temp[TSADC_CHANNELS]
   )
 {
   UINT32   Code;
   UINT32   IntEn;
+  UINT32   IntPd;
   UINT32   AutoCon;
   UINT32   Chn;
+  UINT32   Data[TSADC_CHANNELS];
+  INT32    Now[TSADC_CHANNELS];
   BOOLEAN  Ok;
 
   Code = TsadcTempToCode (Threshold);
@@ -220,25 +374,47 @@ TsadcArmShutdown (
     }
   }
 
-  MmioAnd32 (TSADC_AUTO_CON, ~(UINT32)AUTO_EN);
+  TsadcResetController ();
+  TsadcInitialize ();
 
+  for (Chn = 0; Chn < TSADC_CHANNELS; Chn++) {
+    MmioWrite32 (TSADC_COMP_INT (Chn), Code);
+    MmioWrite32 (TSADC_COMP_SHUT (Chn), Code);
+    MmioOr32 (TSADC_AUTO_CON, SRC_EN (Chn));
+  }
+
+  MmioOr32 (TSADC_AUTO_CON, AUTO_EN | TSADC_Q_SEL);
+
+  //
+  // The shutdown is not routed yet: let the comparators run.
+  //
+  MicroSecondDelay (TSADC_SETTLE_US);
+  IntPd = MmioRead32 (TSADC_INT_PD);
+  if ((IntPd & INT_PD_STATUS) != 0) {
+    TsadcDisarm ("status set before routing");
+    return;
+  }
+
+  if (!TsadcReadBelow (Threshold, Data, Now)) {
+    TsadcDisarm ("a channel is invalid or not below the threshold");
+    return;
+  }
+
+  // rk_tsadcv2_tshut_mode (chn, TSHUT_MODE_CRU)
   IntEn = MmioRead32 (TSADC_INT_EN);
   for (Chn = 0; Chn < TSADC_CHANNELS; Chn++) {
-    // rk_tsadcv2_tshut_mode (chn, TSHUT_MODE_CRU)
     IntEn &= ~SHUT_2GPIO_SRC_EN (Chn);
     IntEn |= SHUT_2CRU_SRC_EN (Chn);
   }
 
   MmioWrite32 (TSADC_INT_EN, IntEn);
 
-  for (Chn = 0; Chn < TSADC_CHANNELS; Chn++) {
-    // rk_tsadcv2_tshut_temp (chn)
-    MmioWrite32 (TSADC_COMP_SHUT (Chn), Code);
-    MmioOr32 (TSADC_AUTO_CON, SRC_EN (Chn));
+  MicroSecondDelay (TSADC_RECHECK_US);
+  IntPd = MmioRead32 (TSADC_INT_PD);
+  if ((IntPd & INT_PD_STATUS) != 0) {
+    TsadcDisarm ("status set after routing");
+    return;
   }
-
-  // rk_tsadcv3_control (enable)
-  MmioOr32 (TSADC_AUTO_CON, AUTO_EN | TSADC_Q_SEL);
 
   //
   // Read back.
@@ -256,14 +432,17 @@ TsadcArmShutdown (
 
   DEBUG ((
     Ok ? DEBUG_INFO : DEBUG_ERROR,
-    "TSADC: TSHUT %a: %d mC (code %u) on CPU and GPU, CRU reset; COMP_SHUT 0x%x 0x%x INT_EN 0x%x AUTO_CON 0x%x "
-    "HIGHT_TSHUT_DEBOUNCE %u CRU_GLB_RST_CON 0x%x\n",
+    "TSADC: TSHUT %a: %d mC (code %u) on CPU and GPU, CRU reset; now %d %d mC; COMP_SHUT 0x%x 0x%x "
+    "INT_EN 0x%x INT_PD 0x%x AUTO_CON 0x%x HIGHT_TSHUT_DEBOUNCE %u CRU_GLB_RST_CON 0x%x\n",
     Ok ? "armed" : "NOT as written",
     Threshold,
     Code,
+    Now[0],
+    Now[1],
     MmioRead32 (TSADC_COMP_SHUT (0)),
     MmioRead32 (TSADC_COMP_SHUT (1)),
     IntEn,
+    IntPd,
     AutoCon,
     MmioRead32 (TSADC_HIGHT_TSHUT_DEBOUNCE),
     MmioRead32 (CRU_GLB_RST_CON)
@@ -273,53 +452,50 @@ TsadcArmShutdown (
 EFI_STATUS
 EFIAPI
 InitializeTsadc (
-    IN EFI_HANDLE            ImageHandle,
-    IN EFI_SYSTEM_TABLE      *SystemTable
-    )
+  IN EFI_HANDLE        ImageHandle,
+  IN EFI_SYSTEM_TABLE  *SystemTable
+  )
 {
-    UINT32   Index;
-    UINT32   Code[TSADC_CHANNELS];
-    INT32    Temp[TSADC_CHANNELS];
-    BOOLEAN  Valid[TSADC_CHANNELS];
-    INT32    Threshold;
+  UINT32   Index;
+  UINT32   Code[TSADC_CHANNELS];
+  INT32    Temp[TSADC_CHANNELS];
+  BOOLEAN  Valid[TSADC_CHANNELS];
+  INT32    Threshold;
 
-    MmioWrite32 (TSADC_USER_CON, 0x3F << INTER_PD_SOC_SHIFT);
-    MmioWrite32 (TSADC_AUTO_PERIOD, 1622);
-    MmioWrite32 (TSADC_AUTO_PERIOD_HT, 1622);
-    MmioWrite32 (TSADC_HIGHT_INT_DEBOUNCE, 4);
-    MmioWrite32 (TSADC_HIGHT_TSHUT_DEBOUNCE, 4);
-    MmioWrite32 (TSADC_AUTO_CON, SRC_EN (0) | SRC_EN (1));
+  //
+  // Sampling only.  COMP_SHUT keeps its reset value here, so the TSHUT
+  // status may get set; harmless while nothing routes it (INT_EN 0), and
+  // logged below.  Arming starts again from a controller reset.
+  //
+  TsadcInitialize ();
+  MmioOr32 (TSADC_AUTO_CON, SRC_EN (0) | SRC_EN (1));
+  MmioOr32 (TSADC_AUTO_CON, AUTO_EN | TSADC_Q_SEL);
 
-    MmioWrite32 (GRF_TSADC_CON, (TSADC_TSEN << 16) | TSADC_TSEN);
-    MicroSecondDelay (100);
-    for (Index = 0; Index <= 2; Index++) {
-        MmioWrite32 (GRF_TSADC_CON, (TSADC_ANA_REG (Index) << 16) | TSADC_ANA_REG (Index));
-    }
-    MicroSecondDelay (200);
+  //
+  // The temperature now, as Linux's get_temp reads it.
+  //
+  MicroSecondDelay (TSADC_FIRST_SAMPLE_US);
+  for (Index = 0; Index < TSADC_CHANNELS; Index++) {
+    Code[Index]  = MmioRead32 (TSADC_DATA (Index)) & TSADC_DATA_MASK;
+    Temp[Index]  = 0;
+    Valid[Index] = TsadcCodeToTemp (Code[Index], &Temp[Index]);
+  }
 
-    MmioOr32 (TSADC_AUTO_CON, AUTO_EN | TSADC_Q_SEL);
+  DEBUG ((DEBUG_INFO, "TSADC: CPU %d mC (code %u%a), GPU %d mC (code %u%a); INT_PD 0x%x COMP_SHUT 0x%x 0x%x INT_EN 0x%x\n",
+          Temp[0], Code[0], Valid[0] ? "" : ", invalid",
+          Temp[1], Code[1], Valid[1] ? "" : ", invalid",
+          MmioRead32 (TSADC_INT_PD),
+          MmioRead32 (TSADC_COMP_SHUT (0)),
+          MmioRead32 (TSADC_COMP_SHUT (1)),
+          MmioRead32 (TSADC_INT_EN)));
 
-    //
-    // The temperature now, as Linux's get_temp reads it.
-    //
-    MicroSecondDelay (TSADC_FIRST_SAMPLE_US);
-    for (Index = 0; Index < TSADC_CHANNELS; Index++) {
-        Code[Index]  = MmioRead32 (TSADC_DATA (Index)) & TSADC_DATA_MASK;
-        Temp[Index]  = 0;
-        Valid[Index] = TsadcCodeToTemp (Code[Index], &Temp[Index]);
-    }
-
-    DEBUG ((DEBUG_INFO, "TSADC: CPU %d mC (code %u%a), GPU %d mC (code %u%a)\n",
-            Temp[0], Code[0], Valid[0] ? "" : ", invalid",
-            Temp[1], Code[1], Valid[1] ? "" : ", invalid"));
-
-    Threshold = (INT32)PcdGet32 (PcdTsadcTshutTemp);
-    if (Threshold == 0) {
-        DEBUG ((DEBUG_INFO, "TSADC: no hardware thermal shutdown (PcdTsadcTshutTemp 0)\n"));
-        return EFI_SUCCESS;
-    }
-
-    TsadcArmShutdown (Threshold, Valid, Temp);
-
+  Threshold = (INT32)PcdGet32 (PcdTsadcTshutTemp);
+  if (Threshold == 0) {
+    DEBUG ((DEBUG_INFO, "TSADC: no hardware thermal shutdown (PcdTsadcTshutTemp 0)\n"));
     return EFI_SUCCESS;
+  }
+
+  TsadcArmShutdown (Threshold, Valid, Temp);
+
+  return EFI_SUCCESS;
 }
