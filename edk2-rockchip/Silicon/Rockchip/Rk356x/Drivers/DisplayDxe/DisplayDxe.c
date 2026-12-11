@@ -104,6 +104,7 @@ STATIC BOOLEAN              mExited;       // ExitBootServices
 STATIC BOOLEAN              mRotateTimed;  // the cost has been logged
 STATIC EFI_HANDLE           mController;
 STATIC EFI_IMAGE_START      mOriginalStartImage;
+STATIC EFI_EVENT            mExitBootServicesEvent;
 
 /*
  * The text watch (see DisplayWatchText): ConOut's OutputString, wrapped
@@ -544,6 +545,57 @@ DisplayUpdateTimer (
 }
 
 /**
+  Log what the screen scans out next to what the GOP and the device tree
+  say, and put Esmart0 back on the panel's own buffer (native size, stride
+  of one native line, offset 0) if anything moved it.  A GOP mode change
+  only changes the mode the GOP reports and its FrameBufferBase; the
+  window and the panel's timing stay as DriverStart set them.
+**/
+STATIC
+VOID
+DisplayCheckScanout (
+  IN CONST CHAR8  *Tag
+  )
+{
+  UINT32  Port;
+
+  if ((mFbBase == 0) || (gDisplayProto.Mode == NULL) || (gDisplayProto.Mode->Info == NULL)) {
+    return;
+  }
+
+  if (mUseDsi && !mHwReady) {
+    return;
+  }
+
+  Port = mUseDsi ? mDsiPanel.VideoPort : 0;
+  DEBUG ((
+    DEBUG_INFO,
+    "Display %a: GOP mode %u %ux%u stride %u at 0x%lx; scanout %ux%u stride %u at 0x%lx; device tree scanout 0x%lx\n",
+    Tag,
+    gDisplayProto.Mode->Mode,
+    gDisplayProto.Mode->Info->HorizontalResolution,
+    gDisplayProto.Mode->Info->VerticalResolution,
+    gDisplayProto.Mode->Info->PixelsPerScanLine * RK_BYTES_PER_PIXEL,
+    gDisplayProto.Mode->FrameBufferBase,
+    mNativeWidth,
+    mNativeHeight,
+    mNativeWidth * RK_BYTES_PER_PIXEL,
+    mFbBase,
+    PcdGet64 (PcdDisplayScanoutBase)
+    ));
+
+  if (mUseDsi && (PcdGet64 (PcdDisplayScanoutBase) != mFbBase)) {
+    DEBUG ((DEBUG_ERROR, "Display %a: the device tree's scanout 0x%lx is not the VOP's 0x%lx\n",
+            Tag, PcdGet64 (PcdDisplayScanoutBase), mFbBase));
+  }
+
+  Vop2CheckWindow (Tag, mFbBase, mNativeWidth, mNativeHeight, Port);
+  if (mUseDsi) {
+    DsiLogState (Tag, &mDsiPanel);
+  }
+}
+
+/**
   Point the GOP at mode ModeNumber.  Clear: black, as SetMode() does; when
   not, the picture stays (going back to the turned picture puts the shadow
   on the panel again).
@@ -686,6 +738,7 @@ DisplaySetModeInternal (
   }
 
   DisplayUpdateTimer ();
+  DisplayCheckScanout ((ModeNumber == DISPLAY_MODE_TURNED) ? "mode 0" : "mode 1");
 
   return EFI_SUCCESS;
 }
@@ -1082,7 +1135,9 @@ DisplayStartImage (
 
 /**
   The OS takes over: no more turning.  If the turned picture is still the
-  mode, put the last of it on the panel.
+  mode, put the last of it on the panel; after this nothing in the
+  firmware writes the panel's buffer.  The VOP's window and the DSI
+  host's state go to the serial log, to compare with what the OS sees.
 **/
 STATIC
 VOID
@@ -1103,6 +1158,8 @@ DisplayExitBootServices (
   DisplayWatchText (FALSE);
   mRotateTimerOn = FALSE;
   mExited        = TRUE;
+
+  DisplayCheckScanout ("ExitBootServices");
 }
 
 /**
@@ -1116,16 +1173,12 @@ DisplaySetupTurned (
   )
 {
   EFI_STATUS  Status;
-  EFI_EVENT   Event;
   EFI_TPL     Tpl;
 
   Status = gBS->CreateEvent (EVT_TIMER | EVT_NOTIFY_SIGNAL, TPL_CALLBACK, DisplayRotateTick, NULL, &mRotateTimer);
   if (EFI_ERROR (Status)) {
     mRotateTimer = NULL;
   }
-
-  gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_NOTIFY, DisplayExitBootServices, NULL,
-                      &gEfiEventExitBootServicesGuid, &Event);
 
   //
   // gBS->StartImage, wrapped; the table carries a CRC, so that is redone.
@@ -1327,6 +1380,12 @@ DriverStart (
   if (mRotation != 0) {
     DisplaySetupTurned ();
     DisplayRotateMeasure ();
+  }
+
+  // Every output: the turned picture's last frame, and the scanout logged
+  if (mExitBootServicesEvent == NULL) {
+    gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_NOTIFY, DisplayExitBootServices, NULL,
+                        &gEfiEventExitBootServicesGuid, &mExitBootServicesEvent);
   }
 
   Status = gBS->InstallMultipleProtocolInterfaces (

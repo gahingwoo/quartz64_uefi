@@ -745,3 +745,50 @@ DsiEnable (
 
   return Status;
 }
+
+/**
+  Log the DSI host's video timing, its state and the pixel clock as they
+  are now, with Tag.  INT_ST0/INT_ST1 clear on read: they show the errors
+  since the last look (INT_ST1 bit 7 dpi_pld_wr_err is a DPI pixel FIFO
+  overflow, which leaves the picture shifted sideways).
+**/
+VOID
+DsiLogState (
+  IN CONST CHAR8           *Tag,
+  IN CONST DSI_PANEL_INFO  *Panel
+  )
+{
+  EFI_PHYSICAL_ADDRESS  Host;
+
+  Host = DSI_BASE (Panel->DsiIndex);
+  DEBUG ((
+    DEBUG_INFO,
+    "DSI%u %a: MODE_CFG 0x%x VID_MODE_CFG 0x%x LPCLK_CTRL 0x%x PKT_SIZE %u HSA %u HBP %u HLINE %u VSA %u VBP %u VFP %u VACTIVE %u PHY_STATUS 0x%x INT_ST0 0x%x INT_ST1 0x%x\n",
+    Panel->DsiIndex,
+    Tag,
+    MmioRead32 (Host + DSI_MODE_CFG),
+    MmioRead32 (Host + DSI_VID_MODE_CFG),
+    MmioRead32 (Host + DSI_LPCLK_CTRL),
+    MmioRead32 (Host + DSI_VID_PKT_SIZE),
+    MmioRead32 (Host + DSI_VID_HSA_TIME),
+    MmioRead32 (Host + DSI_VID_HBP_TIME),
+    MmioRead32 (Host + DSI_VID_HLINE_TIME),
+    MmioRead32 (Host + DSI_VID_VSA_LINES),
+    MmioRead32 (Host + DSI_VID_VBP_LINES),
+    MmioRead32 (Host + DSI_VID_VFP_LINES),
+    MmioRead32 (Host + DSI_VID_VACTIVE_LINES),
+    MmioRead32 (Host + DSI_PHY_STATUS),
+    MmioRead32 (Host + DSI_INT_ST0),
+    MmioRead32 (Host + DSI_INT_ST1)
+    ));
+  DEBUG ((
+    DEBUG_INFO,
+    "DSI%u %a: VPLL %lu Hz, CRU_CLKSEL_CON%u (DCLK_VOP%u) 0x%08x\n",
+    Panel->DsiIndex,
+    Tag,
+    CruGetVpllRate (),
+    39 + Panel->VideoPort,
+    Panel->VideoPort,
+    MmioRead32 (CRU_CLKSEL_CON (39 + Panel->VideoPort))
+    ));
+}

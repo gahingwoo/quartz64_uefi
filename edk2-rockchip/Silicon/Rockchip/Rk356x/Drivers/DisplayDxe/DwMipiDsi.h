@@ -21,4 +21,13 @@ DsiEnable (
   IN CONST DSI_PANEL_INFO  *Panel
   );
 
+/**
+  Log the DSI host's video timing and state and the pixel clock, with Tag.
+**/
+VOID
+DsiLogState (
+  IN CONST CHAR8           *Tag,
+  IN CONST DSI_PANEL_INFO  *Panel
+  );
+
 #endif /* DW_MIPI_DSI_H__ */

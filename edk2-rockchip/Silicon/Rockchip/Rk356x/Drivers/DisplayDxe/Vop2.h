@@ -30,4 +30,30 @@ Vop2SetMode (
   IN VOP2_OUTPUT              Output
   );
 
+/**
+  Log Esmart0's window and video port Port's timing as programmed.
+**/
+VOID
+Vop2LogScanout (
+  IN CONST CHAR8              *Tag,
+  IN UINT32                   Port
+  );
+
+/**
+  Check that Esmart0 scans out FrameBufferBase, Width x Height with a
+  stride of Width pixels at offset 0; log it, and set the window again
+  (window registers only) if it does not.
+
+  @retval TRUE   The window was as expected.
+  @retval FALSE  It was not, and has been set again.
+**/
+BOOLEAN
+Vop2CheckWindow (
+  IN CONST CHAR8              *Tag,
+  IN EFI_PHYSICAL_ADDRESS     FrameBufferBase,
+  IN UINT32                   Width,
+  IN UINT32                   Height,
+  IN UINT32                   Port
+  );
+
 #endif /* _VOP2_H_ */

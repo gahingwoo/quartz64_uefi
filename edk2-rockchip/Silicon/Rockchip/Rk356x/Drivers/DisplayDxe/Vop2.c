@@ -247,3 +247,100 @@ Vop2SetMode (
     /* Dump registers */
     Vop2DebugDump ();
 }
+
+/**
+  Log Esmart0's window and the timing of video port Port as the VOP has
+  them, one line each, with Tag: what a picture that is shifted sideways
+  on the screen is checked against.
+**/
+VOID
+Vop2LogScanout (
+    IN CONST CHAR8              *Tag,
+    IN UINT32                   Port
+    )
+{
+    DEBUG ((DEBUG_INFO,
+            "VOP2 %a: Esmart0 CTRL0 0x%08x MST_CTL 0x%08x MST 0x%08x VIR 0x%08x ACT_INFO 0x%08x DSP_INFO 0x%08x DSP_ST 0x%08x SCL_CTRL 0x%08x\n",
+            Tag,
+            MmioRead32 (VOP2_ESMART_CTRL0 (0)),
+            MmioRead32 (VOP2_ESMART_REGION0_MST_CTL (0)),
+            MmioRead32 (VOP2_ESMART_REGION0_MST_YRGB (0)),
+            MmioRead32 (VOP2_ESMART_REGION0_VIR (0)),
+            MmioRead32 (VOP2_ESMART_REGION0_ACT_INFO (0)),
+            MmioRead32 (VOP2_ESMART_REGION0_DSP_INFO (0)),
+            MmioRead32 (VOP2_ESMART_REGION0_DSP_OFFSET (0)),
+            MmioRead32 (VOP2_ESMART_REGION0_SCL_CTRL (0))
+            ));
+    DEBUG ((DEBUG_INFO,
+            "VOP2 %a: VP%u DSP_CTRL 0x%08x HTOTAL_HS_END 0x%08x HACT_ST_END 0x%08x VTOTAL_VS_END 0x%08x VACT_ST_END 0x%08x PRE_SCAN 0x%08x BG_MIX 0x%08x PORT_SEL 0x%08x INTR_RAW 0x%08x\n",
+            Tag,
+            Port,
+            MmioRead32 (VOP2_POSTn_DSP_CTRL (Port)),
+            MmioRead32 (VOP2_POSTn_DSP_HTOTAL_HS_END (Port)),
+            MmioRead32 (VOP2_POSTn_DSP_HACT_ST_END (Port)),
+            MmioRead32 (VOP2_POSTn_DSP_VTOTAL_VS_END (Port)),
+            MmioRead32 (VOP2_POSTn_DSP_VACT_ST_END (Port)),
+            MmioRead32 (VOP2_POSTn_PRE_SCAN_HTIMING (Port)),
+            MmioRead32 (VOP2_DPn_BG_MIX_CTRL (Port)),
+            MmioRead32 (VOP2_PORT_SEL),
+            MmioRead32 (VOP2_PORT0_INTR_RAW_STATUS + 0x10 * Port)
+            ));
+}
+
+/**
+  Is Esmart0 scanning out FrameBufferBase, Width x Height, Width pixels a
+  line, from the top left of the port, unscaled?  If not, say so and set
+  the window again: its own registers only, never the port's timing,
+  which a GOP mode change has no reason to touch.
+
+  @retval TRUE   The window was as expected.
+  @retval FALSE  It was not, and has been set again.
+**/
+BOOLEAN
+Vop2CheckWindow (
+    IN CONST CHAR8              *Tag,
+    IN EFI_PHYSICAL_ADDRESS     FrameBufferBase,
+    IN UINT32                   Width,
+    IN UINT32                   Height,
+    IN UINT32                   Port
+    )
+{
+    UINT32 Size;
+    UINT32 MstCtl;
+
+    Size   = ((Height - 1) << 16) | (Width - 1);
+    MstCtl = MmioRead32 (VOP2_ESMART_REGION0_MST_CTL (0));
+
+    Vop2LogScanout (Tag, Port);
+
+    if ((MmioRead32 (VOP2_ESMART_REGION0_MST_YRGB (0)) == (UINT32)FrameBufferBase) &&
+        (MmioRead32 (VOP2_ESMART_REGION0_VIR (0)) == Width) &&
+        (MmioRead32 (VOP2_ESMART_REGION0_ACT_INFO (0)) == Size) &&
+        (MmioRead32 (VOP2_ESMART_REGION0_DSP_INFO (0)) == Size) &&
+        (MmioRead32 (VOP2_ESMART_REGION0_DSP_OFFSET (0)) == 0) &&
+        ((MstCtl & VOP2_ESMART_REGION0_MST_CTL_DATA_FMT_MASK) == VOP2_ESMART_REGION0_MST_CTL_DATA_FMT_ARGB8888) &&
+        ((MstCtl & VOP2_ESMART_REGION0_MST_CTL_MST_ENABLE) != 0))
+    {
+        DEBUG ((DEBUG_INFO, "VOP2 %a: window is %ux%u, stride %u bytes, at 0x%lx, offset 0: as expected\n",
+                Tag, Width, Height, Width * 4, FrameBufferBase));
+        return TRUE;
+    }
+
+    DEBUG ((DEBUG_ERROR, "VOP2 %a: window is NOT %ux%u stride %u at 0x%lx offset 0; set again\n",
+            Tag, Width, Height, Width * 4, FrameBufferBase));
+
+    MmioWrite32 (VOP2_ESMART_REGION0_VIR (0), Width);
+    MmioWrite32 (VOP2_ESMART_REGION0_MST_YRGB (0), (UINT32)FrameBufferBase);
+    MmioWrite32 (VOP2_ESMART_REGION0_ACT_INFO (0), Size);
+    MmioWrite32 (VOP2_ESMART_REGION0_DSP_INFO (0), Size);
+    MmioWrite32 (VOP2_ESMART_REGION0_DSP_OFFSET (0), 0);
+    MmioAndThenOr32 (VOP2_ESMART_REGION0_MST_CTL (0),
+                     ~VOP2_ESMART_REGION0_MST_CTL_DATA_FMT_MASK,
+                     VOP2_ESMART_REGION0_MST_CTL_DATA_FMT_ARGB8888 | VOP2_ESMART_REGION0_MST_CTL_MST_ENABLE);
+    MmioWrite32 (VOP2_SYS_REG_CFG_DONE,
+                 VOP2_SYS_REG_CFG_DONE_SW_GLOBAL_REGDONE_EN |
+                 (VOP2_SYS_REG_CFG_DONE_REG_LOAD_GLOBAL0_EN << Port));
+
+    Vop2LogScanout (Tag, Port);
+    return FALSE;
+}
