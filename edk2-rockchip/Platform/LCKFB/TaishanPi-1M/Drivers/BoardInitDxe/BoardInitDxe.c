@@ -541,6 +541,72 @@ BoardInitGmac1 (
 }
 
 /*
+ * The RK809's power key for Windows (DSDT \_SB.I2C0.PWRK, RKCP809B).
+ * PWRON goes to the PMIC, not to the SoC; the PMIC reports a press and a
+ * release as PWRON_FALL and PWRON_RISE, INT_STS_REG0 (0xf8) bits 0 and 1
+ * (mainline rk808.h RK817_INT_STS_REG0, RK817_IRQ_PWRON_FALL/RISE;
+ * rk8xx-core.c rk817_irq_chip: mask registers 0xf9/0xfb/0xfd, a set bit
+ * masks, status written back as 1 to clear), and pulls its INT line,
+ * GPIO0_A3 (pmic_int, pull-up, level low), low until that is done.
+ * The polarity is RK817_SYS_CFG(1) 0xf2 bit 1, 0 = active low
+ * (rk817_pre_init_reg).
+ *
+ * ACPI mode only, as in Device Tree mode Linux's rk8xx driver owns all of
+ * it: the pin at the end of DXE, and at ExitBootServices (after every
+ * firmware use of the PMIC) the interrupt set to active low with only the
+ * two PWRON sources unmasked, pending status cleared. The driver does the
+ * same when it starts.
+ */
+#define PMIC_INT_STS0           0xf8
+#define PMIC_INT_MSK0           0xf9
+#define PMIC_INT_STS1           0xfa
+#define PMIC_INT_MSK1           0xfb
+#define PMIC_INT_STS2           0xfc
+#define PMIC_INT_MSK2           0xfd
+#define  PMIC_INT_PWRON_FR      (BIT0 | BIT1)
+#define  PMIC_INT_POL_H         BIT1    /* in PMIC_SYS_CFG1 */
+
+STATIC BOOLEAN  mAcpiMode;
+
+STATIC
+VOID
+BoardPwrKeyPin (
+  VOID
+  )
+{
+  GpioPinSetFunction (0, GPIO_PIN_PA3, 0);
+  GpioPinSetPull (0, GPIO_PIN_PA3, GPIO_PIN_PULL_UP);
+  GpioPinSetDirection (0, GPIO_PIN_PA3, GPIO_PIN_INPUT);
+}
+
+STATIC
+VOID
+BoardPwrKeyExitBootServices (
+  VOID
+  )
+{
+  UINT8  Cfg;
+  UINT8  Sts0;
+
+  if (EFI_ERROR (PmicRead (PMIC_SYS_CFG1, &Cfg))) {
+    DEBUG ((DEBUG_ERROR, "BOARD: RK809 not answering, power key interrupt not set up\n"));
+    return;
+  }
+
+  PmicWrite (PMIC_SYS_CFG1, Cfg & ~PMIC_INT_POL_H);
+  PmicWrite (PMIC_INT_MSK0, (UINT8)~PMIC_INT_PWRON_FR);
+  PmicWrite (PMIC_INT_MSK1, 0xff);
+  PmicWrite (PMIC_INT_MSK2, 0xff);
+  PmicRead (PMIC_INT_STS0, &Sts0);
+  PmicWrite (PMIC_INT_STS0, 0xff);
+  PmicWrite (PMIC_INT_STS1, 0xff);
+  PmicWrite (PMIC_INT_STS2, 0xff);
+
+  DEBUG ((DEBUG_INFO, "BOARD: RK809 power key interrupt on (SYS_CFG1 0x%02x, INT_STS0 was 0x%02x, GPIO0_A3 %u)\n",
+          Cfg & ~PMIC_INT_POL_H, Sts0, GpioPinRead (0, GPIO_PIN_PA3) ? 1 : 0));
+}
+
+/*
  * vcc5v0_host (GPIO4 PC4) feeds VBUS of both Type-A ports: the USB 2.0
  * one on usb2phy1 host (EHC1/OHC1) and the USB2 half of the USB 3.0 one.
  */
@@ -564,6 +630,10 @@ BoardUsbVbusExitBootServices (
   IN VOID       *Context
   )
 {
+  if (mAcpiMode) {
+    BoardPwrKeyExitBootServices ();
+  }
+
   DEBUG ((DEBUG_INFO, "BOARD: USB host VBUS off for %u ms at ExitBootServices\n",
           USB_HOST_VBUS_OFF_US / 1000));
   GpioPinWrite (USB_HOST_VBUS_GPIO, USB_HOST_VBUS_PIN, FALSE);
@@ -588,7 +658,9 @@ BoardWirelessEndOfDxe (
   switch (PcdGet32 (PcdSystemTableMode)) {
   case SYSTEM_TABLE_MODE_ACPI:
   case SYSTEM_TABLE_MODE_BOTH:
+    mAcpiMode = TRUE;
     BoardInitWireless ();
+    BoardPwrKeyPin ();
     break;
   default:
     break;

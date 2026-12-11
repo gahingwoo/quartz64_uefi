@@ -58,12 +58,42 @@ Device (I2C0) {
     // (BoardInitPmic) and Windows has no driver for it: RKCP0809 is for
     // the woa-rk3576 null driver (rk3576-null.inf lists the RK806 as
     // RKCP0806 the same way). The RK809's 32 kHz CLKOUT2 is the LPO of
-    // the AP6212 Wi-Fi/Bluetooth module. Its power key is not described:
-    // rk806pwrkey speaks the RK806's registers, not the RK809's.
-    // Shared, because the codec below is the same chip at the same address.
+    // the AP6212 Wi-Fi/Bluetooth module. Its power key is PWRK below.
+    // Shared, because the codec and PWRK below are the same chip at the
+    // same address, and PWRK uses the same interrupt line.
     //
     Device (PMIC) {
         Name (_HID, "RKCP0809")
+        Name (_UID, 0)
+        Name (_CRS, ResourceTemplate () {
+            I2cSerialBusV2 (0x0020, ControllerInitiated, 100000,
+                            AddressingMode7Bit, "\\_SB.I2C0",
+                            0x00, ResourceConsumer, , Shared,)
+            GpioInt (Level, ActiveLow, Shared, PullUp, 0, "\\_SB.GPI0") { 3 }
+        })
+        Method (_STA) { Return (0xF) }
+    }
+
+    //
+    // The RK809's power key (PWRON) as the OS's power button: a second
+    // device on the PMIC's address, the same shape as edk2-rk3576's
+    // \_SB.I2C1.PWRK (RKCP806B) for the RK806. The key is wired to the
+    // PMIC, which reports a press and a release as PWRON_FALL and
+    // PWRON_RISE, INT_STS_REG0 (0xf8) bits 0 and 1, and holds its INT
+    // line (GPIO0_A3, level low, pull-up) low until the status is
+    // written back as 1 (mainline rk808.h RK817_INT_STS_REG0,
+    // rk8xx-core.c rk817_irq_chip: masks 0xf9/0xfb/0xfd, set = masked;
+    // polarity RK817_SYS_CFG(1) 0xf2 bit 1, 0 = active low).
+    //
+    // RKCP809B is for woa rk806pwrkey with an RK809 register variant
+    // (the RK806's are INT_STS0 0x77 and its own masks). BoardInitDxe, in
+    // ACPI mode, makes GPIO0_A3 a pulled-up GPIO input and at
+    // ExitBootServices sets the interrupt active low with only the two
+    // PWRON sources unmasked and clears what is pending. The PMIC's own
+    // long press (power off) is untouched.
+    //
+    Device (PWRK) {
+        Name (_HID, "RKCP809B")
         Name (_UID, 0)
         Name (_CRS, ResourceTemplate () {
             I2cSerialBusV2 (0x0020, ControllerInitiated, 100000,
