@@ -56,7 +56,9 @@ DefinitionBlock ("DsdtTable.aml", "DSDT",
     include ("Cpu.asl")
     include ("Tsadc.asl")
     include ("Uart.asl")
-    include ("Wdt.asl")
+    // No WDOG (PRP0001 dw-wdt): Windows has no driver for it (code 28).
+    // The watchdog is described by the WDAT (Wdat.aslc) instead, which
+    // Windows' inbox driver and Linux's wdat_wdt both use.
     include ("Usb2.asl")
     include ("Usb3.asl")
     include ("Emmc.asl")

@@ -19,11 +19,34 @@
 #include <Library/PcdLib.h>
 #include <ConfigVars.h>
 
+#include <IndustryStandard/WatchdogActionTable.h>
+
 #include "Gpu.h"
+#include "Watchdog.h"
 
 STATIC CONST EFI_GUID mAcpiTableFile = {
   0x0FBE0D20, 0x3528, 0x4F07, { 0x83, 0x8B, 0x9A, 0x71, 0x1C, 0x62, 0x65, 0x4f }
 };
+
+/*
+ * Called for each table in the board's ACPI table file before it is
+ * installed. Only the WDAT needs work: the watchdog block prepared and the
+ * table's scratch addresses filled in (Watchdog.c); it is dropped if that
+ * fails. Boards whose table file has no WDAT never get here with one.
+ */
+STATIC
+BOOLEAN
+EFIAPI
+PlatformAcpiCheckTable (
+  IN OUT EFI_ACPI_DESCRIPTION_HEADER  *AcpiHeader
+  )
+{
+  if (AcpiHeader->Signature == EFI_ACPI_3_0_WATCHDOG_ACTION_TABLE_SIGNATURE) {
+    return WatchdogPrepareWdat (AcpiHeader);
+  }
+
+  return TRUE;
+}
 
 /*
  * At the end of DXE, when the PMIC's I2C pins are set up (BoardInitDxe)
@@ -66,5 +89,5 @@ PlatformAcpiDriverEntryPoint (
                         &gEfiEndOfDxeEventGroupGuid, &Event);
   }
 
-  return LocateAndInstallAcpiFromFv (&mAcpiTableFile);
+  return LocateAndInstallAcpiFromFvConditional (&mAcpiTableFile, PlatformAcpiCheckTable);
 }

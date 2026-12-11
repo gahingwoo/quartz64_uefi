@@ -1,0 +1,169 @@
+/** @file
+*  Watchdog Action Table (WDAT) for the RK356x non-secure watchdog, WDT_NS
+*  (0xFE600000).
+*
+*  Ported from edk2-rk3576 Silicon/Rockchip/RK3576/AcpiTables/Wdat.aslc,
+*  which has the full reasoning; the block is the same DesignWare watchdog
+*  and the same choices hold:
+*
+*    - Windows sets a 5 minute countdown and will not start the timer when
+*      Max Count x Timer Period is under 4 minutes, but the block counts at
+*      most 2^31 cycles of its 24 MHz clock (89.5 s). So the table declares
+*      1 s counts, 60..600; SET_COUNTDOWN_PERIOD only records the count in
+*      a scratch word, and SET_RUNNING_STATE always programs TOP = 15 with
+*      RMOD = 1 (first expiry: interrupt, which nothing enables; second in
+*      a row: reset), about 179 s without a restart.
+*    - EN cannot be cleared, so SET_STOPPED_STATE pulses the block's two
+*      resets (CRU_SOFTRST_CON26 bits 5 and 6, SRST_P_WDT_NS and
+*      SRST_T_WDT_NS), as mainline dw_wdt.c does.
+*    - QUERY_WATCHDOG_STATUS: the RK356x's reset status register
+*      (CRU_GLB_RST_ST) has no documented watchdog bit here, so the scratch
+*      word says 0 (not a watchdog reset) on every boot; the firmware logs
+*      the raw register for the board test.
+*
+*  Board-tested on the TaishanPi 3M (RK3576): no spurious reset in 60
+*  minutes of Windows, and a hard hang reset the board after 166 s. Not
+*  tested on an RK356x.
+*
+*  Installed by the boards whose AcpiTables .inf lists it; PlatformAcpiDxe
+*  (Watchdog.c) prepares the block and patches the scratch addresses
+*  (RK356X_WDAT_SCRATCH_TAG) before the table is installed, and drops the
+*  table if it cannot. ACPI mode only.
+*
+*  Copyright (c) 2026, gahingwoo <gahing@gahingwoo.com>
+*
+*  SPDX-License-Identifier: BSD-2-Clause-Patent
+*
+**/
+
+#include <IndustryStandard/Acpi.h>
+#include <IndustryStandard/WatchdogActionTable.h>
+#include <Library/AcpiLib.h>
+
+#include "AcpiHeader.h"
+#include <Rk356xWdat.h>
+
+#define WDAT_ENTRY_COUNT  17
+
+#pragma pack(push, 1)
+
+typedef struct {
+  EFI_ACPI_WATCHDOG_ACTION_1_0_TABLE                                Header;
+  EFI_ACPI_WATCHDOG_ACTION_1_0_WATCHDOG_ACTION_INSTRUCTION_ENTRY    Entry[WDAT_ENTRY_COUNT];
+} RK356X_WDAT;
+
+#define WDAT_INSTR(Action, Flags, Address, Value, Mask) \
+  { (Action), (Flags), { 0, 0 }, ARM_GAS32 (Address), (Value), (Mask) }
+
+#define WDT_REG(Offset)      (RK356X_WDT_NS_BASE + (Offset))
+#define SCRATCH_REG(Offset)  (RK356X_WDAT_SCRATCH_TAG + (Offset))
+
+STATIC RK356X_WDAT  Wdat = {
+  {
+    ACPI_HEADER (
+      EFI_ACPI_3_0_WATCHDOG_ACTION_TABLE_SIGNATURE,
+      RK356X_WDAT,
+      EFI_ACPI_WATCHDOG_ACTION_1_0_TABLE_REVISION
+      ),
+    sizeof (EFI_ACPI_WATCHDOG_ACTION_1_0_TABLE) - sizeof (EFI_ACPI_DESCRIPTION_HEADER),
+    0xFF,                                       // PCISegment: not PCI (0xFF, as the spec and Linux acpi_watchdog.c want)
+    0xFF,                                       // PCIBusNumber
+    0xFF,                                       // PCIDeviceNumber
+    0xFF,                                       // PCIFunctionNumber
+    { EFI_ACPI_RESERVED_BYTE, EFI_ACPI_RESERVED_BYTE, EFI_ACPI_RESERVED_BYTE },
+    RK356X_WDAT_TIMER_PERIOD_MS,                // TimerPeriod (ms per count)
+    RK356X_WDAT_MAX_COUNT,                      // MaxCount
+    RK356X_WDAT_MIN_COUNT,                      // MinCount
+    EFI_ACPI_WDAT_1_0_WATCHDOG_ENABLED,         // not stopped in sleep: it is not
+    { EFI_ACPI_RESERVED_BYTE, EFI_ACPI_RESERVED_BYTE, EFI_ACPI_RESERVED_BYTE },
+    WDAT_ENTRY_COUNT
+  },
+  {
+    //
+    // RESET: restart the counter.
+    //
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_RESET,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_WRITE_VALUE,
+                WDT_REG (RK356X_WDT_CRR), RK356X_WDT_CRR_RESTART, 0xFF),
+
+    //
+    // QUERY_RUNNING_STATE / QUERY_STOPPED_STATE: WDT_CR.EN.
+    //
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_QUERY_RUNNING_STATE,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_READ_VALUE,
+                WDT_REG (RK356X_WDT_CR), 1, RK356X_WDT_CR_EN),
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_QUERY_STOPPED_STATE,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_READ_VALUE,
+                WDT_REG (RK356X_WDT_CR), 0, RK356X_WDT_CR_EN),
+
+    //
+    // SET_RUNNING_STATE: longest period, interrupt-then-reset, enable, and
+    // a restart so that the new period is taken.
+    //
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_SET_RUNNING_STATE,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_WRITE_VALUE,
+                WDT_REG (RK356X_WDT_TORR), RK356X_WDT_TOP, 0xF),
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_SET_RUNNING_STATE,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_WRITE_VALUE,
+                WDT_REG (RK356X_WDT_CR), RK356X_WDT_CR_RUN, 0x1F),
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_SET_RUNNING_STATE,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_WRITE_VALUE,
+                WDT_REG (RK356X_WDT_CRR), RK356X_WDT_CRR_RESTART, 0xFF),
+
+    //
+    // SET_STOPPED_STATE: reset the block (EN = 0 again).
+    //
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_SET_STOPPED_STATE,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_WRITE_VALUE,
+                RK356X_CRU_SOFTRST_CON26, RK356X_WDT_SRST_ASSERT, 0xFFFFFFFF),
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_SET_STOPPED_STATE,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_WRITE_VALUE,
+                RK356X_CRU_SOFTRST_CON26, RK356X_WDT_SRST_ASSERT, 0xFFFFFFFF),
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_SET_STOPPED_STATE,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_WRITE_VALUE,
+                RK356X_CRU_SOFTRST_CON26, RK356X_WDT_SRST_ASSERT, 0xFFFFFFFF),
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_SET_STOPPED_STATE,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_WRITE_VALUE,
+                RK356X_CRU_SOFTRST_CON26, RK356X_WDT_SRST_ASSERT, 0xFFFFFFFF),
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_SET_STOPPED_STATE,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_WRITE_VALUE,
+                RK356X_CRU_SOFTRST_CON26, RK356X_WDT_SRST_DEASSERT, 0xFFFFFFFF),
+
+    //
+    // SET/QUERY_COUNTDOWN_PERIOD: kept, not used (see above).
+    //
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_SET_COUNTDOWN_PERIOD,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_WRITE_COUNTDOWN,
+                SCRATCH_REG (RK356X_WDAT_SCRATCH_COUNTDOWN), 0, 0xFFFFFFFF),
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_QUERY_COUNTDOWN_PERIOD,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_READ_COUNTDOWN,
+                SCRATCH_REG (RK356X_WDAT_SCRATCH_COUNTDOWN), 0, 0xFFFFFFFF),
+
+    //
+    // QUERY/SET_REBOOT: an expiry always resets the chip.
+    //
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_QUERY_REBOOT,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_READ_VALUE,
+                SCRATCH_REG (RK356X_WDAT_SCRATCH_REBOOT), 1, 0x1),
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_SET_REBOOT,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_WRITE_VALUE,
+                SCRATCH_REG (RK356X_WDAT_SCRATCH_REBOOT), 1, 0x1),
+
+    //
+    // QUERY/SET_WATCHDOG_STATUS: was this boot caused by the watchdog.
+    //
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_QUERY_WATCHDOG_STATUS,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_READ_VALUE,
+                SCRATCH_REG (RK356X_WDAT_SCRATCH_STATUS), 1, 0x1),
+    WDAT_INSTR (EFI_ACPI_WDAT_1_0_WATCHDOG_ACTION_SET_WATCHDOG_STATUS,
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_WRITE_VALUE |
+                EFI_ACPI_WDAT_1_0_WATCHDOG_INSTRUCTION_PRESERVE_REGISTER,
+                SCRATCH_REG (RK356X_WDAT_SCRATCH_STATUS), 0, 0x1),
+  }
+};
+
+#pragma pack(pop)
+
+// Reference the table being generated to prevent the optimizer from removing
+// the data structure from the executable
+VOID *CONST  ReferenceAcpiTable = &Wdat;
