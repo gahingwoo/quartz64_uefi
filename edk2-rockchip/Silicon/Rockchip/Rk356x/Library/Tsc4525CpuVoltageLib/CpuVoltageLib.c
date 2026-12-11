@@ -31,7 +31,7 @@
 #define  ID1_VENDOR_SHIFT       5
 #define  ID1_VENDOR_MASK        (0x7 << ID1_VENDOR_SHIFT)
 
-#define VSEL_NSEL_MASK          0x3f
+#define VSEL_NSEL_MASK          FixedPcdGet8 (PcdCpuVoltageVselMask)
 #define VSEL_MODE               BIT6
 #define VSEL_BUCK_EN            BIT7
 
@@ -108,7 +108,15 @@ CpuVoltageSet (
     }
 
     Status = CpuVoltageReadReg (VSEL_REG, &OldValue);
-    ASSERT (Status == EFI_SUCCESS);
+    if (EFI_ERROR (Status)) {
+        DEBUG ((DEBUG_ERROR, "CpuVoltageSet: VSEL read failed: %r\n", Status));
+        return Status;
+    }
+
+    if ((NewUVol - VOLTAGE_BASE) / VOLTAGE_STEP > VSEL_NSEL_MASK) {
+        DEBUG ((DEBUG_ERROR, "CpuVoltageSet: %u uV is beyond the regulator's range\n", NewUVol));
+        return EFI_UNSUPPORTED;
+    }
 
     CurUVol = (OldValue & VSEL_NSEL_MASK) * VOLTAGE_STEP + VOLTAGE_BASE;
     DEBUG ((DEBUG_INFO, "CpuVoltageSet: %u uV -> %u uV\n", CurUVol, NewUVol));
@@ -120,6 +128,10 @@ CpuVoltageSet (
     Value = OldValue & ~VSEL_NSEL_MASK;
     Value |= (NewUVol - VOLTAGE_BASE) / VOLTAGE_STEP;
     Status = CpuVoltageWriteReg (VSEL_REG, Value);
+    if (EFI_ERROR (Status)) {
+        DEBUG ((DEBUG_ERROR, "CpuVoltageSet: VSEL write failed: %r\n", Status));
+        return Status;
+    }
 
     if (RAMP_DELAY) {
         if (CurUVol > NewUVol) {

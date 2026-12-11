@@ -126,6 +126,13 @@
   gEfiMdePkgTokenSpaceGuid.PcdPciIoTranslation|0x000000033FFF0000
 
   #
+  # vdd_cpu is a TCS4525 on I2C0 at 0x1c (the Rk356x.dec defaults: VSEL0,
+  # 600 mV + 6.25 mV steps). Its voltage field is 7 bits wide, not the 6 of
+  # the FAN53555; mainline fan53555.c gives it 128 steps.
+  #
+  gRk356xTokenSpaceGuid.PcdCpuVoltageVselMask|0x7F
+
+  #
   # SD card (sdmmc0): vcc3v3_sd is RK809 SWITCH_REG2, there is no PWREN GPIO
   #
   gRk356xTokenSpaceGuid.PcdMshcDxePwrEnUsed|FALSE
