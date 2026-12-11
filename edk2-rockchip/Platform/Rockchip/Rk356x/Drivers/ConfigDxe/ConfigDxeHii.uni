@@ -110,7 +110,7 @@
 #string STR_DSI_SCREEN_MODE_PROMPT     #language en-US "Screen Mode"
 #string STR_DSI_SCREEN_MODE_HELP       #language en-US "What boot loaders such as GRUB and Ventoy see on the 480 x 800 screen. The firmware's own menus are always landscape.\n\n"
                                                       "Landscape - 800 x 480, turned like the menus. A Linux kernel and, when ACPI is on, every OS loader still get the screen's own 480 x 800 framebuffer.\n\n"
-                                                      "Portrait - every boot loader gets the screen's own 480 x 800 framebuffer, not turned. The firmware's text is not shown while they run."
+                                                      "Portrait - boot loaders get the screen's own 480 x 800 framebuffer, not turned, so a graphical menu such as Ventoy's is upright. When one writes text, such as GRUB's text menu, the screen turns back to landscape so that the text shows."
 #string STR_DSI_SCREEN_MODE_LANDSCAPE  #language en-US "Landscape (turned)"
 #string STR_DSI_SCREEN_MODE_PORTRAIT   #language en-US "Portrait (native)"
 
@@ -221,7 +221,7 @@
 #string STR_DSI_SCREEN_MODE_PROMPT     #language zh-Hans "\wide屏幕方向\narrow"
 #string STR_DSI_SCREEN_MODE_HELP       #language zh-Hans "GRUB\wide、\narrowVentoy \wide等启动程序在\narrow 480 x 800 \wide屏幕上看到的画面。固件的菜单总是旋转显示。\narrow\n\n"
                                                       "\wide旋转\narrow - 800 x 480\wide，与菜单方向一致。\narrowLinux \wide内核，以及启用\narrow ACPI \wide时的所有启动程序，仍使用屏幕本身的\narrow 480 x 800 \wide显存。\narrow\n\n"
-                                                      "\wide原始方向\narrow - \wide所有启动程序使用屏幕本身的\narrow 480 x 800 \wide显存，不旋转。它们运行时不显示固件的文字。\narrow"
+                                                      "\wide原始方向\narrow - \wide启动程序使用屏幕本身的\narrow 480 x 800 \wide显存，不旋转（如\narrow Ventoy \wide的图形菜单）。启动程序输出文字时（如\narrow GRUB \wide的文字菜单），屏幕改回旋转显示，以显示文字。\narrow"
 #string STR_DSI_SCREEN_MODE_LANDSCAPE  #language zh-Hans "\wide旋转\narrow (800 x 480)"
 #string STR_DSI_SCREEN_MODE_PORTRAIT   #language zh-Hans "\wide原始方向\narrow (480 x 800)"
 

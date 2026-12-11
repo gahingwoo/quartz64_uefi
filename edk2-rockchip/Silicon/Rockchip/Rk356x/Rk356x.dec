@@ -128,7 +128,8 @@
   # DisplayDxe, a portrait DSI panel the firmware turns on its side
   # (PcdDsiPanelRotation 90/270): 0 boot loaders get the turned 800x480
   # picture as a linear framebuffer (a copy the firmware turns onto the
-  # panel), 1 they get the panel's own 480x800 framebuffer, not turned
+  # panel), 1 they get the panel's own 480x800 framebuffer, not turned,
+  # until they write text to ConOut (then the turned picture and its text)
   gRk356xTokenSpaceGuid.PcdDsiScreenMode|0|UINT8|0x000000C3
   # Set by DisplayDxe when the DSI panel is in use: the buffer the VOP
   # scans out (x8r8g8b8, stride Width * 4), for FdtDxe's simple-framebuffer

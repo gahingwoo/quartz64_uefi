@@ -56,6 +56,16 @@ HDMI_DISPLAY_TIMING mPreferredTimings;
  * PcdDsiScreenMode is 1 (Portrait) or when ACPI tables are published
  * (Windows takes its framebuffer from the GOP).  Otherwise mode 0.
  *
+ * GraphicsConsole cannot draw in mode 1, so while an image has it, text
+ * written to ConOut reaches only the serial port.  An image that has
+ * mode 1 only because of Portrait (not a Linux kernel, no ACPI) is
+ * watched: the first text it writes to ConOut turns the screen back to
+ * mode 0 and connects GraphicsConsole again before the text goes out.  A
+ * boot loader that only draws (GRUB's gfxterm, Ventoy's menu) keeps the
+ * panel's own 480 x 800; one that writes text (GRUB's EFI console, which
+ * is all the Debian arm64 installer's GRUB uses) gets the turned picture
+ * and its text, as with Landscape.
+ *
  * No VOP2 window can do this in hardware: on RK3566/RK3568 only the
  * Cluster windows rotate by 90/270, and only AFBC buffers (mainline
  * rockchip_vop2_reg.c lists ROTATE_90/270 for Cluster0/1 only; the
@@ -94,6 +104,24 @@ STATIC BOOLEAN              mExited;       // ExitBootServices
 STATIC BOOLEAN              mRotateTimed;  // the cost has been logged
 STATIC EFI_HANDLE           mController;
 STATIC EFI_IMAGE_START      mOriginalStartImage;
+
+/*
+ * The text watch (see DisplayWatchText): ConOut's OutputString, wrapped
+ * while an image that has mode 1 because of Portrait runs.
+ */
+STATIC EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL  *mWatchedConOut;
+STATIC EFI_TEXT_STRING                  mOriginalOutputString;
+STATIC BOOLEAN                          mTextWatch;
+
+/*
+ * Why an image that is started gets the panel's own mode
+ */
+typedef enum {
+  DisplayNativeNo,       // it gets the turned picture
+  DisplayNativeLinux,    // a Linux kernel's EFI stub
+  DisplayNativeAcpi,     // ACPI tables: Windows may be booted
+  DisplayNativePortrait  // Display > Screen Mode is Portrait
+} DISPLAY_NATIVE_REASON;
 
 /* Fallback to 720p when DDC fails */
 STATIC HDMI_DISPLAY_TIMING mDefaultTimings = {
@@ -840,7 +868,7 @@ DisplayImageIsLinux (
   read the GOP and then keep using it.
 **/
 STATIC
-BOOLEAN
+DISPLAY_NATIVE_REASON
 DisplayImageWantsNative (
   IN EFI_LOADED_IMAGE_PROTOCOL  *Image
   )
@@ -848,15 +876,19 @@ DisplayImageWantsNative (
   VOID  *Acpi;
 
   if (DisplayImageIsLinux (Image)) {
-    return TRUE;
-  }
-
-  if (mScreenMode == DSI_SCREEN_PORTRAIT) {
-    return TRUE;
+    return DisplayNativeLinux;
   }
 
   // ACPI tables: Windows can be booted, which takes the GOP's framebuffer
-  return !EFI_ERROR (EfiGetSystemConfigurationTable (&gEfiAcpi20TableGuid, &Acpi));
+  if (!EFI_ERROR (EfiGetSystemConfigurationTable (&gEfiAcpi20TableGuid, &Acpi))) {
+    return DisplayNativeAcpi;
+  }
+
+  if (mScreenMode == DSI_SCREEN_PORTRAIT) {
+    return DisplayNativePortrait;
+  }
+
+  return DisplayNativeNo;
 }
 
 /**
@@ -891,6 +923,97 @@ DisplayDetachDrawers (
 STATIC
 EFI_STATUS
 EFIAPI
+DisplayOutputString (
+  IN EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL  *This,
+  IN CHAR16                           *String
+  );
+
+/**
+  Watch ConOut for text, or stop: OutputString is wrapped in the
+  ConOut protocol (ConSplitter's) itself, as callers such as GRUB take
+  the function from gST->ConOut each time.
+**/
+STATIC
+VOID
+DisplayWatchText (
+  IN BOOLEAN  On
+  )
+{
+  if (On == mTextWatch) {
+    return;
+  }
+
+  if (On) {
+    if ((gST->ConOut == NULL) || (gST->ConOut->OutputString == DisplayOutputString)) {
+      return;
+    }
+
+    mWatchedConOut                = gST->ConOut;
+    mOriginalOutputString         = mWatchedConOut->OutputString;
+    mWatchedConOut->OutputString  = DisplayOutputString;
+  } else if (mWatchedConOut->OutputString == DisplayOutputString) {
+    mWatchedConOut->OutputString = mOriginalOutputString;
+  }
+
+  mTextWatch = On;
+}
+
+/**
+  An image that has the panel's own mode because of Portrait writes text:
+  back to the turned picture, with GraphicsConsole, so that it shows.
+  ConSplitter sets the console's mode again when GraphicsConsole joins;
+  the cursor and colours the image had set are put back.
+**/
+STATIC
+VOID
+DisplayTextBack (
+  VOID
+  )
+{
+  EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL  *ConOut;
+  EFI_SIMPLE_TEXT_OUTPUT_MODE      Saved;
+
+  ConOut = mWatchedConOut;
+  CopyMem (&Saved, ConOut->Mode, sizeof (Saved));
+  DisplayWatchText (FALSE);
+
+  DEBUG ((DEBUG_INFO, "Display: the boot loader writes text, back to the turned %ux%u picture and the console\n",
+          mNativeHeight, mNativeWidth));
+  DisplaySetModeInternal (&gDisplayProto, DISPLAY_MODE_TURNED, TRUE);
+  gBS->ConnectController (mController, NULL, NULL, TRUE);
+
+  ConOut->SetAttribute (ConOut, (UINTN)Saved.Attribute);
+  ConOut->SetCursorPosition (ConOut, (UINTN)Saved.CursorColumn, (UINTN)Saved.CursorRow);
+  ConOut->EnableCursor (ConOut, Saved.CursorVisible);
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+DisplayOutputString (
+  IN EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL  *This,
+  IN CHAR16                           *String
+  )
+{
+  EFI_TEXT_STRING  Original;
+  EFI_TPL          Tpl;
+
+  Original = mOriginalOutputString;
+  if (mTextWatch && !mExited && (String != NULL) && (String[0] != L'\0')) {
+    // ConnectController wants TPL_APPLICATION; text at a raised TPL waits
+    Tpl = gBS->RaiseTPL (TPL_HIGH_LEVEL);
+    gBS->RestoreTPL (Tpl);
+    if (Tpl == TPL_APPLICATION) {
+      DisplayTextBack ();
+    }
+  }
+
+  return Original (This, String);
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
 DisplayStartImage (
   IN  EFI_HANDLE  ImageHandle,
   OUT UINTN       *ExitDataSize,
@@ -899,18 +1022,22 @@ DisplayStartImage (
 {
   EFI_STATUS                 Status;
   EFI_LOADED_IMAGE_PROTOCOL  *Image;
+  DISPLAY_NATIVE_REASON      Reason;
   BOOLEAN                    Direct;
   BOOLEAN                    Switched;
+  BOOLEAN                    WatchBefore;
 
-  Direct   = FALSE;
-  Switched = FALSE;
+  Direct      = FALSE;
+  Switched    = FALSE;
+  WatchBefore = mTextWatch;
   if (!mExited && (gDisplayProto.Mode != NULL) &&
       !EFI_ERROR (gBS->HandleProtocol (ImageHandle, &gEfiLoadedImageProtocolGuid, (VOID **)&Image)))
   {
     Direct = DisplayImageIsDirect (Image);
-    if (Direct && DisplayShadowActive () && DisplayImageWantsNative (Image)) {
+    Reason = Direct ? DisplayImageWantsNative (Image) : DisplayNativeNo;
+    if (Direct && DisplayShadowActive () && (Reason != DisplayNativeNo)) {
       DEBUG ((DEBUG_INFO, "Display: %a gets the panel's own %ux%u framebuffer at 0x%lx\n",
-              DisplayImageIsLinux (Image) ? "a Linux kernel" : "an OS loader",
+              (Reason == DisplayNativeLinux) ? "a Linux kernel" : "an OS loader",
               mNativeWidth, mNativeHeight, mFbBase));
       DisplayRotateChanged (TRUE);
       DisplayDetachDrawers ();
@@ -919,6 +1046,13 @@ DisplayStartImage (
     }
 
     if (Direct) {
+      /*
+       * Only an image that has the panel's own mode because of Portrait
+       * gets the console back for its text: a Linux kernel and an ACPI
+       * OS loader keep the mode they read whatever they print.
+       */
+      DisplayWatchText ((Reason == DisplayNativePortrait) &&
+                        (gDisplayProto.Mode->Mode == DISPLAY_MODE_NATIVE));
       mDirectDepth++;
       DisplayUpdateTimer ();
     }
@@ -928,13 +1062,19 @@ DisplayStartImage (
 
   if (Direct && !mExited) {
     mDirectDepth--;
-    DisplayUpdateTimer ();
-  }
 
-  if (Switched && !mExited) {
-    // back to the turned picture, and the console with it
-    DisplaySetModeInternal (&gDisplayProto, DISPLAY_MODE_TURNED, FALSE);
-    gBS->ConnectController (mController, NULL, NULL, TRUE);
+    if (Switched) {
+      // back to the turned picture, and the console with it
+      DisplaySetModeInternal (&gDisplayProto, DISPLAY_MODE_TURNED, FALSE);
+      gBS->ConnectController (mController, NULL, NULL, TRUE);
+    } else if (WatchBefore && DisplayShadowActive ()) {
+      // the image turned the picture back for its text; its caller had the panel's own mode
+      DisplayDetachDrawers ();
+      DisplaySetModeInternal (&gDisplayProto, DISPLAY_MODE_NATIVE, FALSE);
+    }
+
+    DisplayWatchText (WatchBefore);
+    DisplayUpdateTimer ();
   }
 
   return Status;
@@ -960,6 +1100,7 @@ DisplayExitBootServices (
     DisplayRotateRect (0, 0, mNativeHeight, mNativeWidth);
   }
 
+  DisplayWatchText (FALSE);
   mRotateTimerOn = FALSE;
   mExited        = TRUE;
 }
