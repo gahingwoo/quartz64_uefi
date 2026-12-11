@@ -63,6 +63,8 @@
   gRk356xTokenSpaceGuid.PcdMshcDxeFifoDepth|0x100|UINT32|0x00000012
   gRk356xTokenSpaceGuid.PcdMshcDxePwrEnUsed|FALSE|BOOLEAN|0x00000013
   gRk356xTokenSpaceGuid.PcdMshcDxePwrEnInverted|FALSE|BOOLEAN|0x00000014
+  # SDMMC0_DET (GPIO0_A4) is wired to the slot: CDETECT says whether a card is in
+  gRk356xTokenSpaceGuid.PcdMshcDxeCardDetect|FALSE|BOOLEAN|0x0000001b
   gRk356xTokenSpaceGuid.PcdMshc1Status|0x0|UINT8|0x00000015
   gRk356xTokenSpaceGuid.PcdMshc1SdioIrq|FALSE|BOOLEAN|0x00000016
   gRk356xTokenSpaceGuid.PcdMshc1NonRemovable|FALSE|BOOLEAN|0x00000017

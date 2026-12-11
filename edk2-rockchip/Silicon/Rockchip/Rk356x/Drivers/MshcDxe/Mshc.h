@@ -32,6 +32,7 @@
 #define DWEMMC_RINTSTS          ((UINT32)PcdGet32 (PcdMshcDxeBaseAddress) + 0x044)
 #define DWEMMC_STATUS           ((UINT32)PcdGet32 (PcdMshcDxeBaseAddress) + 0x048)
 #define DWEMMC_FIFOTH           ((UINT32)PcdGet32 (PcdMshcDxeBaseAddress) + 0x04c)
+#define DWEMMC_CDETECT          ((UINT32)PcdGet32 (PcdMshcDxeBaseAddress) + 0x050)
 #define DWEMMC_TCBCNT           ((UINT32)PcdGet32 (PcdMshcDxeBaseAddress) + 0x05c)
 #define DWEMMC_TBBCNT           ((UINT32)PcdGet32 (PcdMshcDxeBaseAddress) + 0x060)
 #define DWEMMC_DEBNCE           ((UINT32)PcdGet32 (PcdMshcDxeBaseAddress) + 0x064)

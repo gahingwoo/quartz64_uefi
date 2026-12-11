@@ -42,6 +42,8 @@
 #define MSHC_BUSY_TIMEOUT_US            1000000
 #define MSHC_CMD_TIMEOUT_US             1000000
 #define MSHC_RESET_TIMEOUT_US           100000
+#define MSHC_CD_DEBOUNCE_CLKS           0xFFFF
+#define MSHC_CD_SETTLE_US               10000
 
 /**
   Poll a register until (Value & Mask) == Expected, for at most TimeoutUs.
@@ -80,6 +82,10 @@ STATIC CONST GPIO_IOMUX_CONFIG mSdmmc0IomuxConfig[] = {
   { "sdmmc0_clk",         2, GPIO_PIN_PA2, 1, GPIO_PIN_PULL_UP, GPIO_PIN_DRIVE_2 },
   { "sdmmc0_det",         0, GPIO_PIN_PA4, 1, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
 };
+// With card detect: the pull-up of mainline rk3568-pinctrl.dtsi's sdmmc0_det
+STATIC CONST GPIO_IOMUX_CONFIG mSdmmc0IomuxDetPullUpConfig[] = {
+  { "sdmmc0_det",         0, GPIO_PIN_PA4, 1, GPIO_PIN_PULL_UP, GPIO_PIN_DRIVE_DEFAULT },
+};
 STATIC CONST GPIO_IOMUX_CONFIG mSdmmc0IomuxPwrEnDefaultConfig[] = {
   { "sdmmc0_pwren",       0, GPIO_PIN_PA5, 1, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
 };
@@ -99,6 +105,24 @@ EFI_GUID mMshcDevicePathGuid = EFI_CALLER_ID_GUID;
 STATIC UINT32 mMshcCommand;
 STATIC UINT32 mMshcArgument;
 STATIC BOOLEAN mMshcCardInitialized;    // MmcDxe has brought a card up
+
+//
+// An empty slot.  MmcDxe's identification sends CMD1 and CMD55 (+ ACMD41)
+// up to 1000 times each while nothing answers, and when it gives up still
+// marks the medium present, so every block read then polls CMD13 on the
+// empty slot: about 2300 response timeouts in the log of one boot with
+// no card.  When CMD1 (MMC/eMMC), CMD8 (SD 2.0) and CMD55 (every SD card)
+// have all timed out without a response since the controller was last
+// initialised, there is no card: every further command fails at once,
+// without the bus, until MmcDxe initialises the controller again.
+//
+#define MSHC_PROBE_CMD1     BIT0
+#define MSHC_PROBE_CMD8     BIT1
+#define MSHC_PROBE_CMD55    BIT2
+#define MSHC_PROBE_ALL      (MSHC_PROBE_CMD1 | MSHC_PROBE_CMD8 | MSHC_PROBE_CMD55)
+STATIC UINT32  mMshcProbeTimeouts;     // MSHC_PROBE_* that timed out
+STATIC BOOLEAN mMshcNoCard;             // all of them did
+STATIC INT8    mMshcLastPresent = -1;   // CDETECT as last logged
 
 EFI_STATUS
 MshcReadBlockData (
@@ -125,12 +149,30 @@ MshcInitialize (
     return EFI_SUCCESS;
 }
 
+/**
+  With PcdMshcDxeCardDetect, the slot's card switch as the controller sees
+  it on SDMMC0_DET: CDETECT bit 0, low when a card is in (dw_mmc's
+  dw_mci_get_cd()).  MmcDxe asks every 200 ms and initialises a card when
+  it appears.  Without card detect: always TRUE, as before.
+**/
 BOOLEAN
 MshcIsCardPresent (
   IN EFI_MMC_HOST_PROTOCOL     *This
   )
 {
-  return TRUE;
+  BOOLEAN  Present;
+
+  if (!PcdGetBool (PcdMshcDxeCardDetect)) {
+    return TRUE;
+  }
+
+  Present = (MmioRead32 (DWEMMC_CDETECT) & BIT0) == 0;
+  if ((INT8)Present != mMshcLastPresent) {
+    DEBUG ((DEBUG_INFO, "MshcDxe: card detect: %a\n", Present ? "card in the slot" : "slot empty"));
+    mMshcLastPresent = (INT8)Present;
+  }
+
+  return Present;
 }
 
 BOOLEAN
@@ -293,6 +335,8 @@ MshcNotifyState (
       return EFI_DEVICE_ERROR;
     }
     mMshcCardInitialized = TRUE;
+    mMshcProbeTimeouts   = 0;
+    mMshcNoCard          = FALSE;
     break;
   case MmcIdleState:
     break;
@@ -355,7 +399,15 @@ SendCommand (
 {
   UINT32      Data, ErrMask;
   UINT32      Elapsed;
+  UINT32      Index;
+  UINT32      Probe;
+  BOOLEAN     Expected;
   EFI_STATUS  Status = EFI_SUCCESS;
+
+  Index = MmcCmd & 0x3f;
+  if (mMshcNoCard) {
+    return EFI_NO_MEDIA;
+  }
 
   // Not entirely sure why this is needed, but it helps at least one uSD card in my
   // collection avoid the problem described in the issue described at
@@ -386,8 +438,6 @@ SendCommand (
     Data = MmioRead32 (DWEMMC_RINTSTS);
 
     if (Status == EFI_SUCCESS && (Data & ErrMask) != 0) {
-      DEBUG ((DEBUG_INFO, "%a(): EFI_DEVICE_ERROR DWEMMC_RINTSTS=0x%x MmcCmd 0x%x(%d),Argument 0x%x\n",
-          __func__, Data, MmcCmd, MmcCmd&0x3f, Argument));
       Status = EFI_DEVICE_ERROR;
       // Keep spinning until CMD done bit is set.
     }
@@ -395,6 +445,44 @@ SendCommand (
       break;
     }
   } while (!(Data & DWEMMC_INT_CMD_DONE));
+
+  if (EFI_ERROR (Status)) {
+    //
+    // A response timeout and nothing else, to a command of the card
+    // identification: what a card of another type, or an empty slot,
+    // gives (an SD card never answers CMD1 or CMD5, an SD 1.x card not
+    // CMD8).  Anything else, or a timeout once a card was identified,
+    // is a real error and stays visible.
+    //
+    Probe    = 0;
+    Expected = FALSE;
+    if ((Data & ErrMask) == DWEMMC_INT_RTO) {
+      switch (Index) {
+      case 1:  Probe = MSHC_PROBE_CMD1;  Expected = TRUE; break;
+      case 8:  Probe = MSHC_PROBE_CMD8;  Expected = TRUE; break;
+      case 55: Probe = MSHC_PROBE_CMD55; Expected = TRUE; break;
+      case 5:  Expected = TRUE; break;    // SDIO: no SD memory card answers
+      default: break;
+      }
+    }
+
+    DEBUG ((
+      Expected ? DEBUG_VERBOSE : DEBUG_ERROR,
+      "%a(): EFI_DEVICE_ERROR DWEMMC_RINTSTS=0x%x MmcCmd 0x%x(%d),Argument 0x%x\n",
+      __func__, Data, MmcCmd, Index, Argument
+      ));
+
+    mMshcProbeTimeouts |= Probe;
+    if (mMshcProbeTimeouts == MSHC_PROBE_ALL) {
+      DEBUG ((DEBUG_INFO, "MshcDxe: no response to CMD1, CMD8 or CMD55: no card, not probed further\n"));
+      mMshcNoCard = TRUE;
+      return EFI_NO_MEDIA;
+    }
+  } else if (Index == 1 || Index == 8 || Index == 55) {
+    // something answered: a card is there, whatever else timed out
+    mMshcProbeTimeouts = 0;
+  }
+
   return Status;
 }
 
@@ -930,6 +1018,20 @@ MshcDxeInitialize (
 
   /* Configure pins */
   GpioSetIomuxConfig (mSdmmc0IomuxConfig, ARRAY_SIZE (mSdmmc0IomuxConfig));
+  if (PcdGetBool (PcdMshcDxeCardDetect)) {
+    GpioSetIomuxConfig (mSdmmc0IomuxDetPullUpConfig, ARRAY_SIZE (mSdmmc0IomuxDetPullUpConfig));
+    //
+    // CDETECT follows SDMMC0_DET through a debounce filter of DEBNCE host
+    // clocks, 0xFFFFFF after the reset above: up to 0.7 s at 24 MHz.
+    // 0xFFFF is at most 2.7 ms at 24 MHz, under 0.5 ms at the 150 MHz of
+    // hclk; MmcDxe only looks every 200 ms anyway.  Let it settle once so
+    // that MmcDxe's first look sees the card that is in the slot.
+    //
+    MmioWrite32 (DWEMMC_DEBNCE, MSHC_CD_DEBOUNCE_CLKS);
+    MicroSecondDelay (MSHC_CD_SETTLE_US);
+    DEBUG ((DEBUG_INFO, "MshcDxe: card detect on SDMMC0_DET, CDETECT 0x%x (DEBNCE 0x%x)\n",
+            MmioRead32 (DWEMMC_CDETECT), MmioRead32 (DWEMMC_DEBNCE)));
+  }
   if (PcdGetBool (PcdMshcDxePwrEnUsed)) {
     if (!PcdGetBool (PcdMshcDxePwrEnInverted)) {
       GpioSetIomuxConfig (mSdmmc0IomuxPwrEnDefaultConfig, ARRAY_SIZE (mSdmmc0IomuxPwrEnDefaultConfig));

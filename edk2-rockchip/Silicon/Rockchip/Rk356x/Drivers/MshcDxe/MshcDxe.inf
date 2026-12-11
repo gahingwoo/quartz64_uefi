@@ -51,6 +51,7 @@
   gRk356xTokenSpaceGuid.PcdMshcDxeFifoDepth
   gRk356xTokenSpaceGuid.PcdMshcDxePwrEnUsed
   gRk356xTokenSpaceGuid.PcdMshcDxePwrEnInverted
+  gRk356xTokenSpaceGuid.PcdMshcDxeCardDetect
 
 [Depex]
   TRUE

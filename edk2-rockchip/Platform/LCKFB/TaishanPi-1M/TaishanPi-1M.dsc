@@ -144,6 +144,14 @@
   gRk356xTokenSpaceGuid.PcdMshcDxePwrEnUsed|FALSE
 
   #
+  # SDMMC0_DET is wired to the slot's card switch: the mainline tree's
+  # &sdmmc0 has neither cd-gpios nor broken-cd, only &sdmmc0_det in its
+  # pinctrl (GPIO0_A4 function 1, pull-up), so dw_mmc reads CDETECT.
+  # An empty slot is then not probed at all.
+  #
+  gRk356xTokenSpaceGuid.PcdMshcDxeCardDetect|TRUE
+
+  #
   # The DSI screen is a 480 x 800 portrait panel; the firmware's console
   # needs at least 640 x 475, so the picture is turned on its side.
   # 270: the top of the picture is at the panel's left edge (as on the
