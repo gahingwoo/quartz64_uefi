@@ -67,7 +67,6 @@ STATIC EFI_GUID  mPlatformBmStringsGuid = {
   The HII handle of PlatformBmStrings.uni, added to the HII database the
   first time it is asked for.  NULL when that failed.
 **/
-STATIC
 EFI_HII_HANDLE
 PlatformBmStrings (
   VOID
@@ -87,7 +86,6 @@ PlatformBmStrings (
   that is both a text input and an absolute pointer; the console splitter's
   own handle has both too and is left out.
 **/
-STATIC
 BOOLEAN
 PlatformHasTouchKeys (
   VOID
@@ -1198,6 +1196,11 @@ PlatformBootManagerAfterConsole (
   UINTN                         PosY;
 
   FirmwareVerLength = StrLen (PcdGetPtr (PcdFirmwareVersionString));
+
+  //
+  // If the TSADC's thermal shutdown reset the board, say so first.
+  //
+  PlatformShowOverheatNotice ();
 
   //
   // Show the splash screen.

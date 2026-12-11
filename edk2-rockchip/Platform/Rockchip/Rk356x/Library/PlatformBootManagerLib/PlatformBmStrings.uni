@@ -24,3 +24,31 @@
  */
 #string STR_BOOT_PROMPT        #language zh-Hans "\wide设置\narrow (ESC/F2)   Shell (F1)   \wide重启到\narrow MaskROM (F4)   \wide继续\narrow (Enter)"
 #string STR_BOOT_PROMPT_TOUCH  #language zh-Hans "\wide设置\narrow (ESC/F2 \wide或双指\narrow)   Shell (F1)   MaskROM (F4)   \wide继续\narrow (Enter \wide或轻点\narrow)"
+
+// The overheat notice (OverheatNotice.c), shown on the boot after the
+// TSADC's hardware thermal shutdown reset the board.  %s is a temperature
+// as "97 C" or "--"; %d degrees Celsius or seconds.  The serial console
+// always gets the en-US copy.
+#string STR_HOT_TITLE          #language en-US "OVERHEATED: THE BOARD WAS RESET"
+#string STR_HOT_LINE1          #language en-US "Last time the chip got too hot, and the hardware"
+#string STR_HOT_LINE2          #language en-US "thermal shutdown (TSHUT) reset the board."
+#string STR_HOT_TEMPS          #language en-US "Now:  CPU %s   GPU %s"
+#string STR_HOT_LIMIT          #language en-US "Shutdown limit:  %d C"
+#string STR_HOT_STILL          #language en-US "Still above %d C: power off and let it cool."
+#string STR_HOT_ADVICE         #language en-US "A heatsink or a fan keeps this from happening."
+#string STR_HOT_KEYS1          #language en-US "P  power off        R  reboot"
+#string STR_HOT_KEYS2          #language en-US "ESC/F2  Setup       Enter  continue"
+#string STR_HOT_KEYS_TOUCH     #language en-US "Two fingers  Setup  Tap  continue"
+#string STR_HOT_COUNT          #language en-US "Continuing in %d s"
+
+#string STR_HOT_TITLE          #language zh-Hans "\wide过热保护：主板已自动重启\narrow"
+#string STR_HOT_LINE1          #language zh-Hans "\wide上次运行时芯片温度过高，\narrow"
+#string STR_HOT_LINE2          #language zh-Hans "\wide硬件热保护\narrow (TSHUT) \wide已将主板复位。\narrow"
+#string STR_HOT_TEMPS          #language zh-Hans "\wide当前温度：\narrow  CPU %s   GPU %s"
+#string STR_HOT_LIMIT          #language zh-Hans "\wide保护温度：\narrow  %d C"
+#string STR_HOT_STILL          #language zh-Hans "\wide温度仍高于\narrow %d C\wide，请关机散热后再用。\narrow"
+#string STR_HOT_ADVICE         #language zh-Hans "\wide建议加装散热片或风扇。\narrow"
+#string STR_HOT_KEYS1          #language zh-Hans "P  \wide关机\narrow        R  \wide重启\narrow"
+#string STR_HOT_KEYS2          #language zh-Hans "ESC/F2  \wide设置\narrow       Enter  \wide继续\narrow"
+#string STR_HOT_KEYS_TOUCH     #language zh-Hans "\wide双指\narrow  \wide设置\narrow    \wide轻点\narrow  \wide继续\narrow"
+#string STR_HOT_COUNT          #language zh-Hans "%d \wide秒后自动继续\narrow"

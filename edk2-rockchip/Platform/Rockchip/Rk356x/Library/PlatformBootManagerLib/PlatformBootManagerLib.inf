@@ -28,6 +28,7 @@
   PlatformBm.c
   PlatformBm.h
   PlatformBmStrings.uni
+  OverheatNotice.c
 
 [Packages]
   ArmPkg/ArmPkg.dec
@@ -47,9 +48,11 @@
   DxeServicesLib
   HiiLib
   HobLib
+  IoLib
   MemoryAllocationLib
   PcdLib
   PrintLib
+  SerialPortLib
   UefiBootManagerLib
   UefiBootServicesTableLib
   UefiLib
@@ -63,6 +66,7 @@
   gEfiMdePkgTokenSpaceGuid.PcdUartDefaultParity
   gEfiMdePkgTokenSpaceGuid.PcdUartDefaultStopBits
   gEfiMdePkgTokenSpaceGuid.PcdDefaultTerminalType
+  gRk356xTokenSpaceGuid.PcdTsadcTshutTemp
 
 [Pcd]
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut
@@ -88,6 +92,7 @@
 [Protocols]
   gEfiAbsolutePointerProtocolGuid
   gEfiSimpleTextInProtocolGuid
+  gEfiSimpleTextOutProtocolGuid
   gEdkiiNonDiscoverableDeviceProtocolGuid
   gEfiBootManagerPolicyProtocolGuid
   gEfiDevicePathProtocolGuid

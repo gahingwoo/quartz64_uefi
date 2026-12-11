@@ -15,6 +15,7 @@
 #include <Library/BaseMemoryLib.h>
 #include <Library/DebugLib.h>
 #include <Library/DevicePathLib.h>
+#include <Library/HiiLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/UefiBootServicesTableLib.h>
 #include <Library/UefiLib.h>
@@ -46,5 +47,30 @@ EnableQuietBoot (
 **/
 EFI_STATUS
 DisableQuietBoot (
+  VOID
+  );
+
+/**
+  The HII handle of PlatformBmStrings.uni, NULL if it could not be added.
+**/
+EFI_HII_HANDLE
+PlatformBmStrings (
+  VOID
+  );
+
+/**
+  Is there a touch screen that acts as a keyboard?
+**/
+BOOLEAN
+PlatformHasTouchKeys (
+  VOID
+  );
+
+/**
+  On the boot after the TSADC's hardware thermal shutdown reset the board,
+  say so, and wait OVERHEAT_COUNTDOWN_S or for a key (OverheatNotice.c).
+**/
+VOID
+PlatformShowOverheatNotice (
   VOID
   );
