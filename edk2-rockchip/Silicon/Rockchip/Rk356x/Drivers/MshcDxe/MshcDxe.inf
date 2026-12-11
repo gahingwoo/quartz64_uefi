@@ -42,6 +42,9 @@
   gEfiDevicePathProtocolGuid
   gEmbeddedMmcHostProtocolGuid
 
+[Guids]
+  gEfiEventExitBootServicesGuid
+
 [Pcd]
   gRk356xTokenSpaceGuid.PcdMshcDxeBaseAddress
   gRk356xTokenSpaceGuid.PcdMshcDxeMaxClockFreqInHz

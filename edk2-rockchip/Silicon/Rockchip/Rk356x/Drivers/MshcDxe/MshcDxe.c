@@ -98,6 +98,7 @@ EFI_MMC_HOST_PROTOCOL     *gpMmcHost;
 EFI_GUID mMshcDevicePathGuid = EFI_CALLER_ID_GUID;
 STATIC UINT32 mMshcCommand;
 STATIC UINT32 mMshcArgument;
+STATIC BOOLEAN mMshcCardInitialized;    // MmcDxe has brought a card up
 
 EFI_STATUS
 MshcReadBlockData (
@@ -291,6 +292,7 @@ MshcNotifyState (
       DEBUG ((DEBUG_ERROR, "%a(): IDMAC reset timed out\n", __func__));
       return EFI_DEVICE_ERROR;
     }
+    mMshcCardInitialized = TRUE;
     break;
   case MmcIdleState:
     break;
@@ -827,6 +829,85 @@ EFI_MMC_HOST_PROTOCOL gMciHost = {
   MshcIsMultiBlock
 };
 
+//
+// Bounds for the ExitBootServices quiesce, in microseconds.  CMD0 has no
+// response and takes well under a millisecond even at 400 kHz.
+//
+#define MSHC_QUIESCE_BUSY_TIMEOUT_US    500000
+#define MSHC_QUIESCE_CMD_TIMEOUT_US     10000
+
+/**
+  Send the SD card back to the idle state and leave the controller as a
+  cold boot would: reset, card clock stopped, 1-bit bus, no DDR.
+
+  Why the card needs this here and not only in the OS: on the TaishanPi 1M
+  the card's VDD is vcc3v3_sd, RK809 SWITCH_REG2, which the mainline device
+  tree marks regulator-always-on, and SDMMC0_PWREN is not used.  Linux
+  "power cycles" the slot with mmc_power_off()/mmc_power_up() around every
+  retry, but nothing is switched, so the card keeps the state the firmware
+  left it in: selected, in the transfer state, 4-bit, high speed, its clock
+  running.  On the RK3576 boards, wired the same way, Linux then failed
+  ACMD41 with "Card stuck being busy" at every retry.
+
+    1. Let a write in programming finish (STATUS.data_busy clear).
+    2. Reset controller, FIFO and DMA, so no transfer state machine is
+       still running, and resynchronise the CIU clock registers.
+    3. CMD0 (GO_IDLE_STATE) as a stop/abort command, no response, as
+       dw_mci_prepare_command() sends it.  Without a power switch this is
+       the only card reset there is; it takes the card to idle from every
+       state but inactive, back to 1-bit and default speed.
+    4. Card clock off, 1-bit bus, UHS register back to its reset value.
+
+  Every step is bounded; one that times out is reported and the next one
+  still runs, so a missing or wedged card cannot hang ExitBootServices.
+  PWREN is left as it is.
+**/
+STATIC
+VOID
+EFIAPI
+MshcExitBootServices (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
+  )
+{
+  if (!mMshcCardInitialized) {
+    return;
+  }
+
+  if (!MshcPoll (DWEMMC_STATUS, DWEMMC_STS_DATA_BUSY, 0, MSHC_QUIESCE_BUSY_TIMEOUT_US)) {
+    DEBUG ((DEBUG_WARN, "MshcDxe: EBS: card still busy (DAT0 low)\n"));
+  }
+
+  MmioWrite32 (DWEMMC_CTRL, DWEMMC_CTRL_RESET_ALL);
+  if (!MshcPoll (DWEMMC_CTRL, DWEMMC_CTRL_RESET_ALL, 0, MSHC_QUIESCE_CMD_TIMEOUT_US)) {
+    DEBUG ((DEBUG_WARN, "MshcDxe: EBS: controller reset did not complete\n"));
+  }
+
+  MmioWrite32 (DWEMMC_RINTSTS, ~0);
+  MmioWrite32 (DWEMMC_CMDARG, 0);
+  MmioWrite32 (DWEMMC_CMD, BIT_CMD_WAIT_PRVDATA_COMPLETE | BIT_CMD_UPDATE_CLOCK_ONLY | BIT_CMD_START);
+  MshcPoll (DWEMMC_CMD, BIT_CMD_START, 0, MSHC_QUIESCE_CMD_TIMEOUT_US);
+
+  MmioWrite32 (DWEMMC_RINTSTS, ~0);
+  MmioWrite32 (DWEMMC_CMDARG, 0);
+  MmioWrite32 (DWEMMC_CMD, MMC_INDX (0) | BIT_CMD_STOP_ABORT_CMD | BIT_CMD_USE_HOLD_REG | BIT_CMD_START);
+  if (!MshcPoll (DWEMMC_RINTSTS, DWEMMC_INT_CMD_DONE, DWEMMC_INT_CMD_DONE, MSHC_QUIESCE_CMD_TIMEOUT_US)) {
+    DEBUG ((DEBUG_WARN, "MshcDxe: EBS: CMD0 not sent\n"));
+  }
+
+  MmioWrite32 (DWEMMC_RINTSTS, ~0);
+  MmioWrite32 (DWEMMC_CLKENA, 0);
+  MmioWrite32 (DWEMMC_CMD, BIT_CMD_WAIT_PRVDATA_COMPLETE | BIT_CMD_UPDATE_CLOCK_ONLY | BIT_CMD_START);
+  if (!MshcPoll (DWEMMC_CMD, BIT_CMD_START, 0, MSHC_QUIESCE_CMD_TIMEOUT_US)) {
+    DEBUG ((DEBUG_WARN, "MshcDxe: EBS: card clock did not stop\n"));
+  }
+
+  MmioWrite32 (DWEMMC_CTYPE, 0);
+  MmioWrite32 (DWEMMC_UHSREG, 0);
+
+  DEBUG ((DEBUG_INFO, "MshcDxe: EBS: SD card sent to idle, controller reset\n"));
+}
+
 EFI_STATUS
 MshcDxeInitialize (
   IN EFI_HANDLE         ImageHandle,
@@ -835,6 +916,7 @@ MshcDxeInitialize (
 {
   EFI_STATUS    Status;
   EFI_HANDLE    Handle;
+  EFI_EVENT     Event;
 
   Handle = NULL;
 
@@ -873,6 +955,18 @@ MshcDxeInitialize (
                   NULL
                   );
   ASSERT_EFI_ERROR (Status);
+
+  Status = gBS->CreateEventEx (
+                  EVT_NOTIFY_SIGNAL,
+                  TPL_NOTIFY,
+                  MshcExitBootServices,
+                  NULL,
+                  &gEfiEventExitBootServicesGuid,
+                  &Event
+                  );
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_ERROR, "MshcDxe: no ExitBootServices event: %r\n", Status));
+  }
 
   return EFI_SUCCESS;
 }
