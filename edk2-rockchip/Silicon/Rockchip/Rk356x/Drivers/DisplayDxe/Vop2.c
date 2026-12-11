@@ -344,3 +344,62 @@ Vop2CheckWindow (
     Vop2LogScanout (Tag, Port);
     return FALSE;
 }
+
+/*
+ * Video port interrupts (mainline rockchip_drm_vop2.h): RK3568_VP_INT_CLR
+ * and RK3568_VP_INT_RAW_STATUS, 0x10 apart per port; VP_INT_DSP_HOLD_VALID
+ * is raised when a standby the port was given has taken effect.
+ */
+#define VOP2_PORTn_INTR_CLR(n)          (VOP2_PORT0_INTR_CLR + (n) * 0x10)
+#define VOP2_PORTn_INTR_RAW_STATUS(n)   (VOP2_PORT0_INTR_RAW_STATUS + (n) * 0x10)
+#define VOP2_PORT_INTR_DSP_HOLD_VALID   BIT6
+#define VOP2_DSP_HOLD_TIMEOUT_US        50000
+#define VOP2_DSP_HOLD_POLL_US           100
+
+BOOLEAN
+Vop2Stop (
+    IN UINT32 Port
+    )
+{
+    UINT32 Waited;
+    BOOLEAN Held;
+
+    ASSERT (Port <= 2);
+
+    Vop2LogScanout ("stop (before)", Port);
+
+    /*
+     * 1. Esmart0, the only window this driver uses, off.  Window
+     *    registers are shadowed: the config done below latches it.
+     */
+    MmioAnd32 (VOP2_ESMART_REGION0_MST_CTL (0), ~VOP2_ESMART_REGION0_MST_CTL_MST_ENABLE);
+
+    /*
+     * 2. The port to standby, as vop2_crtc_atomic_disable () writes it:
+     *    the whole register, STANDBY alone.  It takes effect at the end of
+     *    the current frame, which DSP_HOLD_VALID reports in the raw status
+     *    (no interrupt enable needed); cleared before and after.
+     */
+    MmioWrite32 (VOP2_PORTn_INTR_CLR (Port), (VOP2_PORT_INTR_DSP_HOLD_VALID << 16) | VOP2_PORT_INTR_DSP_HOLD_VALID);
+    MmioWrite32 (VOP2_POSTn_DSP_CTRL (Port), VOP2_POSTn_DSP_CTRL_VOP_STANDBY_EN_IMD);
+    MmioWrite32 (VOP2_SYS_REG_CFG_DONE,
+                 VOP2_SYS_REG_CFG_DONE_SW_GLOBAL_REGDONE_EN |
+                 (VOP2_SYS_REG_CFG_DONE_REG_LOAD_GLOBAL0_EN << Port));
+
+    Held = FALSE;
+    for (Waited = 0; Waited < VOP2_DSP_HOLD_TIMEOUT_US; Waited += VOP2_DSP_HOLD_POLL_US) {
+        if ((MmioRead32 (VOP2_PORTn_INTR_RAW_STATUS (Port)) & VOP2_PORT_INTR_DSP_HOLD_VALID) != 0) {
+            Held = TRUE;
+            break;
+        }
+        MicroSecondDelay (VOP2_DSP_HOLD_POLL_US);
+    }
+
+    MmioWrite32 (VOP2_PORTn_INTR_CLR (Port), (VOP2_PORT_INTR_DSP_HOLD_VALID << 16) | VOP2_PORT_INTR_DSP_HOLD_VALID);
+
+    DEBUG ((Held ? DEBUG_INFO : DEBUG_ERROR, "Vop2Stop(): VP%u standby %a after %u us\n",
+            Port, Held ? "confirmed" : "NOT confirmed", Waited));
+    Vop2LogScanout ("stop (after)", Port);
+
+    return Held;
+}

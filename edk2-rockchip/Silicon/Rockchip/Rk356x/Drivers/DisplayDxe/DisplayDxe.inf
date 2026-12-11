@@ -41,6 +41,7 @@
   MdeModulePkg/MdeModulePkg.dec
   ArmPkg/ArmPkg.dec
   Silicon/Rockchip/Rk356x/Rk356x.dec
+  Platform/Rockchip/Rk356x/Rk356x.dec
 
 [LibraryClasses]
   BaseLib
@@ -55,6 +56,7 @@
   CruLib
   GpioLib
   DsiPanelLib
+  FdtLib
 
 [Protocols]
   gEfiLoadedImageProtocolGuid
@@ -75,10 +77,12 @@
   gRk356xTokenSpaceGuid.PcdDisplayScanoutBase
   gRk356xTokenSpaceGuid.PcdDisplayScanoutWidth
   gRk356xTokenSpaceGuid.PcdDisplayScanoutHeight
+  gRk356xTokenSpaceGuid.PcdFdtForceGop
 
 [Guids]
   gEfiAcpi20TableGuid                           # SOMETIMES_CONSUMES
   gEfiEventExitBootServicesGuid
+  gFdtTableGuid                                 # SOMETIMES_CONSUMES
 
 [Depex]
   gEfiCpuArchProtocolGuid

@@ -16,7 +16,11 @@
 #include "DwMipiDsi.h"
 #include <Library/CruLib.h>
 #include <Library/DsiPanelLib.h>
+#include <Library/FdtLib.h>
+#include <IndustryStandard/Rk356x.h>
+#include <ConfigVars.h>
 #include <Guid/Acpi.h>
+#include <Guid/Fdt.h>
 #include <Guid/EventGroup.h>
 #include <IndustryStandard/PeImage.h>
 #include <Protocol/FirmwareVolume2.h>
@@ -102,6 +106,7 @@ STATIC UINTN                mRotateTicks;
 STATIC UINT64               mBandSum[ROTATE_MAX_BANDS];
 STATIC UINTN                mDirectDepth;  // images running that may write the framebuffer
 STATIC BOOLEAN              mExited;       // ExitBootServices
+STATIC BOOLEAN              mLinuxStarted; // the image being started is a Linux kernel
 STATIC BOOLEAN              mRotateTimed;  // the cost has been logged
 STATIC EFI_HANDLE           mController;
 STATIC EFI_IMAGE_START      mOriginalStartImage;
@@ -1152,13 +1157,18 @@ DisplayStartImage (
   BOOLEAN                    Direct;
   BOOLEAN                    Switched;
   BOOLEAN                    WatchBefore;
+  BOOLEAN                    WasLinux;
 
   Direct      = FALSE;
   Switched    = FALSE;
   WatchBefore = mTextWatch;
+  WasLinux    = mLinuxStarted;
   if (!mExited && (gDisplayProto.Mode != NULL) &&
       !EFI_ERROR (gBS->HandleProtocol (ImageHandle, &gEfiLoadedImageProtocolGuid, (VOID **)&Image)))
   {
+    // For DisplayExitBootServices: the EFI stub calls it from in here
+    mLinuxStarted = DisplayImageIsLinux (Image);
+
     Direct = DisplayImageIsDirect (Image);
     Reason = Direct ? DisplayImageWantsNative (Image) : DisplayNativeNo;
     if (Direct && DisplayShadowActive () && (Reason != DisplayNativeNo)) {
@@ -1186,6 +1196,11 @@ DisplayStartImage (
 
   Status = mOriginalStartImage (ImageHandle, ExitDataSize, ExitData);
 
+  if (!mExited) {
+    // it returned: whoever started it (GRUB, Ventoy, the boot manager) runs again
+    mLinuxStarted = WasLinux;
+  }
+
   if (Direct && !mExited) {
     mDirectDepth--;
 
@@ -1204,6 +1219,136 @@ DisplayStartImage (
   }
 
   return Status;
+}
+
+/**
+  Is a node of this compatible enabled in the device tree the OS gets?
+  "okay", "ok" or no status at all means enabled.  With Base not 0, only
+  the node whose first reg entry is at Base counts (#address-cells 2, as
+  everywhere in the RK356x tree).
+**/
+STATIC
+BOOLEAN
+DisplayFdtHasEnabled (
+  IN CONST VOID   *Fdt,
+  IN CONST CHAR8  *Compatible,
+  IN UINT64       Base
+  )
+{
+  INT32         Node;
+  CONST CHAR8   *Status;
+  CONST UINT32  *Reg;
+  INT32         Length;
+
+  for (Node = FdtNodeOffsetByCompatible (Fdt, -1, Compatible);
+       Node >= 0;
+       Node = FdtNodeOffsetByCompatible (Fdt, Node, Compatible))
+  {
+    if (Base != 0) {
+      Reg = FdtGetProp (Fdt, Node, "reg", &Length);
+      if ((Reg == NULL) || (Length < 8) ||
+          (LShiftU64 (Fdt32ToCpu (Reg[0]), 32) + Fdt32ToCpu (Reg[1]) != Base))
+      {
+        continue;
+      }
+    }
+
+    Status = FdtGetProp (Fdt, Node, "status", &Length);
+    if ((Status == NULL) ||
+        (AsciiStrCmp (Status, "okay") == 0) ||
+        (AsciiStrCmp (Status, "ok") == 0))
+    {
+      return TRUE;
+    }
+  }
+
+  return FALSE;
+}
+
+/**
+  Handing the screen over to Linux's own display driver.
+
+  rockchip-drm does not read the hardware state at probe: it believes the
+  video port is off.  Until its first modeset Esmart0 keeps fetching this
+  firmware's framebuffer, and vop2_enable () turns the VOP IOMMU on
+  underneath that DMA.  On the RK3576 TaishanPi 3M with HDMI, Armbian
+  boots then logged "rk_iommu ...: Enable stall request timed out" and
+  POST_BUF_EMPTY, until the RK3576 firmware stopped the port at
+  ExitBootServices (5 clean boots out of 5); Francesco Pavone reported the
+  same on RK3588.  The RK356x VOP2 and its IOMMU (vop_mmu) work the same
+  way.  A U-Boot boot hands Linux a port in standby with no window, so that
+  is what it gets here.
+
+  Only when all of these hold:
+   - a Linux kernel (EFI stub) is the image that exits boot services, as
+     DisplayStartImage saw it; Windows, GRUB, Ventoy and other loaders are
+     not, and keep the scan-out;
+   - Force UEFI GOP Display is not in effect (On, or Auto with the DSI
+     screen driven): then Linux keeps the firmware's framebuffer as a
+     simple-framebuffer;
+   - the device tree the kernel gets (the one installed now, which may be
+     a loader's own) has the VOP enabled and the interface the port feeds:
+     dw-hdmi for HDMI, the DSI host the panel is on for DSI.  Otherwise a
+     kernel with efifb or simpledrm draws into this scan-out, and
+     stopping it would leave the screen dark.
+  No device tree (ACPI) means no handoff either.  The HDMI controller, the
+  DSI host and the clocks are left as they are; Linux resets and
+  reprograms them.
+**/
+STATIC
+VOID
+DisplayHandoffToLinux (
+  VOID
+  )
+{
+  VOID     *Fdt;
+  UINT32   Port;
+  UINT8    ForceGop;
+  BOOLEAN  Driver;
+
+  if ((mFbBase == 0) || (mUseDsi && !mHwReady)) {
+    return;
+  }
+
+  ForceGop = PcdGet8 (PcdFdtForceGop);
+  if ((ForceGop == FDT_FORCE_GOP_ON) ||
+      ((ForceGop == FDT_FORCE_GOP_AUTO_DSI) && mUseDsi))
+  {
+    DEBUG ((DEBUG_INFO, "Display: handoff: Force UEFI GOP Display is in effect (%u), left scanning\n", ForceGop));
+    return;
+  }
+
+  if (EFI_ERROR (EfiGetSystemConfigurationTable (&gFdtTableGuid, &Fdt)) ||
+      (Fdt == NULL) || (FdtCheckHeader (Fdt) != 0))
+  {
+    DEBUG ((DEBUG_INFO, "Display: handoff: no device tree, left scanning\n"));
+    return;
+  }
+
+  if (!DisplayFdtHasEnabled (Fdt, "rockchip,rk3566-vop", 0) &&
+      !DisplayFdtHasEnabled (Fdt, "rockchip,rk3568-vop", 0))
+  {
+    DEBUG ((DEBUG_INFO, "Display: handoff: the VOP is disabled in the device tree, left scanning\n"));
+    return;
+  }
+
+  if (mUseDsi) {
+    Port   = mDsiPanel.VideoPort;
+    Driver = DisplayFdtHasEnabled (Fdt, "rockchip,rk3568-mipi-dsi", DSI_BASE (mDsiPanel.DsiIndex));
+  } else {
+    Port   = 0;
+    Driver = DisplayFdtHasEnabled (Fdt, "rockchip,rk3568-dw-hdmi", HDMI_BASE);
+  }
+
+  if (!Driver) {
+    DEBUG ((DEBUG_INFO, "Display: handoff: no enabled %a node in the device tree, VP%u left scanning\n",
+            mUseDsi ? "MIPI DSI" : "HDMI", Port));
+    return;
+  }
+
+  DEBUG ((DEBUG_INFO, "Display: handoff to Linux's driver (%a): stopping VP%u\n",
+          mUseDsi ? "MIPI DSI" : "HDMI", Port));
+  Vop2Stop (Port);
 }
 
 /**
@@ -1233,11 +1378,14 @@ DisplayExitBootServices (
   mExited        = TRUE;
 
   DisplayCheckScanout ("ExitBootServices");
+
+  if (mLinuxStarted) {
+    DisplayHandoffToLinux ();
+  }
 }
 
 /**
-  A portrait panel: the turned mode and the panel's own, the timer, the
-  StartImage wrapper and the end of boot services.
+  A portrait panel: the timer that turns the picture.
 **/
 STATIC
 VOID
@@ -1246,11 +1394,28 @@ DisplaySetupTurned (
   )
 {
   EFI_STATUS  Status;
-  EFI_TPL     Tpl;
 
   Status = gBS->CreateEvent (EVT_TIMER | EVT_NOTIFY_SIGNAL, TPL_CALLBACK, DisplayRotateTick, NULL, &mRotateTimer);
   if (EFI_ERROR (Status)) {
     mRotateTimer = NULL;
+  }
+}
+
+/**
+  Every screen: the StartImage wrapper (the mode a loader gets, and which
+  image is a Linux kernel).  Once only, as wrapping StartImage twice would
+  make the wrapper call itself.
+**/
+STATIC
+VOID
+DisplayWrapStartImage (
+  VOID
+  )
+{
+  EFI_TPL  Tpl;
+
+  if (mOriginalStartImage != NULL) {
+    return;
   }
 
   //
@@ -1454,6 +1619,8 @@ DriverStart (
     DisplaySetupTurned ();
     DisplayRotateMeasure ();
   }
+
+  DisplayWrapStartImage ();
 
   // Every output: the turned picture's last frame, and the scanout logged
   if (mExitBootServicesEvent == NULL) {

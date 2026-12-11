@@ -56,4 +56,20 @@ Vop2CheckWindow (
   IN UINT32                   Port
   );
 
+/**
+  Stop the scan-out Vop2SetMode started on video port Port: Esmart0 off and
+  the port in standby, waiting (at most 50 ms) for the end of the frame.
+
+  For an OS whose own display driver takes the VOP over: until its first
+  modeset the window would keep fetching the firmware's framebuffer, and
+  the driver turns the VOP IOMMU on underneath that DMA.
+
+  @retval TRUE   The port reported that the standby took effect.
+  @retval FALSE  It did not within the bound.
+**/
+BOOLEAN
+Vop2Stop (
+  IN UINT32                   Port
+  );
+
 #endif /* _VOP2_H_ */
