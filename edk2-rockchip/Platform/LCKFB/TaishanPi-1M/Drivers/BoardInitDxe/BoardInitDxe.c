@@ -541,6 +541,70 @@ BoardInitGmac1 (
 }
 
 /*
+ * I2S1 to the RK809 codec, for Windows (DSDT I2S1 RKCP6004 with
+ * rk3xi2sbus + csaudiork3x, CODC RKCP6809 with rk809codec, DMA1
+ * ARMH0330 with pl330dma). In Device Tree mode Linux's
+ * rockchip-i2s-tdm and the CRU driver do all of this, so it runs only
+ * when the ACPI tables are installed.
+ *
+ *   pins      i2s1m0_mclk GPIO1 PA2, _sclktx PA3, _lrcktx PA5, _sdo0 PA7,
+ *             _sdi0 PB3, all function 1, no pull (rk3568-pinctrl.dtsi; the
+ *             board's &i2s1_8ch pinctrl and the PMIC node's i2s1m0_mclk);
+ *             M0 selected by GRF_IOFUNC_SEL4 (0x0310) bits [11:10] = 0
+ *             (pinctrl-rockchip.c rk3568_mux_route_data)
+ *   clocks    (clk-rk3568.c) clk_i2s1_8ch_tx_src: CLKSEL_CON15 [9:8] = 0
+ *             gpll, [6:0] = 0 divide by 1 (rk356x-base.dtsi assigns it
+ *             1188 MHz); clk_i2s1_8ch_tx: [11:10] = 1, the fractional
+ *             divider; i2s1_mclkout_tx: [15] = 0, from clk_i2s1_8ch_tx.
+ *             CLKSEL_CON16 = 128 / 12375: 1188 MHz -> 12.288 MHz, 256 fs
+ *             at 48 kHz (mclk-fs 256 in the board DT). Gates CLKGATE_CON6
+ *             bits 8..11 (tx src, frac, mclk tx, mclkout tx) and
+ *             CLKGATE_CON5 bit 11 (hclk_i2s1_8ch) opened.
+ *   GRF       rockchip,trcm-sync-tx-only as rockchip_i2s_tdm.c applies it
+ *             (rk3568_txrx_config): SOC_CON1 (0x0504) bit 5 = 1, MCLK out
+ *             from TX; SOC_CON2 (0x0508) bit 1 = 1, I2S1 MCLK TX output.
+ *
+ * GPLL is assumed at 1188 MHz (what the loader sets and the DT assigns);
+ * its PLL registers are logged so the board test can check.
+ */
+STATIC CONST GPIO_IOMUX_CONFIG mI2s1M0Iomux[] = {
+  { "i2s1m0_mclk",   1, GPIO_PIN_PA2, 1, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "i2s1m0_sclktx", 1, GPIO_PIN_PA3, 1, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "i2s1m0_lrcktx", 1, GPIO_PIN_PA5, 1, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "i2s1m0_sdo0",   1, GPIO_PIN_PA7, 1, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "i2s1m0_sdi0",   1, GPIO_PIN_PB3, 1, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+};
+
+#define GRF_IOFUNC_SEL4           (SYS_GRF + 0x0310)
+#define  GRF_I2S1_IOMUX_MASK      (0x3U << 10)
+#define GRF_SOC_CON1              (SYS_GRF + 0x0504)
+#define  GRF_I2S1_MCLKOUT_FROM_TX BIT5
+#define GRF_SOC_CON2              (SYS_GRF + 0x0508)
+#define  GRF_I2S1_MCLK_TX_OE      BIT1
+
+STATIC
+VOID
+BoardInitAudio (
+  VOID
+  )
+{
+  MmioWrite32 (GRF_IOFUNC_SEL4, GRF_I2S1_IOMUX_MASK << 16);
+  GpioSetIomuxConfig (mI2s1M0Iomux, ARRAY_SIZE (mI2s1M0Iomux));
+
+  MmioWrite32 (CRU_GATE_CON (5), BIT11 << 16);
+  MmioWrite32 (CRU_GATE_CON (6), (0xFU << 8) << 16);
+  MmioWrite32 (CRU_CLKSEL_CON (16), (128U << 16) | 12375U);
+  MmioWrite32 (CRU_CLKSEL_CON (15), 0x8F7F0400U);
+
+  MmioWrite32 (GRF_SOC_CON1, (GRF_I2S1_MCLKOUT_FROM_TX << 16) | GRF_I2S1_MCLKOUT_FROM_TX);
+  MmioWrite32 (GRF_SOC_CON2, (GRF_I2S1_MCLK_TX_OE << 16) | GRF_I2S1_MCLK_TX_OE);
+
+  DEBUG ((DEBUG_INFO, "BOARD: I2S1 audio (ACPI mode): GPLL_CON0/1=0x%08x/0x%08x CLKSEL_CON15=0x%08x CON16=0x%08x\n",
+          MmioRead32 (CRU_PLL_CON0 (CRU_GPLL)), MmioRead32 (CRU_PLL_CON1 (CRU_GPLL)),
+          MmioRead32 (CRU_CLKSEL_CON (15)), MmioRead32 (CRU_CLKSEL_CON (16))));
+}
+
+/*
  * The RK809's power key for Windows (DSDT \_SB.I2C0.PWRK, RKCP809B).
  * PWRON goes to the PMIC, not to the SoC; the PMIC reports a press and a
  * release as PWRON_FALL and PWRON_RISE, INT_STS_REG0 (0xf8) bits 0 and 1
@@ -661,6 +725,7 @@ BoardWirelessEndOfDxe (
     mAcpiMode = TRUE;
     BoardInitWireless ();
     BoardPwrKeyPin ();
+    BoardInitAudio ();
     break;
   default:
     break;
