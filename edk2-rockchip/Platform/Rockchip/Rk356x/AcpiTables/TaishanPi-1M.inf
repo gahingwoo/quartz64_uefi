@@ -18,6 +18,7 @@
 
 [Sources]
   TaishanPi-1M/Dsdt.asl
+  CpuIdleWfi.asl
   Dbg2.aslc
   Fadt.aslc
   Gtdt.aslc
