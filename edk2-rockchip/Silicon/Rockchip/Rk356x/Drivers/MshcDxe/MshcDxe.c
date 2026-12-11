@@ -32,6 +32,45 @@
 #define DWEMMC_DMA_BUF_SIZE             (512 * 8)
 #define DWEMMC_MAX_DESC_PAGES           512
 
+//
+// Bounds for polling the controller, in microseconds.  An SD card may hold
+// DAT0 low (STATUS.data_busy) for up to 250 ms after a write, 500 ms for
+// SDXC; a command, a clock update or a reset takes well under 10 ms.  A
+// card that is removed or wedged now fails the request instead of hanging
+// the firmware in a loop.
+//
+#define MSHC_BUSY_TIMEOUT_US            1000000
+#define MSHC_CMD_TIMEOUT_US             1000000
+#define MSHC_RESET_TIMEOUT_US           100000
+
+/**
+  Poll a register until (Value & Mask) == Expected, for at most TimeoutUs.
+
+  @retval TRUE   The condition was met.
+  @retval FALSE  It was not, within the bound.
+**/
+STATIC
+BOOLEAN
+MshcPoll (
+  IN UINTN   Address,
+  IN UINT32  Mask,
+  IN UINT32  Expected,
+  IN UINT32  TimeoutUs
+  )
+{
+  UINT32  Elapsed;
+
+  for (Elapsed = 0; Elapsed < TimeoutUs; Elapsed++) {
+    if ((MmioRead32 (Address) & Mask) == Expected) {
+      return TRUE;
+    }
+
+    MicroSecondDelay (1);
+  }
+
+  return (MmioRead32 (Address) & Mask) == Expected;
+}
+
 STATIC CONST GPIO_IOMUX_CONFIG mSdmmc0IomuxConfig[] = {
   { "sdmmc0_d0",          1, GPIO_PIN_PD5, 1, GPIO_PIN_PULL_UP, GPIO_PIN_DRIVE_2 },
   { "sdmmc0_d1",          1, GPIO_PIN_PD6, 1, GPIO_PIN_PULL_UP, GPIO_PIN_DRIVE_2 },
@@ -132,12 +171,13 @@ MshcUpdateClock (
   )
 {
   UINT32 Data;
+  UINT32 Elapsed;
 
   /* CMD_UPDATE_CLK */
   Data = BIT_CMD_WAIT_PRVDATA_COMPLETE | BIT_CMD_UPDATE_CLOCK_ONLY |
          BIT_CMD_START;
   MmioWrite32 (DWEMMC_CMD, Data);
-  while (1) {
+  for (Elapsed = 0; ; Elapsed++) {
     Data = MmioRead32 (DWEMMC_CMD);
     if (!(Data & CMD_START_BIT)) {
       break;
@@ -147,6 +187,11 @@ MshcUpdateClock (
       Print (L"failed to update mmc clock frequency\n");
       return EFI_DEVICE_ERROR;
     }
+    if (Elapsed >= MSHC_CMD_TIMEOUT_US) {
+      DEBUG ((DEBUG_ERROR, "%a(): clock update timed out\n", __func__));
+      return EFI_TIMEOUT;
+    }
+    MicroSecondDelay (1);
   }
   return EFI_SUCCESS;
 }
@@ -156,7 +201,7 @@ MshcSetClock (
   IN UINTN                     ClockFreq
   )
 {
-  UINT32 Divider, Rate, Data;
+  UINT32 Divider, Rate;
   EFI_STATUS Status;
   BOOLEAN Found = FALSE;
 
@@ -178,25 +223,28 @@ MshcSetClock (
   DEBUG ((DEBUG_INFO, "MshcSetClock(): ClockFreq = %lu Hz, Rate = %lu Hz, Divider = %u\n", ClockFreq, Rate, Divider));
 
   // Wait until MMC is idle
-  do {
-    Data = MmioRead32 (DWEMMC_STATUS);
-  } while (Data & DWEMMC_STS_DATA_BUSY);
+  if (!MshcPoll (DWEMMC_STATUS, DWEMMC_STS_DATA_BUSY, 0, MSHC_BUSY_TIMEOUT_US)) {
+    DEBUG ((DEBUG_ERROR, "%a(): card busy, clock not changed\n", __func__));
+    return EFI_TIMEOUT;
+  }
 
   // Disable MMC clock first
   MmioWrite32 (DWEMMC_CLKENA, 0);
   Status = MshcUpdateClock ();
-  ASSERT (!EFI_ERROR (Status));
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
 
   MmioWrite32 (DWEMMC_CLKDIV, Divider);
   Status = MshcUpdateClock ();
-  ASSERT (!EFI_ERROR (Status));
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
 
   // Enable MMC clock
   MmioWrite32 (DWEMMC_CLKENA, 1);
   MmioWrite32 (DWEMMC_CLKSRC, 0);
-  Status = MshcUpdateClock ();
-  ASSERT (!EFI_ERROR (Status));
-  return EFI_SUCCESS;
+  return MshcUpdateClock ();
 }
 
 EFI_STATUS
@@ -217,14 +265,17 @@ MshcNotifyState (
     // If device already turn on then restart it
     Data = DWEMMC_CTRL_RESET_ALL;
     MmioWrite32 (DWEMMC_CTRL, Data);
-    do {
-      // Wait until reset operation finished
-      Data = MmioRead32 (DWEMMC_CTRL);
-    } while (Data & DWEMMC_CTRL_RESET_ALL);
+    // Wait until reset operation finished
+    if (!MshcPoll (DWEMMC_CTRL, DWEMMC_CTRL_RESET_ALL, 0, MSHC_RESET_TIMEOUT_US)) {
+      DEBUG ((DEBUG_ERROR, "%a(): controller reset timed out\n", __func__));
+      return EFI_DEVICE_ERROR;
+    }
 
     // Setup clock that could not be higher than 400KHz.
     Status = MshcSetClock (400000);
-    ASSERT (!EFI_ERROR (Status));
+    if (EFI_ERROR (Status)) {
+      return Status;
+    }
     // Wait clock stable
     MicroSecondDelay (100);
 
@@ -236,9 +287,10 @@ MshcNotifyState (
     MmioWrite32 (DWEMMC_BMOD, DWEMMC_IDMAC_SWRESET);
 
     MmioWrite32 (DWEMMC_BLKSIZ, DWEMMC_BLOCK_SIZE);
-    do {
-      Data = MmioRead32 (DWEMMC_BMOD);
-    } while (Data & DWEMMC_IDMAC_SWRESET);
+    if (!MshcPoll (DWEMMC_BMOD, DWEMMC_IDMAC_SWRESET, 0, MSHC_RESET_TIMEOUT_US)) {
+      DEBUG ((DEBUG_ERROR, "%a(): IDMAC reset timed out\n", __func__));
+      return EFI_DEVICE_ERROR;
+    }
     break;
   case MmcIdleState:
     break;
@@ -300,6 +352,7 @@ SendCommand (
   )
 {
   UINT32      Data, ErrMask;
+  UINT32      Elapsed;
   EFI_STATUS  Status = EFI_SUCCESS;
 
   // Not entirely sure why this is needed, but it helps at least one uSD card in my
@@ -308,10 +361,11 @@ SendCommand (
   MicroSecondDelay (100);
   
   // Wait until MMC is idle
-  do {
-    Data = MmioRead32 (DWEMMC_STATUS);
-  } while (Data & DWEMMC_STS_DATA_BUSY);
-  
+  if (!MshcPoll (DWEMMC_STATUS, DWEMMC_STS_DATA_BUSY, 0, MSHC_BUSY_TIMEOUT_US)) {
+    DEBUG ((DEBUG_ERROR, "%a(): card busy, CMD%u not sent\n", __func__, MmcCmd & 0x3f));
+    return EFI_TIMEOUT;
+  }
+
   MmioWrite32 (DWEMMC_RINTSTS, ~0);
   MmioWrite32 (DWEMMC_CMDARG, Argument);
   MmioWrite32 (DWEMMC_CMD, MmcCmd);
@@ -319,7 +373,13 @@ SendCommand (
   ErrMask = DWEMMC_INT_EBE | DWEMMC_INT_HLE | DWEMMC_INT_RTO |
             DWEMMC_INT_RCRC | DWEMMC_INT_RE;
   ErrMask |= DWEMMC_INT_DCRC | DWEMMC_INT_DRT | DWEMMC_INT_SBE;
+  Elapsed = 0;
   do {
+    if (Elapsed++ >= MSHC_CMD_TIMEOUT_US) {
+      DEBUG ((DEBUG_ERROR, "%a(): CMD%u never completed, RINTSTS=0x%x\n",
+        __func__, MmcCmd & 0x3f, MmioRead32 (DWEMMC_RINTSTS)));
+      return EFI_TIMEOUT;
+    }
     MicroSecondDelay(1);
     Data = MmioRead32 (DWEMMC_RINTSTS);
 
@@ -526,9 +586,10 @@ MshcReadBlockData (
   ASSERT ((mMshcCommand & BIT_CMD_WRITE) == BIT_CMD_READ);
 
   if (mMshcCommand & BIT_CMD_WAIT_PRVDATA_COMPLETE) {
-    do {
-      Data = MmioRead32 (DWEMMC_STATUS);
-    } while (Data & DWEMMC_STS_DATA_BUSY);
+    if (!MshcPoll (DWEMMC_STATUS, DWEMMC_STS_DATA_BUSY, 0, MSHC_BUSY_TIMEOUT_US)) {
+      DEBUG ((DEBUG_ERROR, "%a(): CMD=%d card busy\n", __func__, mMshcCommand & 0x3f));
+      return EFI_DEVICE_ERROR;
+    }
   }
 
   if ((mMshcCommand & BIT_CMD_STOP_ABORT_CMD) || (mMshcCommand & BIT_CMD_DATA_EXPECTED)) {
@@ -621,13 +682,11 @@ MshcWriteBlockData (
   ASSERT ((mMshcCommand & BIT_CMD_WRITE) == BIT_CMD_WRITE);
 
   if (mMshcCommand & BIT_CMD_WAIT_PRVDATA_COMPLETE) {
-    TimeOut = 100000;
-    do {
-      Data = MmioRead32 (DWEMMC_STATUS);
-      TimeOut--;
-    } while ((Data & DWEMMC_STS_DATA_BUSY) && (TimeOut > 0));
-
-    if (TimeOut == 0) {
+    //
+    // Timed, not counted: 100000 bare register reads were a few ms, less
+    // than the 250 ms an SD card may stay busy programming a write.
+    //
+    if (!MshcPoll (DWEMMC_STATUS, DWEMMC_STS_DATA_BUSY, 0, MSHC_BUSY_TIMEOUT_US)) {
         DEBUG ((DEBUG_ERROR, "%a():  CMD=%d Timeout waiting for DWEMMC_STATUS DWEMMC_STS_DATA_BUSY\n", __func__, mMshcCommand&0x3f));
         return EFI_DEVICE_ERROR;
     }
@@ -675,13 +734,22 @@ MshcWriteBlockData (
     MmioWrite32(DWEMMC_DATA, *DataBuffer++);
   }
 
+  TimeOut = 0;
   do {
     Mask = MmioRead32(DWEMMC_RINTSTS);
     if (Mask & (MMC_DATA_ERROR_FLAGS)) {
       DEBUG((DEBUG_ERROR, "SdmmcWriteData error, RINTSTS = 0x%08x\n", Mask));
       return EFI_DEVICE_ERROR;
-    }	
-  } while (!(Mask & DWEMMC_INT_DTO));
+    }
+    if (Mask & DWEMMC_INT_DTO) {
+      break;
+    }
+    if (TimeOut++ >= MSHC_CMD_TIMEOUT_US) {
+      DEBUG((DEBUG_ERROR, "SdmmcWriteData: no data transfer over, RINTSTS = 0x%08x\n", Mask));
+      return EFI_DEVICE_ERROR;
+    }
+    MicroSecondDelay (1);
+  } while (TRUE);
 
   return EFI_SUCCESS;
 }
