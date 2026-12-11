@@ -612,8 +612,8 @@ BoardInitAudio (
  * rk8xx-core.c rk817_irq_chip: mask registers 0xf9/0xfb/0xfd, a set bit
  * masks, status written back as 1 to clear), and pulls its INT line,
  * GPIO0_A3 (pmic_int, pull-up, level low), low until that is done.
- * The polarity is RK817_SYS_CFG(1) 0xf2 bit 1, 0 = active low
- * (rk817_pre_init_reg).
+ * The polarity is RK817_GPIO_INT_CFG 0xfe bit 1, 0 = active low
+ * (RK817_INT_POL_MSK; rk817_pre_init_reg).
  *
  * ACPI mode only, as in Device Tree mode Linux's rk8xx driver owns all of
  * it: the pin at the end of DXE, and at ExitBootServices (after every
@@ -628,7 +628,8 @@ BoardInitAudio (
 #define PMIC_INT_STS2           0xfc
 #define PMIC_INT_MSK2           0xfd
 #define  PMIC_INT_PWRON_FR      (BIT0 | BIT1)
-#define  PMIC_INT_POL_H         BIT1    /* in PMIC_SYS_CFG1 */
+#define PMIC_GPIO_INT_CFG       0xfe    /* RK817_GPIO_INT_CFG */
+#define  PMIC_INT_POL_H         BIT1    /* RK817_INT_POL_MSK */
 
 STATIC BOOLEAN  mAcpiMode;
 
@@ -652,12 +653,12 @@ BoardPwrKeyExitBootServices (
   UINT8  Cfg;
   UINT8  Sts0;
 
-  if (EFI_ERROR (PmicRead (PMIC_SYS_CFG1, &Cfg))) {
+  if (EFI_ERROR (PmicRead (PMIC_GPIO_INT_CFG, &Cfg))) {
     DEBUG ((DEBUG_ERROR, "BOARD: RK809 not answering, power key interrupt not set up\n"));
     return;
   }
 
-  PmicWrite (PMIC_SYS_CFG1, Cfg & ~PMIC_INT_POL_H);
+  PmicWrite (PMIC_GPIO_INT_CFG, Cfg & ~PMIC_INT_POL_H);
   PmicWrite (PMIC_INT_MSK0, (UINT8)~PMIC_INT_PWRON_FR);
   PmicWrite (PMIC_INT_MSK1, 0xff);
   PmicWrite (PMIC_INT_MSK2, 0xff);
@@ -666,7 +667,7 @@ BoardPwrKeyExitBootServices (
   PmicWrite (PMIC_INT_STS1, 0xff);
   PmicWrite (PMIC_INT_STS2, 0xff);
 
-  DEBUG ((DEBUG_INFO, "BOARD: RK809 power key interrupt on (SYS_CFG1 0x%02x, INT_STS0 was 0x%02x, GPIO0_A3 %u)\n",
+  DEBUG ((DEBUG_INFO, "BOARD: RK809 power key interrupt on (GPIO_INT_CFG 0x%02x, INT_STS0 was 0x%02x, GPIO0_A3 %u)\n",
           Cfg & ~PMIC_INT_POL_H, Sts0, GpioPinRead (0, GPIO_PIN_PA3) ? 1 : 0));
 }
 
