@@ -48,6 +48,7 @@
   gEfiFileInfoGuid
 
 [Protocols]
+  gEfiDtFixupProtocolGuid               ## PRODUCES
   gEfiHiiDatabaseProtocolGuid
   gEfiGraphicsOutputProtocolGuid        ## SOMETIMES_CONSUMES
   gEfiLoadedImageProtocolGuid           ## SOMETIMES_CONSUMES

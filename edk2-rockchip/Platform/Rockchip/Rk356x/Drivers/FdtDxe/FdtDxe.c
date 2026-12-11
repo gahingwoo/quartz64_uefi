@@ -27,6 +27,7 @@
 #include <Library/UefiLib.h>
 #include <Library/UefiRuntimeServicesTableLib.h>
 #include <IndustryStandard/Rk356x.h>
+#include <Protocol/DtFixup.h>
 #include <Protocol/GraphicsOutput.h>
 #include <Protocol/LoadedImage.h>
 #include <Protocol/SimpleFileSystem.h>
@@ -44,6 +45,12 @@ extern EFI_GUID  gConfigDxeFormSetGuid;
  * simple-framebuffer node and the DSI touch node take a few KiB.
  */
 #define FDT_FIXUP_ROOM  SIZE_16KB
+
+//
+// Assume the FDT ends with a strings block.
+// See https://devicetree-specification.readthedocs.io/en/stable/flattened-format.html
+//
+#define FdtUsedSize(Fdt)  (FdtOffsetDtStrings (Fdt) + FdtSizeDtStrings (Fdt))
 
 STATIC VOID  *mPlatformFdt;
 STATIC VOID  *mLoadedImageEventRegistration;
@@ -91,20 +98,18 @@ CleanMemoryNodes (
   INT32  Node;
   INT32  Retval;
 
-  Node = FdtPathOffset (Fdt, "/memory");
-  if (Node < 0) {
-    return EFI_SUCCESS;
-  }
-
   /*
    * Remove bogus memory nodes which can make the booted
-   * OS go crazy and ignore the UEFI map.
+   * OS go crazy and ignore the UEFI map.  All of them: a tree
+   * from a loader may have one per bank.
    */
-  DEBUG ((DEBUG_INFO, "Removing bogus /memory\n"));
-  Retval = FdtDelNode (Fdt, Node);
-  if (Retval != 0) {
-    DEBUG ((DEBUG_ERROR, "Failed to remove /memory\n"));
-    return EFI_NOT_FOUND;
+  for (Node = FdtPathOffset (Fdt, "/memory"); Node >= 0; Node = FdtPathOffset (Fdt, "/memory")) {
+    DEBUG ((DEBUG_INFO, "Removing bogus /%a\n", FdtGetName (Fdt, Node, NULL)));
+    Retval = FdtDelNode (Fdt, Node);
+    if (Retval != 0) {
+      DEBUG ((DEBUG_ERROR, "Failed to remove /memory\n"));
+      return EFI_NOT_FOUND;
+    }
   }
 
   return EFI_SUCCESS;
@@ -1307,6 +1312,51 @@ FdtFixupDsiTouch (
     ));
 }
 
+/**
+  The fix-ups, on a tree with room for them.  Any tree: the firmware's,
+  an override from the boot disk, or one a loader brings
+  (EFI_DT_FIXUP_PROTOCOL).  Nodes are found by path, alias and compatible,
+  never by a phandle value or a label, and every fix-up leaves a tree that
+  has it already as it is.
+**/
+STATIC
+VOID
+ApplyFdtFixupsInPlace (
+  IN VOID  *Fdt
+  )
+{
+  EFI_STATUS  Status;
+
+  /*
+   * These are all best-effort.
+   */
+
+  Status = CleanMemoryNodes (Fdt);
+  if (EFI_ERROR (Status)) {
+    Print (L"Failed to clean memory nodes: %r\n", Status);
+  }
+
+  Status = FixUartSpeed (Fdt);
+  if (EFI_ERROR (Status)) {
+    Print (L"Failed to fix UART speed: %r\n", Status);
+  }
+
+ #ifdef QUARTZ64
+  Status = FixMultiPhy1Mode (Fdt);
+  if (EFI_ERROR (Status)) {
+    Print (L"Failed to fix MULTI-PHY1 mode: %r\n", Status);
+  }
+
+ #endif
+
+  //
+  // Needs the screen: a no-op when the firmware's own tree is fixed up
+  // at start, before any GOP exists; NotifyReadyToBoot does it then.
+  //
+  FdtFixupForceGop (Fdt);
+  FdtFixupDsiTouch (Fdt);
+}
+
 STATIC
 EFI_STATUS
 ApplyPlatformFdtFixups (
@@ -1320,35 +1370,7 @@ ApplyPlatformFdtFixups (
     return Status;
   }
 
-  /*
-   * These are all best-effort.
-   */
-
-  Status = CleanMemoryNodes (*Fdt);
-  if (EFI_ERROR (Status)) {
-    Print (L"Failed to clean memory nodes: %r\n", Status);
-  }
-
-  Status = FixUartSpeed (*Fdt);
-  if (EFI_ERROR (Status)) {
-    Print (L"Failed to fix UART speed: %r\n", Status);
-  }
-
- #ifdef QUARTZ64
-  Status = FixMultiPhy1Mode (*Fdt);
-  if (EFI_ERROR (Status)) {
-    Print (L"Failed to fix MULTI-PHY1 mode: %r\n", Status);
-  }
-
- #endif
-
-  //
-  // Needs the screen: a no-op when the firmware's own tree is fixed up
-  // at start, before any GOP exists; NotifyReadyToBoot does it then.
-  //
-  FdtFixupForceGop (*Fdt);
-  FdtFixupDsiTouch (*Fdt);
-
+  ApplyFdtFixupsInPlace (*Fdt);
   return EFI_SUCCESS;
 }
 
@@ -1481,12 +1503,6 @@ Exit:
 
   return Status;
 }
-
-//
-// Assume the FDT ends with a strings block.
-// See https://devicetree-specification.readthedocs.io/en/stable/flattened-format.html
-//
-#define FdtUsedSize(Fdt)  (FdtOffsetDtStrings (Fdt) + FdtSizeDtStrings (Fdt))
 
 STATIC
 EFI_STATUS
@@ -2017,6 +2033,210 @@ NotifyReadyToBoot (
     );
 }
 
+/*
+ * ---------------------------------------------------------------------
+ * EFI_DT_FIXUP_PROTOCOL
+ * ---------------------------------------------------------------------
+ *
+ * A loader that brings its own device tree (systemd-stub, Ubuntu's
+ * stubble with its DTBs bundled, U-Boot style loaders) installs that tree
+ * in place of the firmware's, and then the OS would get none of the
+ * fix-ups above: no simple-framebuffer, the VOP and DSI enabled again
+ * with their clocks and power domain left to be turned off, no touch
+ * controller.  Such loaders call this protocol, when the firmware has it,
+ * on their tree before they install it; it applies the same fix-ups.
+ *
+ * The interface is U-Boot's (include/efi_dt_fixup.h); U-Boot's
+ * efi_dt_fixup() is the model for the sizes and the flags.
+ */
+
+/**
+  Keep the boot services from handing out a range the tree reserves.
+  No-map ranges become EfiReservedMemoryType, the others boot services
+  data, the OS reserving them itself from the tree.  A range already
+  allocated or not in the memory map is left alone: best effort.
+**/
+STATIC
+VOID
+DtFixupReserveRange (
+  IN UINT64   Base,
+  IN UINT64   Size,
+  IN BOOLEAN  NoMap
+  )
+{
+  EFI_STATUS            Status;
+  EFI_PHYSICAL_ADDRESS  Address;
+  UINT64                End;
+
+  if (Size == 0) {
+    return;
+  }
+
+  Address = Base & ~(UINT64)EFI_PAGE_MASK;
+  End     = ALIGN_VALUE (Base + Size, EFI_PAGE_SIZE);
+  Status  = gBS->AllocatePages (
+                   AllocateAddress,
+                   NoMap ? EfiReservedMemoryType : EfiBootServicesData,
+                   EFI_SIZE_TO_PAGES (End - Address),
+                   &Address
+                   );
+  DEBUG ((
+    DEBUG_INFO,
+    "FdtDxe: DT fixup: reserve 0x%lx-0x%lx%a: %r\n",
+    Base,
+    Base + Size - 1,
+    NoMap ? " no-map" : "",
+    Status
+    ));
+}
+
+STATIC
+UINT64
+DtFixupReadCells (
+  IN CONST UINT32  *Cells,
+  IN UINT32        Count
+  )
+{
+  UINT64  Value;
+
+  Value = 0;
+  while (Count-- > 0) {
+    Value = LShiftU64 (Value, 32) | Fdt32ToCpu (*Cells++);
+  }
+
+  return Value;
+}
+
+/**
+  The reserve map, and the children of /reserved-memory that have a reg.
+**/
+STATIC
+VOID
+DtFixupReserveMemory (
+  IN CONST VOID  *Fdt
+  )
+{
+  INTN          Index;
+  INTN          Count;
+  UINT64        Base;
+  UINT64        Size;
+  INT32         Parent;
+  INT32         Node;
+  INT32         Length;
+  UINT32        AddressCells;
+  UINT32        SizeCells;
+  UINT32        EntryCells;
+  CONST UINT32  *Reg;
+  INT32         Cell;
+  BOOLEAN       NoMap;
+
+  Count = FdtGetNumberOfReserveMapEntries (Fdt);
+  for (Index = 0; Index < Count; Index++) {
+    if (FdtGetReserveMapEntry (Fdt, Index, &Base, &Size) == 0) {
+      DtFixupReserveRange (Base, Size, TRUE);
+    }
+  }
+
+  Parent = FdtSubnodeOffset (Fdt, 0, "reserved-memory");
+  if (Parent < 0) {
+    return;
+  }
+
+  AddressCells = FdtGetU32Prop (Fdt, Parent, "#address-cells", 2);
+  SizeCells    = FdtGetU32Prop (Fdt, Parent, "#size-cells", 1);
+  EntryCells   = AddressCells + SizeCells;
+  if ((AddressCells == 0) || (AddressCells > 2) || (SizeCells > 2)) {
+    return;
+  }
+
+  FdtForEachSubnode (Node, Fdt, Parent) {
+    Reg = FdtGetProp (Fdt, Node, "reg", &Length);
+    if ((Reg == NULL) || (Length <= 0) || !FdtNodeIsEnabled (Fdt, Node)) {
+      continue;   // a dynamic region: "size" only, placed by the OS
+    }
+
+    NoMap = (FdtGetProp (Fdt, Node, "no-map", NULL) != NULL);
+    for (Cell = 0; Cell + (INT32)EntryCells <= Length / (INT32)sizeof (UINT32); Cell += EntryCells) {
+      Base = DtFixupReadCells (&Reg[Cell], AddressCells);
+      Size = DtFixupReadCells (&Reg[Cell + AddressCells], SizeCells);
+      DtFixupReserveRange (Base, Size, NoMap);
+    }
+  }
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+DtFixupFixup (
+  IN     EFI_DT_FIXUP_PROTOCOL  *This,
+  IN OUT VOID                   *Fdt,
+  IN OUT UINTN                  *BufferSize,
+  IN     UINT32                 Flags
+  )
+{
+  EFI_STATUS  Status;
+  UINTN       Required;
+  INT32       Ret;
+
+  if ((This == NULL) || (Fdt == NULL) || (BufferSize == NULL) ||
+      (Flags == 0) || ((Flags & ~(UINT32)EFI_DT_ALL) != 0))
+  {
+    return EFI_INVALID_PARAMETER;
+  }
+
+  if (FdtCheckHeader (Fdt) != 0) {
+    return EFI_INVALID_PARAMETER;
+  }
+
+  DEBUG ((
+    DEBUG_INFO,
+    "FdtDxe: DT fixup: flags 0x%x, tree of %u bytes in a buffer of %u\n",
+    Flags,
+    FdtTotalSize (Fdt),
+    *BufferSize
+    ));
+
+  if ((Flags & EFI_DT_APPLY_FIXUPS) != 0) {
+    //
+    // The fix-ups add a few KiB at most (FdtFixupForceGop and
+    // FdtFixupDsiTouch); ask for the same room the firmware's own tree
+    // gets.  The tree then fills the buffer, as U-Boot leaves it.
+    //
+    Required = MAX ((UINTN)FdtUsedSize (Fdt) + FDT_FIXUP_ROOM, (UINTN)FdtTotalSize (Fdt));
+    if (*BufferSize < Required) {
+      *BufferSize = Required;
+      return EFI_BUFFER_TOO_SMALL;
+    }
+
+    Ret = FdtOpenInto (Fdt, Fdt, (INT32)MIN (*BufferSize, (UINTN)MAX_INT32));
+    if (Ret != 0) {
+      DEBUG ((DEBUG_ERROR, "FdtDxe: DT fixup: FdtOpenInto: %a\n", FdtStrerror (Ret)));
+      return EFI_INVALID_PARAMETER;
+    }
+
+    ApplyFdtFixupsInPlace (Fdt);
+  }
+
+  if ((Flags & EFI_DT_RESERVE_MEMORY) != 0) {
+    DtFixupReserveMemory (Fdt);
+  }
+
+  if ((Flags & EFI_DT_INSTALL_TABLE) != 0) {
+    Status = gBS->InstallConfigurationTable (&gFdtTableGuid, Fdt);
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_ERROR, "FdtDxe: DT fixup: install the tree: %r\n", Status));
+      return Status;
+    }
+  }
+
+  return EFI_SUCCESS;
+}
+
+STATIC EFI_DT_FIXUP_PROTOCOL  mDtFixup = {
+  EFI_DT_FIXUP_PROTOCOL_REVISION,
+  DtFixupFixup
+};
+
 /**
   @param  ImageHandle   of the loaded driver
   @param  SystemTable   Pointer to the System Table
@@ -2037,6 +2257,7 @@ FdtDxeInitialize (
   EFI_STATUS  Status;
   VOID        *FdtImage;
   EFI_EVENT   Event;
+  EFI_HANDLE  Handle;
 
   switch (PcdGet32 (PcdSystemTableMode)) {
     case SYSTEM_TABLE_MODE_BOTH:
@@ -2076,6 +2297,16 @@ FdtDxeInitialize (
     FreePool (mPlatformFdt);
     mPlatformFdt = NULL;
     return Status;
+  }
+
+  //
+  // For loaders that bring their own tree. Without it they boot all the
+  // same, with their tree as it is.
+  //
+  Handle = NULL;
+  Status = gBS->InstallMultipleProtocolInterfaces (&Handle, &gEfiDtFixupProtocolGuid, &mDtFixup, NULL);
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_ERROR, "FdtDxe: DT fixup protocol: %r\n", Status));
   }
 
   if ((PcdGet8 (PcdFdtForceGop) != 0) || (PcdGet8 (PcdFdtDsiTouch) != 0) ||
