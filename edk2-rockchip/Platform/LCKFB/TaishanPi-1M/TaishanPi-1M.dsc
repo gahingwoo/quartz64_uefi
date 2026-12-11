@@ -163,7 +163,7 @@
   # 110 C on CPU or GPU resets the SoC through the CRU (not the mainline
   # tree's TSHUT pin to the PMIC: no pin setup to get wrong).
   #
-  gRk356xTokenSpaceGuid.PcdTsadcTshutTemp|110000
+  gRk356xTokenSpaceGuid.PcdTsadcTshutTemp|0
 
   #
   # The DSI screen is a 480 x 800 portrait panel; the firmware's console
