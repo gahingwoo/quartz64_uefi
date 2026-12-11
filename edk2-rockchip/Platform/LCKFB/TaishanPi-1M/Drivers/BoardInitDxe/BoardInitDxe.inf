@@ -49,6 +49,7 @@
 
 [Guids]
   gEfiEndOfDxeEventGroupGuid
+  gEfiEventExitBootServicesGuid
 
 [Pcd]
   gRk356xTokenSpaceGuid.PcdSystemTableMode

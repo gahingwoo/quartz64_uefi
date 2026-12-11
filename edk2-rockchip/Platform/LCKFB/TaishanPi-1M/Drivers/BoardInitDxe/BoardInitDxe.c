@@ -319,6 +319,37 @@ BoardInitWireless (
 }
 
 /*
+ * vcc5v0_host (GPIO4 PC4) feeds VBUS of both Type-A ports: the USB 2.0
+ * one on usb2phy1 host (EHC1/OHC1) and the USB2 half of the USB 3.0 one.
+ */
+#define USB_HOST_VBUS_GPIO      4
+#define USB_HOST_VBUS_PIN       GPIO_PIN_PC4
+#define USB_HOST_VBUS_OFF_US    250000
+
+/*
+ * At ExitBootServices EhciDxe halts and resets EHCI and OhciDxe resets
+ * OHCI, but neither touches the device on the port: it stays powered, at
+ * the address and configuration UEFI gave it. Windows' usbehci then fails
+ * to start a stick that was present from firmware time (code 10), while
+ * the same stick works after a replug. Cut VBUS briefly so the OS sees a
+ * fresh connect, the same as a replug.
+ */
+STATIC
+VOID
+EFIAPI
+BoardUsbVbusExitBootServices (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
+  )
+{
+  DEBUG ((DEBUG_INFO, "BOARD: USB host VBUS off for %u ms at ExitBootServices\n",
+          USB_HOST_VBUS_OFF_US / 1000));
+  GpioPinWrite (USB_HOST_VBUS_GPIO, USB_HOST_VBUS_PIN, FALSE);
+  MicroSecondDelay (USB_HOST_VBUS_OFF_US);
+  GpioPinWrite (USB_HOST_VBUS_GPIO, USB_HOST_VBUS_PIN, TRUE);
+}
+
+/*
  * At the end of DXE the setup variables are readable, so the System Table
  * Selection the user chose is known.
  */
@@ -392,13 +423,16 @@ BoardInitDriverEntryPoint (
   MultiPhySetMode (1, MULTIPHY_MODE_USB3);
 
   /* GPIO4 PC4 (vcc5v0_host enable) high to power the USB host ports */
-  GpioPinSetDirection (4, GPIO_PIN_PC4, GPIO_PIN_OUTPUT);
-  GpioPinWrite (4, GPIO_PIN_PC4, TRUE);
+  GpioPinSetDirection (USB_HOST_VBUS_GPIO, USB_HOST_VBUS_PIN, GPIO_PIN_OUTPUT);
+  GpioPinWrite (USB_HOST_VBUS_GPIO, USB_HOST_VBUS_PIN, TRUE);
 
   BoardInitTouch ();
 
   gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, BoardWirelessEndOfDxe, NULL,
                       &gEfiEndOfDxeEventGroupGuid, &Event);
+
+  gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_NOTIFY, BoardUsbVbusExitBootServices, NULL,
+                      &gEfiEventExitBootServicesGuid, &Event);
 
   return EFI_SUCCESS;
 }
