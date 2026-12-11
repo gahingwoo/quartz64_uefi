@@ -58,13 +58,13 @@ Device (MSH0) {
 }
 
 //
-// The AP6212 (BCM43430A1) Wi-Fi. Powered and clocked by nothing yet: the
-// firmware does not raise WL_REG_ON (GPIO2 PB1), mux the sdmmc1 pins or
-// turn on the RK809 32 kHz CLKOUT2, which a Windows driver will need (as
-// Cm5ioWifi.c does for the CM5-IO, behind a setup option). Host wake is
-// GPIO2 PB2 (pin 10), level high; not declared until a driver uses
-// out-of-band wake. The SDIO IDs are 02D0:A9A6, which woa-rk3576
-// bcmwlsdio does not list.
+// The AP6212 (BCM43430A1) Wi-Fi. When these tables are installed,
+// BoardInitDxe (BoardInitWireless) has muxed the sdmmc1 pins, ungated
+// HCLK_SDMMC1 and CLK_SDMMC1, turned on the RK809 32 kHz CLKOUT2 and
+// raised WL_REG_ON (GPIO2 PB1), as sdio_pwrseq does for Linux. Host wake
+// is GPIO2 PB2 (pin 10), level high; not declared until a driver uses
+// out-of-band wake. The SDIO IDs are 02D0:A9A6 (woa-rk3576 bcmwlsdio,
+// branch bcm43430).
 //
 Device (SDIO) {
     Name (_HID, "RKCP6E2D")

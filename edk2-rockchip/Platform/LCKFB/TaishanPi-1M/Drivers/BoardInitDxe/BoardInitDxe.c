@@ -38,6 +38,8 @@
 #include <IndustryStandard/Rk356x.h>
 #include <IndustryStandard/Rk356xCru.h>
 
+#include <ConfigVars.h>
+
 /*
  * RK809 PMIC on I2C0 at 0x20 (RK817 register layout)
  */
@@ -57,6 +59,8 @@
 #define PMIC_LDO7_ON_VSEL       0xd8
 #define PMIC_LDO8_ON_VSEL       0xda
 #define PMIC_LDO9_ON_VSEL       0xdc
+#define PMIC_SYS_CFG1           0xf2    /* RK817_SYS_CFG(1) */
+#define  PMIC_CLK32KOUT2_EN     BIT7
 
 /*
  * CPU_GRF registers
@@ -188,6 +192,156 @@ BoardInitTouch (
   GpioPinWrite (1, GPIO_PIN_PA1, TRUE);
 }
 
+/*
+ * The AP6212 (BCM43430A1) for Windows, from rk3566-lckfb-tspi.dts and
+ * rk3568-pinctrl.dtsi. In Device Tree mode Linux does all of this itself
+ * (sdio_pwrseq, &sdmmc1, &uart1 and its bluetooth node), so it runs only
+ * when the ACPI tables are installed.
+ *
+ *   LPO       RK809 CLKOUT2, 32.768 kHz ("ext_clock" of sdio_pwrseq and
+ *             "lpo" of the bluetooth node): RK817_SYS_CFG(1) 0xf2 bit 7
+ *             (clk-rk808.c, rk817_clkout2_enable)
+ *   sdmmc1    GPIO2 PA3..PA6 d0..d3, PA7 cmd, PB0 clk: function 1, pull up,
+ *             drive level 2 (VCCIO4, 1.8 V); HCLK_SDMMC1 CLKGATE_CON(15)
+ *             bit 2, CLK_SDMMC1 bit 3; SRST_H_SDMMC1/SRST_SDMMC1 = 213/214
+ *             = SOFTRST_CON(13) bits 5/6 (clk-rk3568.c, rk3568-cru.h)
+ *   WL_REG_ON GPIO2 PB1, sdio_pwrseq reset-gpios active low: low, LPO on,
+ *             high, then post-power-on-delay-ms 200
+ *   WL_HOST_WAKE GPIO2 PB2, GPIO input (not used by the Windows driver)
+ *   UART1 M0  GPIO2 PB3 rx, PB4 tx (function 2, pull up), PB5 rts, PB6 cts
+ *             (function 2, no pull); IO mux route GRF 0x030c bit 8 = 0
+ *             (pinctrl-rockchip.c rk3568_mux_route_data); PCLK_UART1
+ *             CLKGATE_CON(27) bit 12, clk_uart1_src 13, clk_uart1_frac 14,
+ *             SCLK_UART1 15; sclk_uart1_mux CLKSEL_CON(52) [13:12] = 2,
+ *             xin24m, for the 24 MHz the DSDT's BTH0 "clock-frequency"
+ *             gives; SRST_P_UART1/SRST_S_UART1 = 394/395 = SOFTRST_CON(24)
+ *             bits 10/11
+ *   BT_REG_ON GPIO2 PB7, BT_WAKE GPIO2 PC1: GPIO outputs, low; bcm4345bt
+ *             drives them through BTH0's GpioIo resources
+ *   BT_HOST_WAKE GPIO2 PC0: GPIO input, pull down
+ */
+STATIC CONST GPIO_IOMUX_CONFIG mWirelessIomux[] = {
+  { "sdmmc1_d0",    2, GPIO_PIN_PA3, 1, GPIO_PIN_PULL_UP,   GPIO_PIN_DRIVE_2 },
+  { "sdmmc1_d1",    2, GPIO_PIN_PA4, 1, GPIO_PIN_PULL_UP,   GPIO_PIN_DRIVE_2 },
+  { "sdmmc1_d2",    2, GPIO_PIN_PA5, 1, GPIO_PIN_PULL_UP,   GPIO_PIN_DRIVE_2 },
+  { "sdmmc1_d3",    2, GPIO_PIN_PA6, 1, GPIO_PIN_PULL_UP,   GPIO_PIN_DRIVE_2 },
+  { "sdmmc1_cmd",   2, GPIO_PIN_PA7, 1, GPIO_PIN_PULL_UP,   GPIO_PIN_DRIVE_2 },
+  { "sdmmc1_clk",   2, GPIO_PIN_PB0, 1, GPIO_PIN_PULL_UP,   GPIO_PIN_DRIVE_2 },
+  { "wifi_reg_on",  2, GPIO_PIN_PB1, 0, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "wifi_wake",    2, GPIO_PIN_PB2, 0, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "uart1_rxm0",   2, GPIO_PIN_PB3, 2, GPIO_PIN_PULL_UP,   GPIO_PIN_DRIVE_DEFAULT },
+  { "uart1_txm0",   2, GPIO_PIN_PB4, 2, GPIO_PIN_PULL_UP,   GPIO_PIN_DRIVE_DEFAULT },
+  { "uart1m0_rtsn", 2, GPIO_PIN_PB5, 2, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "uart1m0_ctsn", 2, GPIO_PIN_PB6, 2, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "bt_reg_on",    2, GPIO_PIN_PB7, 0, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+  { "bt_host_wake", 2, GPIO_PIN_PC0, 0, GPIO_PIN_PULL_DOWN, GPIO_PIN_DRIVE_DEFAULT },
+  { "bt_wake",      2, GPIO_PIN_PC1, 0, GPIO_PIN_PULL_NONE, GPIO_PIN_DRIVE_DEFAULT },
+};
+
+#define GRF_IOFUNC_SEL3         (SYS_GRF + 0x030c)
+#define  GRF_UART1_IOMUX_M1     BIT8
+
+STATIC
+VOID
+BoardInitWireless (
+  VOID
+  )
+{
+  UINT8  Name;
+  UINT8  Cfg;
+
+  DEBUG ((DEBUG_INFO, "BOARD: AP6212 Wi-Fi/Bluetooth init (ACPI mode)\n"));
+
+  /* Both REG_ONs low before anything else: the module stays off. */
+  GpioPinWrite (2, GPIO_PIN_PB1, FALSE);
+  GpioPinSetDirection (2, GPIO_PIN_PB1, GPIO_PIN_OUTPUT);
+  GpioPinWrite (2, GPIO_PIN_PB7, FALSE);
+  GpioPinSetDirection (2, GPIO_PIN_PB7, GPIO_PIN_OUTPUT);
+  GpioPinWrite (2, GPIO_PIN_PC1, FALSE);
+  GpioPinSetDirection (2, GPIO_PIN_PC1, GPIO_PIN_OUTPUT);
+  GpioPinSetDirection (2, GPIO_PIN_PB2, GPIO_PIN_INPUT);
+  GpioPinSetDirection (2, GPIO_PIN_PC0, GPIO_PIN_INPUT);
+
+  /* UART1 on its M0 pins; mux, then the route. */
+  MmioWrite32 (GRF_IOFUNC_SEL3, (GRF_UART1_IOMUX_M1 << 16) | 0);
+  GpioSetIomuxConfig (mWirelessIomux, ARRAY_SIZE (mWirelessIomux));
+
+  /* sdmmc1: clocks on, out of reset; the Windows driver picks the rate. */
+  CruEnableClock (15, 2);
+  CruEnableClock (15, 3);
+  CruSetSdmmcClockRate (1, 50000000UL);
+  CruDeassertSoftReset (13, 5);
+  CruDeassertSoftReset (13, 6);
+
+  /* UART1: clocks on, SCLK_UART1 from xin24m, out of reset. */
+  CruEnableClock (27, 12);
+  CruEnableClock (27, 13);
+  CruEnableClock (27, 14);
+  CruEnableClock (27, 15);
+  MmioWrite32 (CRU_CLKSEL_CON (52), (0x3U << (12 + 16)) | (0x2U << 12));
+  CruDeassertSoftReset (24, 10);
+  CruDeassertSoftReset (24, 11);
+
+  /* The 32.768 kHz LPO, needed by both halves before REG_ON goes high. */
+  if (EFI_ERROR (PmicRead (PMIC_CHIP_NAME, &Name)) || (Name != 0x80)) {
+    DEBUG ((DEBUG_ERROR, "BOARD: no RK809, AP6212 left off (no LPO)\n"));
+    return;
+  }
+
+  if (EFI_ERROR (PmicRead (PMIC_SYS_CFG1, &Cfg))) {
+    DEBUG ((DEBUG_ERROR, "BOARD: RK809 SYS_CFG1 not readable, AP6212 left off\n"));
+    return;
+  }
+
+  if ((Cfg & PMIC_CLK32KOUT2_EN) == 0) {
+    PmicWrite (PMIC_SYS_CFG1, Cfg | PMIC_CLK32KOUT2_EN);
+    PmicRead (PMIC_SYS_CFG1, &Cfg);
+  }
+
+  DEBUG ((DEBUG_INFO, "BOARD: RK809 SYS_CFG1=0x%02x (CLKOUT2 %a)\n", Cfg,
+          (Cfg & PMIC_CLK32KOUT2_EN) ? "on" : "OFF"));
+  if ((Cfg & PMIC_CLK32KOUT2_EN) == 0) {
+    return;
+  }
+
+  /*
+   * mmc-pwrseq-simple: reset (WL_REG_ON low) held through power-on, then
+   * released, then post-power-on-delay-ms. The low phase above has lasted
+   * since the start of this function; give it 10 ms more with the LPO
+   * running, as brcmfmac's power-up sequence expects a stable LPO.
+   */
+  MicroSecondDelay (10 * 1000);
+  GpioPinWrite (2, GPIO_PIN_PB1, TRUE);
+  MicroSecondDelay (200 * 1000);
+
+  DEBUG ((DEBUG_INFO, "BOARD: AP6212 WL_REG_ON high, CLKSEL_CON30=0x%08x CLKSEL_CON52=0x%08x\n",
+          MmioRead32 (CRU_CLKSEL_CON (30)), MmioRead32 (CRU_CLKSEL_CON (52))));
+}
+
+/*
+ * At the end of DXE the setup variables are readable, so the System Table
+ * Selection the user chose is known.
+ */
+STATIC
+VOID
+EFIAPI
+BoardWirelessEndOfDxe (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
+  )
+{
+  gBS->CloseEvent (Event);
+
+  switch (PcdGet32 (PcdSystemTableMode)) {
+  case SYSTEM_TABLE_MODE_ACPI:
+  case SYSTEM_TABLE_MODE_BOTH:
+    BoardInitWireless ();
+    break;
+  default:
+    break;
+  }
+}
+
 EFI_STATUS
 EFIAPI
 BoardInitDriverEntryPoint (
@@ -195,6 +349,8 @@ BoardInitDriverEntryPoint (
   IN EFI_SYSTEM_TABLE  *SystemTable
   )
 {
+  EFI_EVENT  Event;
+
   DEBUG ((DEBUG_INFO, "BOARD: BoardInitDriverEntryPoint() called\n"));
 
   /* IO domains, from &pmu_io_domains in the mainline DT */
@@ -240,6 +396,9 @@ BoardInitDriverEntryPoint (
   GpioPinWrite (4, GPIO_PIN_PC4, TRUE);
 
   BoardInitTouch ();
+
+  gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, BoardWirelessEndOfDxe, NULL,
+                      &gEfiEndOfDxeEventGroupGuid, &Event);
 
   return EFI_SUCCESS;
 }

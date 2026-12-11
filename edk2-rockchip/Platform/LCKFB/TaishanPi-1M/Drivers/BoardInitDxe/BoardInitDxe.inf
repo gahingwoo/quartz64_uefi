@@ -47,6 +47,12 @@
   OtpLib
   SocLib
 
+[Guids]
+  gEfiEndOfDxeEventGroupGuid
+
+[Pcd]
+  gRk356xTokenSpaceGuid.PcdSystemTableMode
+
 [Protocols]
 
 

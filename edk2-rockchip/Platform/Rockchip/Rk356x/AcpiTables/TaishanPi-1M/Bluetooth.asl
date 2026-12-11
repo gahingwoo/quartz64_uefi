@@ -18,9 +18,10 @@
 *  BT_HOST_WAKE (GPIO2 PC0, module to host) is not declared, as on the
 *  RK3576 boards: the driver does not sleep the module.
 *
-*  Not done by the firmware yet, and needed before this can work: the
-*  UART1 M0 pin mux, SCLK_UART1 at 24 MHz ("clock-frequency" below) and
-*  the RK809 32 kHz CLKOUT2.
+*  When these tables are installed, BoardInitDxe (BoardInitWireless) has
+*  muxed UART1 onto its M0 pins with RTS/CTS, ungated it with SCLK_UART1
+*  from xin24m ("clock-frequency" below), left BT_REG_ON and BT_WAKE low
+*  as GPIO outputs, and turned on the RK809 32 kHz CLKOUT2 (the LPO).
 *
 *  Copyright (c) 2026, gahingwoo <gahing@gahingwoo.com>
 *
