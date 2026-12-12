@@ -10,6 +10,17 @@ to the eMMC with [EDK2 Webflash](https://flash.gahingwoo.com) or
 [Maskrom Studio](https://github.com/gahingwoo/maskrom-studio), or to an SD
 card from sector 0. The board boots the eMMC first.
 
+## Setup
+
+The 3.1in screen shows the firmware in landscape, in English or Simplified
+Chinese. Touch works: tap to select, drag to move the cursor, a two-finger
+hold opens the on-screen keyboard.
+
+![Setup front page](images/taishanpi-1m-setup.png)
+![RK356x Platform Configuration](images/taishanpi-1m-platform.png)
+![Boot Manager](images/taishanpi-1m-boot-manager.png)
+![About](images/taishanpi-1m-about.png)
+
 ## Windows 11
 
 23H2 (22631) and 24H2 install from the
