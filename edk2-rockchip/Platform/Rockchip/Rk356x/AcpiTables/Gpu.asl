@@ -16,6 +16,13 @@
 *  HID and runs none of the RK3576 code here. No PRP0001: an
 *  ACPI Linux has no clocks or power domains to give panfrost.
 *
+*  Display (maliwddm's RK3566 path, branch rk3566-display): the driver
+*  maps the RK3568 VOP2 (0xFE040000, its IOMMU at +0x3E00/+0x3F00),
+*  dw-hdmi (0xFE0A0000), CRU, PMUCRU and SYS_GRF at their mainline
+*  addresses by this HID, as the RK3576 driver does by its own; nothing
+*  more is needed here. On a DSI boot DisplayDxe leaves HDMI's clocks,
+*  pins and HPD sensing on (DwHdmiPrepareForOs) and VP0 free.
+*
 *  Copyright (c) 2026, gahingwoo <gahing@gahingwoo.com>
 *
 *  SPDX-License-Identifier: BSD-2-Clause-Patent

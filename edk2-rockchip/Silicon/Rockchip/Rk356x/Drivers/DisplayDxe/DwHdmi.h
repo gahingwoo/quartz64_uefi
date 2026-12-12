@@ -83,6 +83,11 @@ DwHdmiScdcWrite (
 	IN UINT8 Value
 	);
 
+VOID
+DwHdmiPrepareForOs (
+    VOID
+    );
+
 BOOLEAN
 DwHdmiDetect (
     OUT HDMI_DISPLAY_TIMING *Timings
