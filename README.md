@@ -7,6 +7,7 @@ This repository contains a port of Tianocore EDK II to various Rockchip RK356x b
 * [Firefly ROC-RK3568-PC](https://en.t-firefly.com/product/industry/rocrk3568pc.html) / [StationPC Station P2](https://www.stationpc.com/product/stationp2)
 * [Radxa ROCK3 Computing Module](https://wiki.radxa.com/Rock3/CM3)
 * [Hardkernel ODROID-M1S](https://wiki.odroid.com/odroid-m1s/odroid-m1s)
+* [JLCLab (LCKFB) TaishanPi 1M](docs/taishanpi-1m.md)
 
 ## Building an SD card / eMMC image
 
@@ -24,6 +25,7 @@ In order to have the board booting in UEFI, the firmware has to be located in on
 ### Board specific installation guides
 
 * [Firefly ROC-RK3566-PC and ROC-RK3568-PC, StationPC Station M2 and P2](docs/firefly-ROC-RK356x-PC.md)
+* [JLCLab (LCKFB) TaishanPi 1M](docs/taishanpi-1m.md)
 
 ## Running
 
@@ -40,6 +42,7 @@ Connect a serial console to UART2 using settings `115200 8n1`.
 | OpenBSD | 7.8 | HDMI, USB2, USB3, serial | To use HDMI console, enter `set tty fb0` at the bootloader prompt. |
 | Ubuntu | 26.04 LTS | HDMI, USB2, USB3, serial, PCIe, ethernet, thermal sensors | Needs `irqchip.gicv3_nolpi=1` for MSI support |
 | Windows PE | ? | HDMI, USB3, PCIe | BSOD when plugging device in to USB2 port (#2) |
+| Windows 11 | 22631, 26100 | TaishanPi 1M: eMMC, DSI screen, touch, ethernet, Wi-Fi, audio, USB2 | See [TaishanPi 1M](docs/taishanpi-1m.md) |
 
 ## eMMC controller Device-Specific Method (_DSM)
 

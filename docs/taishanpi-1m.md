@@ -1,0 +1,21 @@
+# JLCLab (LCKFB) TaishanPi 1M
+
+RK3566, 2 GB RAM, 16 GB eMMC, 3.1in DSI screen (480x800, portrait).
+
+## Install
+
+Download `TAISHANPI-1M_EFI.img.gz` from the
+[releases](https://github.com/gahingwoo/quartz64_uefi/releases) and write it
+to the eMMC with [EDK2 Webflash](https://flash.gahingwoo.com) or
+[Maskrom Studio](https://github.com/gahingwoo/maskrom-studio), or to an SD
+card from sector 0. The board boots the eMMC first.
+
+## Windows 11
+
+23H2 (22631) and 24H2 install from the
+[woa-rockchip](https://github.com/gahingwoo/woa-rockchip/blob/main/docs/boards/tspi1m-windows.md)
+deploy stick. Touch, backlight, Ethernet, Wi-Fi, speaker, power key and the
+USB-A port work. Set **CPU Clock** to 1416 MHz in setup first: Windows has no
+frequency scaling here.
+
+![Windows 11 on the TaishanPi 1M screen](images/taishanpi-1m-windows.png)
