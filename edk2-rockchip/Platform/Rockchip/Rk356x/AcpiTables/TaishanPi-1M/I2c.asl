@@ -14,11 +14,10 @@
 *  on every boot.
 *
 *  "rockchip,bclk" is the controller input clock rk3x needs for its SCL
-*  dividers; it refuses to start without it. Neither rate has been read
-*  back on this board, so each is the highest the clock can plausibly
-*  run at: if the real rate is lower, SCL only runs slower.
-*    i2c1  clk_i2c, CRU_CLKSEL_CON71[9:8], reset value 0 = gpll_200m;
-*          the firmware never changes it (I2cLib.c reads it).
+*  dividers; it refuses to start without it.
+*    i2c1  clk_i2c, CRU_CLKSEL_CON71[9:8]. The loader leaves it at 2 =
+*          xin24m (read back: 0x203), which ran SCL at about 48 kHz for a
+*          400 kHz request; BoardInitTouch selects 0 = gpll_200m.
 *    i2c0  clk_i2c0 = clk_pdpmu (PPLL or GPLL) / PMU_CLKSEL_CON3 divider,
 *          set by the loader; U-Boot runs clk_pdpmu at 100 MHz. I2cLib.c
 *          assumes 24 MHz for its default divider.

@@ -177,6 +177,16 @@ BoardInitTouch (
   VOID
   )
 {
+  /*
+   * clk_i2c (CRU_CLKSEL_CON71[9:8]) feeds I2C1..I2C5. The loader leaves it
+   * at 2 = xin24m (read back under Windows: 0x203), while the ACPI tables
+   * tell rk3x it is 200 MHz, so Windows ran I2C1 at about 48 kHz instead
+   * of 400 kHz and the touch controller returned one byte, then 0xff.
+   * Select 0 = gpll_200m. I2cLib reads the select, so the firmware's own
+   * dividers follow.
+   */
+  MmioWrite32 (CRU_CLKSEL_CON (71), (0x3U << (8 + 16)) | (0U << 8));
+
   /* I2C1: GPIO0_B3 SCL, GPIO0_B4 SDA */
   GpioPinSetFunction (0, GPIO_PIN_PB3, 1);
   GpioPinSetFunction (0, GPIO_PIN_PB4, 1);
