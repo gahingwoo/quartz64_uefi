@@ -1,0 +1,117 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gahingwoo <gahing@gahingwoo.com>
+Date: Sun, 13 Dec 2026 16:32:18 +1300
+Subject: [PATCH] rockchip: spl: armbian-once: leave a record when the U-Boot
+ did not load
+
+When the SPL takes a request but cannot load the U-Boot it asks for (no
+FIT in the slot any more, hashes that fail), it boots the firmware. A
+firmware that asks on every boot, because the user made the other U-Boot
+its default, would then ask again at once and the board would restart
+for ever.
+
+In that case write a record with the magic "ARMBFAIL" where the request
+was. The firmware sees it, clears it and boots something else instead of
+asking again. The SPL acts only on "ARMBONCE", so the record is never
+taken for a request. One sector write, only on that failure path.
+
+Signed-off-by: gahingwoo <gahing@gahingwoo.com>
+---
+ arch/arm/mach-rockchip/spl-armbian-once.c | 39 +++++++++++++++++++++++
+ 1 file changed, 39 insertions(+)
+
+diff --git a/arch/arm/mach-rockchip/spl-armbian-once.c b/arch/arm/mach-rockchip/spl-armbian-once.c
+index 8ec986d6..d774cfe1 100644
+--- a/arch/arm/mach-rockchip/spl-armbian-once.c
++++ b/arch/arm/mach-rockchip/spl-armbian-once.c
+@@ -47,6 +47,7 @@
+ #define AO_SKIP_SECTOR	0	/* no image there: makes the SPL try the next device */
+ 
+ #define AO_MAGIC		"ARMBONCE"
++#define AO_FAIL_MAGIC		"ARMBFAIL"	/* left for the firmware: the requested U-Boot did not load */
+ #define AO_VERSION		1
+ #define AO_TARGET_SD		1	/* the FIT at the usual sector of the SD card */
+ #define AO_TARGET_EMMC_SLOT	2	/* the copy at AO_SLOT_SECTOR on the eMMC */
+@@ -74,6 +75,8 @@ static u32 ao_target;
+ static enum ao_kind ao_emmc_fit;
+ static bool ao_slot_tried;
+ static bool ao_last_foreign;
++static struct blk_desc *ao_bd;
++static bool ao_failed;
+ 
+ /* Scratch memory in DRAM, below where the SPL puts FIT headers itself. */
+ static void *ao_buf(size_t offset, size_t len)
+@@ -150,6 +153,33 @@ static bool ao_request_valid(const struct ao_request *req)
+ 	}
+ }
+ 
++/*
++ * The request was consumed but its U-Boot did not load, so this boot ends
++ * in the firmware.  Leave a record that says so where the request was: a
++ * firmware that makes the request on every boot (Armbian (U-Boot) first in
++ * the boot order) sees it and boots something else instead of asking again,
++ * which would reset the board over and over.  The SPL itself only acts on
++ * AO_MAGIC, so the record is never a request.
++ */
++static void ao_mark_failed(u32 target)
++{
++	struct ao_request *rec = ao_buf(AO_HDR_MAX, sizeof(*rec));
++
++	if (ao_failed || !ao_bd)
++		return;
++	ao_failed = true;
++
++	memset(rec, 0, sizeof(*rec));
++	memcpy(rec->magic, AO_FAIL_MAGIC, sizeof(rec->magic));
++	rec->version = cpu_to_le32(AO_VERSION);
++	rec->target = cpu_to_le32(target);
++	rec->crc32 = cpu_to_le32(crc32(0, (const u8 *)rec,
++				       offsetof(struct ao_request, crc32)));
++	if (blk_dwrite(ao_bd, AO_REQ_SECTOR, 1, rec) != 1)
++		printf("%s: could not note the failure at eMMC sector %#x\n",
++		       ao_tag, AO_REQ_SECTOR);
++}
++
+ static void ao_init(void)
+ {
+ 	struct ao_request *req = ao_buf(AO_HDR_MAX, sizeof(*req));
+@@ -167,6 +197,7 @@ static void ao_init(void)
+ 		return;
+ 	}
+ 	bd = mmc_get_blk_desc(emmc);
++	ao_bd = bd;
+ 	ao_emmc_fit = ao_classify(bd, CONFIG_SYS_MMCSD_RAW_MODE_U_BOOT_SECTOR);
+ 
+ 	if (blk_dread(bd, AO_REQ_SECTOR, 1, req) != 1 || !ao_request_valid(req))
+@@ -192,6 +223,7 @@ static void ao_init(void)
+ 	    (target == AO_TARGET_EMMC_FIT && ao_emmc_fit != AO_FOREIGN)) {
+ 		printf("%s: request erased, but the U-Boot FIT is not on the eMMC, booting the firmware\n",
+ 		       ao_tag);
++		ao_mark_failed(target);
+ 		return;
+ 	}
+ 
+@@ -220,6 +252,12 @@ unsigned long board_spl_mmc_get_uboot_raw_sector(struct mmc *mmc,
+ 		ao_last_foreign = ao_requested && ao_target == AO_TARGET_EMMC_FIT;
+ 		if (ao_requested && ao_target == AO_TARGET_SD)
+ 			printf("%s: U-Boot was not loaded from the SD card, booting the firmware\n", ao_tag);
++		if (ao_requested && ao_target == AO_TARGET_EMMC_SLOT) {
++			printf("%s: U-Boot was not loaded from the eMMC slot, booting the firmware\n", ao_tag);
++			ao_mark_failed(ao_target);
++		} else if (ao_requested && ao_target == AO_TARGET_SD) {
++			ao_mark_failed(ao_target);
++		}
+ 		return raw_sect;
+ 	}
+ 
+@@ -232,6 +270,7 @@ unsigned long board_spl_mmc_get_uboot_raw_sector(struct mmc *mmc,
+ 		}
+ 		printf("%s: no U-Boot FIT on the SD card any more, booting the firmware\n",
+ 		       ao_tag);
++		ao_mark_failed(ao_target);
+ 	} else if (ao_requested) {
+ 		/* The eMMC comes after the card in the boot order: go there. */
+ 		return AO_SKIP_SECTOR;
+-- 
+2.43.0
+
