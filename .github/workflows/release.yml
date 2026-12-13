@@ -27,7 +27,16 @@ jobs:
             iasl \
             device-tree-compiler \
             python3-pyelftools \
-            u-boot-tools
+            u-boot-tools \
+            uuid-dev \
+            bison \
+            flex \
+            bc \
+            libssl-dev \
+            libgnutls28-dev \
+            python3-setuptools \
+            python3-dev \
+            swig
 
       - name: Build release artifacts
         run: make release

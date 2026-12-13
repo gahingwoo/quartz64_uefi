@@ -59,7 +59,7 @@ LOG="$OUTDIR/build-spl.log"
 	make "${MAKE_ARGS[@]}" "$SPL_DEFCONFIG"
 	"$WORK/src/scripts/kconfig/merge_config.sh" -m -O "$WORK/build" "$WORK/build/.config" "$SPL_CONFIG"
 	make "${MAKE_ARGS[@]}" olddefconfig
-} > "$LOG" 2>&1 || die "configuring failed, see $LOG"
+} > "$LOG" 2>&1 || { tail -n 40 "$LOG" >&2; die "configuring failed, see $LOG"; }
 
 # merge_config.sh only warns when a value does not survive olddefconfig.
 while IFS= read -r line; do
@@ -70,7 +70,7 @@ done < "$SPL_CONFIG"
 
 # Only the SPL and the host tools: no binman, so no BL31 or DDR blob here.
 make "${MAKE_ARGS[@]}" -j"$(nproc)" spl/u-boot-spl.bin tools >> "$LOG" 2>&1 \
-	|| die "build failed, see $LOG"
+	|| { tail -n 40 "$LOG" >&2; die "build failed, see $LOG"; }
 
 SPL="$WORK/build/spl/u-boot-spl.bin"
 grep -qa 'ArmbianOnce/1' "$SPL" || die "the SPL has no ArmbianOnce/1 tag"

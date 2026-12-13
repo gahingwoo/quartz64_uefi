@@ -2,9 +2,9 @@ name: build
 
 on:
   push:
-    branches: [ main, taishanpi-1m ]
+    branches: [ main, taishanpi-1m, tspi1m-v2 ]
   pull_request:
-    branches: [ main, taishanpi-1m ]
+    branches: [ main, taishanpi-1m, tspi1m-v2 ]
   workflow_dispatch: # Allows you to manually trigger the build from the GitHub Actions UI
 
 permissions:
@@ -28,7 +28,15 @@ jobs:
             iasl \
             device-tree-compiler \
             python3-pyelftools \
-            uuid-dev
+            uuid-dev \
+            bison \
+            flex \
+            bc \
+            libssl-dev \
+            libgnutls28-dev \
+            python3-setuptools \
+            python3-dev \
+            swig
 
       - name: Build
         run: |
