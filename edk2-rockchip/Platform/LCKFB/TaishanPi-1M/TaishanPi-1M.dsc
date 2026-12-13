@@ -67,6 +67,9 @@
   # UDF: Windows install ISOs and UDF DVDs (PartitionDxe finds the volumes)
   MdeModulePkg/Universal/Disk/UdfDxe/UdfDxe.inf
 
+  # "Armbian (U-Boot)": boot Armbian's own U-Boot once (docs/ARMBIAN-ONCE.md)
+  Silicon/Rockchip/Rk356x/Applications/ArmbianOnce/ArmbianOnce.inf
+
   # NULL reads return zeros at boot time (Ventoy's ISO drivers read address 0)
   Silicon/Rockchip/Rk356x/Drivers/NullPageDxe/NullPageDxe.inf
 
@@ -164,6 +167,14 @@
   # tree's TSHUT pin to the PMIC: no pin setup to get wrong).
   #
   gRk356xTokenSpaceGuid.PcdTsadcTshutTemp|110000
+
+  #
+  # "Armbian (U-Boot)" in the boot manager. The mainline SPL that takes the
+  # request (scripts/build-spl.sh) grows the device tree it loads by 8 KiB
+  # (fdt_shrink_to_minimum), past the 64 KiB reserved for it by default.
+  #
+  gRk356xTokenSpaceGuid.PcdArmbianOnceEnable|TRUE
+  gRk356xTokenSpaceGuid.PcdFdtSize|0x20000
 
   #
   # The DSI screen is a 480 x 800 portrait panel; the firmware's console

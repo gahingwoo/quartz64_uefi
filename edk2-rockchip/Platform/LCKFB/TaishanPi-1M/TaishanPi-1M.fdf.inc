@@ -75,3 +75,8 @@ INF Silicon/Rockchip/Rk356x/Drivers/NullPageDxe/NullPageDxe.inf
 # mounts them, so on a Ventoy disk only Ventoy's own udf_aa64.efi could.
 #
 INF MdeModulePkg/Universal/Disk/UdfDxe/UdfDxe.inf
+
+#
+# "Armbian (U-Boot)": boot Armbian's own U-Boot once (docs/ARMBIAN-ONCE.md)
+#
+INF Silicon/Rockchip/Rk356x/Applications/ArmbianOnce/ArmbianOnce.inf

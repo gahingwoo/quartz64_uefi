@@ -67,6 +67,7 @@
   gEfiMdePkgTokenSpaceGuid.PcdUartDefaultStopBits
   gEfiMdePkgTokenSpaceGuid.PcdDefaultTerminalType
   gRk356xTokenSpaceGuid.PcdTsadcTshutTemp
+  gRk356xTokenSpaceGuid.PcdArmbianOnceEnable
 
 [Pcd]
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut
@@ -88,6 +89,7 @@
   gUefiShellFileGuid
   gRockchipMaskromResetFileGuid
   gRockchipFullResetFileGuid
+  gRockchipArmbianOnceFileGuid
 
 [Protocols]
   gEfiAbsolutePointerProtocolGuid

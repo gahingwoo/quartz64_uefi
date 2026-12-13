@@ -34,6 +34,8 @@
   gRockchipResetTypeMaskromGuid = { 0x44a5917b, 0x1f57, 0x467d, { 0x96, 0xe5, 0xb2, 0xc2, 0x22, 0x1f, 0xa7, 0x21 } }
   # FILE_GUID of Applications/MaskromReset, for the boot option
   gRockchipMaskromResetFileGuid = { 0x1f64e768, 0x9f2c, 0x4b39, { 0xa5, 0x4a, 0xf8, 0x4a, 0x31, 0xed, 0x6d, 0x6b } }
+  # FILE_GUID of Applications/ArmbianOnce (the same as in edk2-rk3576)
+  gRockchipArmbianOnceFileGuid = { 0x323f6033, 0xab50, 0x4d2b, { 0x88, 0x39, 0xa8, 0x2d, 0x7a, 0xcb, 0xde, 0x7b } }
   # FILE_GUID of Applications/FullReset (the same in edk2-rk3576's patches/0016)
   gRockchipFullResetFileGuid = { 0x4bdbb2bd, 0x8c5c, 0x4400, { 0xbc, 0xca, 0x0f, 0xd7, 0x3a, 0x11, 0xed, 0x49 } }
   # NetworkStackConfigDxe's form and variable (L"NetworkStackConfigData")
@@ -128,6 +130,9 @@
   gRk356xTokenSpaceGuid.PcdNetworkStackIpv6EnabledDefault|TRUE|BOOLEAN|0x000000B2
   gRk356xTokenSpaceGuid.PcdNetworkStackPxeBootEnabledDefault|TRUE|BOOLEAN|0x000000B3
   gRk356xTokenSpaceGuid.PcdNetworkStackHttpBootEnabledDefault|TRUE|BOOLEAN|0x000000B4
+  # TRUE: the boot manager lists "Armbian (U-Boot)" (Applications/ArmbianOnce,
+  # docs/ARMBIAN-ONCE.md). Needs the SPL from scripts/build-spl.sh.
+  gRk356xTokenSpaceGuid.PcdArmbianOnceEnable|FALSE|BOOLEAN|0x000000D0
 
 [PcdsFixedAtBuild, PcdsPatchableInModule, PcdsDynamic, PcdsDynamicEx]
   # ScreenshotDxe: where screenshots go. 0 USB stick, then SD card, then

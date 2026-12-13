@@ -885,6 +885,15 @@ PlatformRegisterOptionsAndKeys (
   F9.ScanCode    = SCAN_F9;
   F9.UnicodeChar = CHAR_NULL;
   PlatformRegisterFvBootOption (&gRockchipFullResetFileGuid, L"Reset All Settings", 0, &F9);
+
+  //
+  // "Armbian (U-Boot)" (Applications/ArmbianOnce): the next boot runs
+  // Armbian's own U-Boot, once.  Not active, so the boot order never picks
+  // it; it is in the Boot Manager, and an OS can ask for it with BootNext.
+  //
+  if (FixedPcdGetBool (PcdArmbianOnceEnable)) {
+    PlatformRegisterFvBootOption (&gRockchipArmbianOnceFileGuid, L"Armbian (U-Boot)", 0, NULL);
+  }
 }
 
 //
