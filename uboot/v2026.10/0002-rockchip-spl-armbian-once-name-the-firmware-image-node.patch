@@ -1,0 +1,91 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gahingwoo <gahing@gahingwoo.com>
+Date: Sun, 13 Dec 2026 16:08:19 +1300
+Subject: [PATCH] rockchip: spl: armbian-once: name the firmware's image node
+ in Kconfig
+
+The SPL tells the firmware's own FIT from another U-Boot FIT by an
+image node called "edk2", which is what the edk2-rk3576 FIT has. The
+quartz64_uefi FIT for RK356x boards calls its EDK2 image "uboot", so
+there the firmware FIT on the eMMC counted as a foreign one.
+
+Add SPL_ROCKCHIP_ARMBIAN_ONCE_FIRMWARE_IMAGE, default "edk2", and look
+the name up under /images. Nothing changes for the default.
+
+Signed-off-by: gahingwoo <gahing@gahingwoo.com>
+---
+ arch/arm/mach-rockchip/Kconfig            |  9 +++++++++
+ arch/arm/mach-rockchip/spl-armbian-once.c | 14 +++++++++-----
+ 2 files changed, 18 insertions(+), 5 deletions(-)
+
+diff --git a/arch/arm/mach-rockchip/Kconfig b/arch/arm/mach-rockchip/Kconfig
+index 4b44a2df..2566ed21 100644
+--- a/arch/arm/mach-rockchip/Kconfig
++++ b/arch/arm/mach-rockchip/Kconfig
+@@ -667,6 +667,15 @@ config SPL_ROCKCHIP_ARMBIAN_ONCE_SLOT_SECTOR
+ 	  (Armbian on USB, NVMe, or another partition of the eMMC).  32 MiB
+ 	  into the eMMC, past the end of the firmware FIT.
+ 
++config SPL_ROCKCHIP_ARMBIAN_ONCE_FIRMWARE_IMAGE
++	string "Name of the image node that marks the firmware's own FIT"
++	default "edk2"
++	help
++	  A FIT with /images/<this name> is the firmware's; any other FIT
++	  with an /images node is another U-Boot.  The edk2-rk3576 FIT calls
++	  its EDK2 image "edk2"; the quartz64_uefi FIT (RK356x) calls it
++	  "uboot".
++
+ config SPL_ROCKCHIP_ARMBIAN_ONCE_BOOTCMD
+ 	string "bootcmd for the other U-Boot, set through /config/bootcmd"
+ 	default "setenv bootmeths script extlinux; bootflow scan -lb"
+diff --git a/arch/arm/mach-rockchip/spl-armbian-once.c b/arch/arm/mach-rockchip/spl-armbian-once.c
+index ca37655f..8ec986d6 100644
+--- a/arch/arm/mach-rockchip/spl-armbian-once.c
++++ b/arch/arm/mach-rockchip/spl-armbian-once.c
+@@ -18,7 +18,8 @@
+  *
+  * If the record cannot be erased, nothing but the firmware is booted.
+  *
+- * Without a request, a FIT that is not the firmware's (no /images/edk2) is
++ * Without a request, a FIT that is not the firmware's (no /images/edk2,
++ * or the image named by SPL_ROCKCHIP_ARMBIAN_ONCE_FIRMWARE_IMAGE) is
+  * skipped on the SD card when the eMMC carries the firmware, so an Armbian
+  * card left in the slot no longer takes over every boot.  With no firmware
+  * on the eMMC the card boots as before.
+@@ -41,6 +42,7 @@
+ 
+ #define AO_REQ_SECTOR	CONFIG_SPL_ROCKCHIP_ARMBIAN_ONCE_REQ_SECTOR
+ #define AO_SLOT_SECTOR	CONFIG_SPL_ROCKCHIP_ARMBIAN_ONCE_SLOT_SECTOR
++#define AO_FW_IMAGE	CONFIG_SPL_ROCKCHIP_ARMBIAN_ONCE_FIRMWARE_IMAGE
+ #define AO_HDR_MAX	(64 * 1024)
+ #define AO_SKIP_SECTOR	0	/* no image there: makes the SPL try the next device */
+ 
+@@ -84,6 +86,7 @@ static enum ao_kind ao_classify(struct blk_desc *bd, lbaint_t sect)
+ 	void *buf = ao_buf(0, AO_HDR_MAX);
+ 	lbaint_t cnt;
+ 	u32 size;
++	int images;
+ 
+ 	if (bd->blksz != 512 || blk_dread(bd, sect, 1, buf) != 1)
+ 		return AO_NONE;
+@@ -97,12 +100,13 @@ static enum ao_kind ao_classify(struct blk_desc *bd, lbaint_t sect)
+ 	cnt = DIV_ROUND_UP(size, 512);
+ 	if (blk_dread(bd, sect, cnt, buf) != cnt || fdt_check_header(buf))
+ 		return AO_NONE;
+-	if (fdt_path_offset(buf, "/images/edk2") >= 0)
++	images = fdt_path_offset(buf, "/images");
++	if (images < 0)
++		return AO_NONE;
++	if (fdt_subnode_offset(buf, images, AO_FW_IMAGE) >= 0)
+ 		return AO_FIRMWARE;
+-	if (fdt_path_offset(buf, "/images") >= 0)
+-		return AO_FOREIGN;
+ 
+-	return AO_NONE;
++	return AO_FOREIGN;
+ }
+ 
+ static struct mmc *ao_find_emmc(void)
+-- 
+2.43.0
+

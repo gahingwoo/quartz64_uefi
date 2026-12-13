@@ -6,3 +6,4 @@ idblock.bin
 .uefitools_done
 .vscode
 idblock-*.bin
+third_party/

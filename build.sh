@@ -43,6 +43,7 @@ build_idblock() {
 	baud=${1:-115200}
 	out=${2:-idblock.bin}
 	order=${3:-}
+	spl_bin=${4:-}
 	echo " => Building ${out} (DDR init console at ${baud})"
 	FLASHFILES="FlashHead.bin FlashData.bin FlashBoot.bin"
 	rm -f ${out} rk35*_ddr_*.bin rk356x_usbplug*.bin UsbHead.bin ${FLASHFILES}
@@ -64,7 +65,12 @@ build_idblock() {
 		./scripts/spl-boot-order.py ${RKBIN}/${SPL}
 	fi
 
-	if [ "$(uname -m)" = "x86_64" ]; then
+	if [ -n "${spl_bin}" ]; then
+		# A mainline U-Boot SPL (scripts/build-spl.sh) behind the same
+		# DDR init blob, with that U-Boot's mkimage.
+		echo " => Calling mkimage -T rksd with ${spl_bin}"
+		./Build/spl-tspi1m/mkimage -n rk3568 -T rksd -d ${RKBIN}/${DDR}:${spl_bin} ${out}
+	elif [ "$(uname -m)" = "x86_64" ]; then
 		# Create idblock with Rockchip's boot_merger (x86-64 only)
 		echo " => Calling boot_merger"
 		(cd ${RKBIN} && ./tools/boot_merger RKBOOT/${MINIALL_INI})
@@ -151,6 +157,9 @@ for board in ${RKUEFIBOARDS}; do
 	TAISHANPI-1M)
 		build_uefi LCKFB TaishanPi-1M
 		build_fit TaishanPi-1M rk3566-lckfb-tspi
+		# Mainline U-Boot SPL with the "Armbian (U-Boot)" one-shot
+		# boot (docs/ARMBIAN-ONCE.md) instead of the rkbin SPL
+		./scripts/build-spl.sh
 		NEED_IDBLOCK_1500000=1
 		;;
 	ODROID-M1S)
@@ -166,7 +175,7 @@ done
 
 build_idblock 115200 idblock.bin
 if [ -n "${NEED_IDBLOCK_1500000}" ]; then
-	build_idblock 1500000 idblock-1500000.bin emmc-first
+	build_idblock 1500000 idblock-1500000.bin "" Build/spl-tspi1m/u-boot-spl.bin
 fi
 
 echo
