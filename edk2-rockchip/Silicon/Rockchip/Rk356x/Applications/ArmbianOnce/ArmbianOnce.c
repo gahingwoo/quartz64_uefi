@@ -304,6 +304,26 @@ PropIs (
 }
 
 /**
+  The FIT os property, compared as U-Boot does (genimg_get_os_id() uses
+  strcasecmp): binman writes "U-Boot", mkimage users often "u-boot".
+**/
+STATIC
+BOOLEAN
+OsIs (
+  IN CONST VOID   *Fdt,
+  IN INT32        Node,
+  IN CONST CHAR8  *Value
+  )
+{
+  CONST CHAR8  *Prop;
+  INT32        Len;
+
+  Prop = FdtGetProp (Fdt, Node, "os", &Len);
+  return (Prop != NULL) && (Len > 0) && (Prop[Len - 1] == '\0') &&
+         (AsciiStriCmp (Prop, Value) == 0);
+}
+
+/**
   TRUE if Header starts an arm64 U-Boot FIT: one of its images is os
   "u-boot", arch "arm64", and no image names another architecture.  Extent
   gets how many bytes it spans with its external data, rounded up to a
@@ -342,6 +362,19 @@ IsUBootFit (
   }
 
   //
+  // This firmware's own FIT ("uboot", described "UEFI"; "edk2" in
+  // edk2-rk3576's) is no Armbian U-Boot.
+  //
+  if (FdtSubnodeOffset (Header, Images, "edk2") >= 0) {
+    return FALSE;
+  }
+
+  Node = FdtSubnodeOffset (Header, Images, "uboot");
+  if ((Node >= 0) && PropIs (Header, Node, "description", "UEFI")) {
+    return FALSE;
+  }
+
+  //
   // mkimage -E puts each image's data after the device tree: at an absolute
   // data-position, or at data-offset from the 4-byte aligned end of the tree.
   //
@@ -352,7 +385,7 @@ IsUBootFit (
         return FALSE;     // built for another CPU
       }
 
-      if (PropIs (Header, Node, "os", "u-boot")) {
+      if (OsIs (Header, Node, "u-boot")) {
         UBoot = TRUE;
       }
     }
