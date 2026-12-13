@@ -33,6 +33,16 @@ frequency scaling here.
 
 The Mali-G52 runs under Windows with the
 [wddm-mali](https://github.com/gahingwoo/wddm-mali) driver (D3D feature
-level 10.1). Turn the desktop to landscape in Display settings.
+level 10.1). Turn the desktop to landscape in Display settings. The 3.1in
+screen and HDMI work as two displays (woa-rockchip 0.7.0).
 
 ![Task Manager with the Mali-G52](images/taishanpi-1m-windows-gpu.png)
+
+## Armbian
+
+Choose **Armbian (U-Boot)** in the Boot Manager, or set **Platform
+Configuration > Default boot** to it: the firmware then starts Armbian with
+Armbian's own U-Boot, so the overlays in `armbianEnv.txt` apply (the
+expansion board's Ethernet, the 3.1in screen). Tested with Armbian edge
+7.3.8 on the eMMC next to the firmware. Where the firmware finds Armbian's
+U-Boot, and what not to run in Armbian: [ARMBIAN-ONCE.md](ARMBIAN-ONCE.md).
