@@ -16,8 +16,12 @@ board-tested on the TaishanPi 3M). Not tested on a 1M yet.
    patches in `uboot/v2026.10`, `uboot/v2026.10/tspi1m/spl.config`) erases
    the request, reads the sector back, and loads the FIT in the slot instead
    of the firmware FIT. It sets `/config/bootcmd` in that U-Boot's device
-   tree to `setenv bootmeths script extlinux; bootflow scan -lb`, so the
-   U-Boot does not start an EFI loader from the ESP first.
+   tree to a command that loads and runs the first `boot.scr` it finds in
+   `/` or `/boot/` of partitions 1 to 4 of `mmc 0` (the eMMC there), then
+   falls back to `setenv bootmeths script extlinux; bootflow scan -lb`.
+   Plain `bootflow scan` finds nothing on the UEFI layout: Armbian's U-Boot
+   2025.04 counts the GPT ESP as bootable and then scans only bootable
+   partitions, never the root partition. Neither path starts an EFI loader.
 
 ## Default boot
 
