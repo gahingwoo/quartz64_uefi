@@ -1,9 +1,17 @@
-#### Unreleased (TaishanPi 1M)
+#### v2.3-tspi1m.3
+
+* "Armbian (U-Boot)": boots Armbian with Armbian's own U-Boot, so Armbian's device tree and the overlays in `armbianEnv.txt` apply. Choose it once in the Boot Manager, or make it the default in Platform Configuration > Default boot. The firmware takes Armbian's U-Boot from an SD card or USB disk (sector 0x4000), from `\armbian\u-boot-rockchip.bin` on any FAT volume, or from the copy it keeps in the eMMC (sectors 8192 to 16383). See `docs/ARMBIAN-ONCE.md`.
+* The SPL is now mainline U-Boot v2026.10 (it replaces the rkbin SPL); DDR init and the firmware are unchanged. It does not start OP-TEE.
+* Tested on the board: normal boot to the firmware and to Armbian through GRUB; "Armbian (U-Boot)" once and as the default, with Armbian edge 7.3.8 on the eMMC: Armbian's U-Boot starts, the expansion board's Ethernet and the 3.1in screen work, and a restart from Armbian goes through the firmware again.
+* Not tested: Windows with the new SPL.
+* Do not let Armbian write its own boot loader (`armbian-install`, `FORCE_UBOOT_UPDATE=yes`): it overwrites this firmware.
+
+#### v2.3-tspi1m.2
 
 * 3.1in screen: boot loaders get a normal 800x480 graphics mode (GRUB and Ventoy menus in graphics, not text). Display > Screen Mode: Landscape (default) or Portrait (480x800, not turned).
 * Linux started through UEFI keeps a picture on the 3.1in screen: Device Tree > Force UEFI GOP Display is Auto (on with the DSI screen) by default. The console is portrait; add `fbcon=rotate:3` to turn it like the firmware's.
 * On-screen keyboard: Ctrl and Alt keys (Ctrl+U, Ctrl+D and the F keys for Ventoy without a USB keyboard). Hold two fingers on the screen for 0.7 s to open or close it.
-* Not board-tested.
+* clk_i2c runs at 200 MHz, as the ACPI tables say (Windows touch).
 
 #### v2.3-tspi1m.1
 
