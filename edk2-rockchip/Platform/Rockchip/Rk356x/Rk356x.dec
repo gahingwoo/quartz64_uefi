@@ -79,3 +79,6 @@
   gRk356xTokenSpaceGuid.PcdFdtSupportOverrides|0|UINT8|0x00004011
   gRk356xTokenSpaceGuid.PcdFdtOverrideFixup|1|UINT8|0x00004012
   gRk356xTokenSpaceGuid.PcdFdtDsiTouch|0|UINT8|0x00004013
+  # Platform Configuration > Default Boot (ConfigVars.h DEFAULT_BOOT_*),
+  # read by PlatformBootManagerLib
+  gRk356xTokenSpaceGuid.PcdDefaultBoot|0|UINT8|0x00004020

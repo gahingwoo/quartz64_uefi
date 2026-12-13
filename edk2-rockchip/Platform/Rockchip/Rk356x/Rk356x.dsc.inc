@@ -410,6 +410,7 @@
   gRk356xTokenSpaceGuid.PcdDisplayOutput|L"DisplayOutput"|gConfigDxeFormSetGuid|0x0|0
   gRk356xTokenSpaceGuid.PcdDsiPanelBrightness|L"DsiPanelBrightness"|gConfigDxeFormSetGuid|0x0|128
   gRk356xTokenSpaceGuid.PcdDsiScreenMode|L"DsiScreenMode"|gConfigDxeFormSetGuid|0x0|0
+  gRk356xTokenSpaceGuid.PcdDefaultBoot|L"DefaultBoot"|gConfigDxeFormSetGuid|0x0|0
 
   #
   # Common UEFI ones.

@@ -68,6 +68,11 @@ typedef struct {
   EFI_DISK_IO_PROTOCOL        *DiskIo;
 } AO_DISK;
 
+/**
+  Wait for a key, or 10 seconds: this may run as the default boot with
+  nobody at the board, and the boot manager goes on to the next boot option
+  when it returns.
+**/
 STATIC
 VOID
 WaitForKey (
@@ -75,11 +80,21 @@ WaitForKey (
   )
 {
   EFI_INPUT_KEY  Key;
+  EFI_EVENT      Events[2];
   UINTN          Index;
 
-  Print (L"\nPress any key to go back.\n");
+  Print (L"\nPress any key to go back (or wait 10 seconds).\n");
   gST->ConIn->Reset (gST->ConIn, FALSE);
-  gBS->WaitForEvent (1, &gST->ConIn->WaitForKey, &Index);
+  Events[0] = gST->ConIn->WaitForKey;
+  if (  EFI_ERROR (gBS->CreateEvent (EVT_TIMER, TPL_CALLBACK, NULL, NULL, &Events[1]))
+     || EFI_ERROR (gBS->SetTimer (Events[1], TimerRelative, 10 * 10000000ULL)))
+  {
+    gBS->WaitForEvent (1, Events, &Index);
+  } else {
+    gBS->WaitForEvent (2, Events, &Index);
+    gBS->CloseEvent (Events[1]);
+  }
+
   gST->ConIn->ReadKeyStroke (gST->ConIn, &Key);
 }
 
@@ -240,6 +255,35 @@ DiskWriteVerify (
 
   FreePool (Check);
   return Status;
+}
+
+/**
+  TRUE if the SPL left the failure record: the last request was taken but
+  its U-Boot did not load.  The record is cleared, so asking again works.
+  Without this, Default Boot = Armbian (U-Boot) with a broken slot would
+  restart the board for ever.
+**/
+STATIC
+BOOLEAN
+LastRequestFailed (
+  IN AO_DISK  *Emmc
+  )
+{
+  ARMBIAN_ONCE_REQUEST  Record;
+  UINT64                Offset = MultU64x32 (ARMBIAN_ONCE_REQUEST_LBA, SECTOR);
+
+  if (  EFI_ERROR (DiskRead (Emmc, Offset, sizeof (Record), &Record))
+     || (CompareMem (Record.Magic, ARMBIAN_ONCE_FAIL_MAGIC, sizeof (Record.Magic)) != 0))
+  {
+    return FALSE;
+  }
+
+  ZeroMem (&Record, sizeof (Record));
+  if (EFI_ERROR (DiskWriteVerify (Emmc, Offset, sizeof (Record), &Record))) {
+    Print (L"Could not clear eMMC sector 0x%x.\n", ARMBIAN_ONCE_REQUEST_LBA);
+  }
+
+  return TRUE;
 }
 
 STATIC
@@ -836,6 +880,14 @@ UefiMain (
     Print (L"No eMMC found. The SPL and the request are on the eMMC.\n");
     WaitForKey ();
     return EFI_NOT_FOUND;
+  }
+
+  if (LastRequestFailed (&Emmc)) {
+    Print (L"The last time, the SPL could not load the U-Boot in the eMMC slot and\n");
+    Print (L"booted this firmware instead (see the serial log). Not asking again now:\n");
+    Print (L"the next boot option starts. Choose Armbian (U-Boot) to try again.\n");
+    WaitForKey ();
+    return EFI_ABORTED;
   }
 
   if (!SplTakesRequests (&Emmc)) {

@@ -19,6 +19,22 @@ board-tested on the TaishanPi 3M). Not tested on a 1M yet.
    tree to `setenv bootmeths script extlinux; bootflow scan -lb`, so the
    U-Boot does not start an EFI loader from the ESP first.
 
+## Default boot
+
+"Armbian (U-Boot)" is an active boot option, added at the end of the boot
+order, so it can be moved in Change Boot Order. **Platform Configuration >
+Default Boot = Armbian (U-Boot)** keeps it first: when the boot timeout runs
+out the board boots Armbian through its own U-Boot, and a `reboot` from
+Armbian lands in Armbian again (through this firmware and its countdown,
+where Esc still opens the menu). Back to **UEFI Boot Order**, it goes back to
+the end once.
+
+If the SPL takes a request but cannot load the U-Boot in the slot, it boots
+the firmware and leaves the record `ARMBFAIL` at sector 30719
+(uboot/v2026.10/0003). ArmbianOnce then clears it, says so, and returns, so
+the next boot option starts instead of another reset. A U-Boot that loads
+but hangs needs a power cycle; the countdown after it still takes Esc.
+
 This replaces the rkbin SPL (`rk356x_spl_v1.14.bin`) of the 1M image with
 `scripts/build-spl.sh`'s. The DDR init blob is the same. That SPL does not
 start the OP-TEE in the firmware FIT (it does not know the os name
@@ -32,7 +48,7 @@ start the OP-TEE in the firmware FIT (it does not know the os name
 | 64.. | idbloader: DDR init + SPL |
 | 8192..16383 | slot: a copy of Armbian's U-Boot FIT (`u-boot.itb`, about 1.2 MiB) |
 | 20480.. | firmware FIT (UEFI variables at 26368..26623) |
-| 30719 | request record, erased by the SPL |
+| 30719 | request record, erased by the SPL (or its failure record) |
 | 30720.. | free, or the OS (Armbian's ESP starts at 32768) |
 
 The slot and the request sector are zero in the firmware image, so flashing

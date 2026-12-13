@@ -70,6 +70,7 @@
   gRk356xTokenSpaceGuid.PcdFanGpioPin
   gRk356xTokenSpaceGuid.PcdFanGpioActiveHigh
   gRk356xTokenSpaceGuid.PcdDisplayPageEnabled
+  gRk356xTokenSpaceGuid.PcdArmbianOnceEnable
 
 [Pcd]
   gRk356xTokenSpaceGuid.PcdSystemTableMode
@@ -84,6 +85,7 @@
   gRk356xTokenSpaceGuid.PcdDisplayOutput
   gRk356xTokenSpaceGuid.PcdDsiPanelBrightness
   gRk356xTokenSpaceGuid.PcdDsiScreenMode
+  gRk356xTokenSpaceGuid.PcdDefaultBoot
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut
 
 [Depex]

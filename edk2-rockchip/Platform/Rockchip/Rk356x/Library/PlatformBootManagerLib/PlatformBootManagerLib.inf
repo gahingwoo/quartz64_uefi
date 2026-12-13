@@ -36,6 +36,7 @@
   MdeModulePkg/MdeModulePkg.dec
   MdePkg/MdePkg.dec
   ShellPkg/ShellPkg.dec
+  Platform/Rockchip/Rk356x/Rk356x.dec
   Silicon/Rockchip/Rk356x/Rk356x.dec
 
 [LibraryClasses]
@@ -70,6 +71,7 @@
   gRk356xTokenSpaceGuid.PcdArmbianOnceEnable
 
 [Pcd]
+  gRk356xTokenSpaceGuid.PcdDefaultBoot
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut
   gEfiMdeModulePkgTokenSpaceGuid.PcdBootDiscoveryPolicy
   gEfiMdeModulePkgTokenSpaceGuid.PcdEmuVariableNvModeEnable
@@ -90,6 +92,8 @@
   gRockchipMaskromResetFileGuid
   gRockchipFullResetFileGuid
   gRockchipArmbianOnceFileGuid
+  gRk356xTokenSpaceGuid
+  gEfiGlobalVariableGuid
 
 [Protocols]
   gEfiAbsolutePointerProtocolGuid

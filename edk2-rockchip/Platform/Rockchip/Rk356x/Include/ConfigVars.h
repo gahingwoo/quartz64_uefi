@@ -83,6 +83,18 @@ typedef struct {
   UINT8 Value;
 } DISPLAY_VARSTORE_DATA;
 
+/*
+ * DefaultBoot (PcdDefaultBoot), UINT8, on boards with "Armbian (U-Boot)"
+ * (PcdArmbianOnceEnable): 0 the UEFI boot order as it is, 1 "Armbian
+ * (U-Boot)" first in it, so it starts when the boot timeout runs out.
+ */
+#define DEFAULT_BOOT_UEFI     0
+#define DEFAULT_BOOT_ARMBIAN  1
+
+typedef struct {
+  UINT8 Value;
+} DEFAULT_BOOT_VARSTORE_DATA;
+
 #define DSI_PANEL_BRIGHTNESS_MIN  1
 #define DSI_PANEL_BRIGHTNESS_MAX  254
 

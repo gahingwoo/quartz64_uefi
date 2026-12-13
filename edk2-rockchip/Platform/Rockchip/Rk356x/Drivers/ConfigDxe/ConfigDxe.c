@@ -404,6 +404,14 @@ SetupVariables (
   SetupUint8Variable (L"FdtDsiTouch", PcdFdtDsiTouch);
 #endif
 
+#if FixedPcdGetBool (PcdArmbianOnceEnable)
+  //
+  // Not in the NV store of an older image: created with the default, the
+  // UEFI boot order.
+  //
+  SetupUint8Variable (L"DefaultBoot", PcdDefaultBoot);
+#endif
+
   return EFI_SUCCESS;
 }
 

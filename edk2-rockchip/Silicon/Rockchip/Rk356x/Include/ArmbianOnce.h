@@ -36,6 +36,12 @@
 #define ARMBIAN_ONCE_MAGIC    "ARMBONCE"
 #define ARMBIAN_ONCE_VERSION  1
 
+//
+// Left at the request sector by the SPL (uboot/v2026.10/0003) when it took
+// a request but could not load the U-Boot it asked for.
+//
+#define ARMBIAN_ONCE_FAIL_MAGIC  "ARMBFAIL"
+
 #define ARMBIAN_ONCE_TARGET_EMMC_SLOT  2    // the copy at ARMBIAN_ONCE_SLOT_LBA
 
 //

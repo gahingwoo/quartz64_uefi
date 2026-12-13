@@ -36,10 +36,13 @@
 #include <Protocol/SimpleTextIn.h>
 #include <Guid/BootDiscoveryPolicy.h>
 #include <Guid/EventGroup.h>
+#include <Guid/GlobalVariable.h>
 #include <Guid/MdeModuleHii.h>
 #include <Guid/NonDiscoverableDevice.h>
 #include <Guid/TtyTerm.h>
 #include <Guid/SerialPortLibVendor.h>
+
+#include <ConfigVars.h>
 
 #include "PlatformBm.h"
 
@@ -809,6 +812,145 @@ GetPlatformOptions (
 }
 
 STATIC
+BOOLEAN
+IsFvFileOption (
+  IN EFI_BOOT_MANAGER_LOAD_OPTION  *Option,
+  IN CONST EFI_GUID                *FileGuid
+  )
+{
+  EFI_DEVICE_PATH_PROTOCOL  *Node;
+  CONST EFI_GUID            *Guid;
+
+  for (Node = Option->FilePath; !IsDevicePathEnd (Node); Node = NextDevicePathNode (Node)) {
+    Guid = EfiGetNameGuidFromFwVolDevicePathNode ((CONST MEDIA_FW_VOL_FILEPATH_DEVICE_PATH *)Node);
+    if ((Guid != NULL) && CompareGuid (Guid, FileGuid)) {
+      return TRUE;
+    }
+  }
+
+  return FALSE;
+}
+
+//
+// Set while PlatformRegisterArmbianOnce has put "Armbian (U-Boot)" first in
+// BootOrder for Default Boot = Armbian (U-Boot).
+//
+#define ARMBIAN_ONCE_FIRST_VARIABLE  L"ArmbianOnceFirst"
+
+/**
+  "Armbian (U-Boot)" (Applications/ArmbianOnce): the next boot runs
+  Armbian's own U-Boot, once.  An active option, so it can be moved in
+  Change Boot Order; added at the end of BootOrder.  With Platform
+  Configuration > Default Boot = Armbian (U-Boot) it is kept first, so it
+  starts when the boot timeout runs out (Esc still opens the menu); set back
+  to the UEFI boot order, it goes back to the end once.
+**/
+STATIC
+VOID
+PlatformRegisterArmbianOnce (
+  VOID
+  )
+{
+  EFI_BOOT_MANAGER_LOAD_OPTION  *BootOptions;
+  UINTN                         Count;
+  UINTN                         Index;
+  INTN                          Number = -1;
+  UINT16                        *BootOrder;
+  UINTN                         OrderSize;
+  UINTN                         OrderCount;
+  UINTN                         Pos;
+  UINT8                         First;
+  UINTN                         FirstSize;
+  BOOLEAN                       WasFirst;
+  BOOLEAN                       Changed = FALSE;
+
+  //
+  // An earlier build registered it inactive. EfiBootManagerFindLoadOption
+  // compares the attributes too, so that one would stay next to the new one.
+  //
+  BootOptions = EfiBootManagerGetLoadOptions (&Count, LoadOptionTypeBoot);
+  for (Index = 0; Index < Count; Index++) {
+    if (  ((BootOptions[Index].Attributes & LOAD_OPTION_ACTIVE) == 0)
+       && IsFvFileOption (&BootOptions[Index], &gRockchipArmbianOnceFileGuid))
+    {
+      EfiBootManagerDeleteLoadOptionVariable (BootOptions[Index].OptionNumber, LoadOptionTypeBoot);
+    }
+  }
+
+  EfiBootManagerFreeLoadOptions (BootOptions, Count);
+
+  PlatformRegisterFvBootOption (&gRockchipArmbianOnceFileGuid, L"Armbian (U-Boot)", LOAD_OPTION_ACTIVE, NULL);
+
+  BootOptions = EfiBootManagerGetLoadOptions (&Count, LoadOptionTypeBoot);
+  for (Index = 0; Index < Count && Number < 0; Index++) {
+    if (  ((BootOptions[Index].Attributes & LOAD_OPTION_ACTIVE) != 0)
+       && IsFvFileOption (&BootOptions[Index], &gRockchipArmbianOnceFileGuid))
+    {
+      Number = (INTN)BootOptions[Index].OptionNumber;
+    }
+  }
+
+  EfiBootManagerFreeLoadOptions (BootOptions, Count);
+
+  GetEfiGlobalVariable2 (EFI_BOOT_ORDER_VARIABLE_NAME, (VOID **)&BootOrder, &OrderSize);
+  if ((Number < 0) || (BootOrder == NULL)) {
+    if (BootOrder != NULL) {
+      FreePool (BootOrder);
+    }
+
+    return;
+  }
+
+  OrderCount = OrderSize / sizeof (UINT16);
+  for (Pos = 0; Pos < OrderCount && BootOrder[Pos] != (UINT16)Number; Pos++) {
+  }
+
+  FirstSize = sizeof (First);
+  WasFirst  = !EFI_ERROR (gRT->GetVariable (ARMBIAN_ONCE_FIRST_VARIABLE, &gRk356xTokenSpaceGuid, NULL, &FirstSize, &First));
+
+  if (Pos < OrderCount) {
+    if (PcdGet8 (PcdDefaultBoot) == DEFAULT_BOOT_ARMBIAN) {
+      if (Pos != 0) {
+        CopyMem (&BootOrder[1], &BootOrder[0], Pos * sizeof (UINT16));
+        BootOrder[0] = (UINT16)Number;
+        Changed      = TRUE;
+      }
+
+      if (!WasFirst) {
+        First = 1;
+        gRT->SetVariable (
+               ARMBIAN_ONCE_FIRST_VARIABLE,
+               &gRk356xTokenSpaceGuid,
+               EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS,
+               sizeof (First),
+               &First
+               );
+      }
+    } else if (WasFirst) {
+      if ((Pos == 0) && (OrderCount > 1)) {
+        CopyMem (&BootOrder[0], &BootOrder[1], (OrderCount - 1) * sizeof (UINT16));
+        BootOrder[OrderCount - 1] = (UINT16)Number;
+        Changed                   = TRUE;
+      }
+
+      gRT->SetVariable (ARMBIAN_ONCE_FIRST_VARIABLE, &gRk356xTokenSpaceGuid, 0, 0, NULL);
+    }
+  }
+
+  if (Changed) {
+    gRT->SetVariable (
+           EFI_BOOT_ORDER_VARIABLE_NAME,
+           &gEfiGlobalVariableGuid,
+           EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS,
+           OrderSize,
+           BootOrder
+           );
+  }
+
+  FreePool (BootOrder);
+}
+
+STATIC
 VOID
 PlatformRegisterOptionsAndKeys (
   VOID
@@ -886,13 +1028,8 @@ PlatformRegisterOptionsAndKeys (
   F9.UnicodeChar = CHAR_NULL;
   PlatformRegisterFvBootOption (&gRockchipFullResetFileGuid, L"Reset All Settings", 0, &F9);
 
-  //
-  // "Armbian (U-Boot)" (Applications/ArmbianOnce): the next boot runs
-  // Armbian's own U-Boot, once.  Not active, so the boot order never picks
-  // it; it is in the Boot Manager, and an OS can ask for it with BootNext.
-  //
   if (FixedPcdGetBool (PcdArmbianOnceEnable)) {
-    PlatformRegisterFvBootOption (&gRockchipArmbianOnceFileGuid, L"Armbian (U-Boot)", 0, NULL);
+    PlatformRegisterArmbianOnce ();
   }
 }
 

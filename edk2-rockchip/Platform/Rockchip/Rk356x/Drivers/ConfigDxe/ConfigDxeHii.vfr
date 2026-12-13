@@ -105,6 +105,16 @@ formset
       name  = Timeout,
       guid  = EFI_GLOBAL_VARIABLE;
 
+#if FixedPcdGetBool (PcdArmbianOnceEnable)
+    //
+    // Default Boot: PlatformBootManagerLib reads it
+    //
+    efivarstore DEFAULT_BOOT_VARSTORE_DATA,
+      attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
+      name  = DefaultBoot,
+      guid  = CONFIGDXE_FORM_SET_GUID;
+#endif
+
 #if FixedPcdGet8 (PcdDisplayPageEnabled) != 0
     //
     // Display page: DisplayDxe and DsiPanelLib read them
@@ -210,6 +220,16 @@ formset
             step    = 1,
             default = 5,
         endnumeric;
+
+#if FixedPcdGetBool (PcdArmbianOnceEnable)
+        oneof varid = DefaultBoot.Value,
+            prompt      = STRING_TOKEN(STR_DEFAULT_BOOT_PROMPT),
+            help        = STRING_TOKEN(STR_DEFAULT_BOOT_HELP),
+            flags       = NUMERIC_SIZE_1,
+            option text = STRING_TOKEN(STR_DEFAULT_BOOT_UEFI), value = DEFAULT_BOOT_UEFI, flags = DEFAULT;
+            option text = STRING_TOKEN(STR_DEFAULT_BOOT_ARMBIAN), value = DEFAULT_BOOT_ARMBIAN, flags = 0;
+        endoneof;
+#endif
     endform;
 
 #if FixedPcdGet8 (PcdDisplayPageEnabled) != 0
