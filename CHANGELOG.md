@@ -1,3 +1,9 @@
+#### v2.3-tspi1m.4
+
+* Windows: HDMI next to the 3.1in screen. With the DSI screen as the firmware's screen, the firmware now leaves the HDMI controller ready for the OS (clocks, DDC, hot-plug sensing; nothing is driven on the connector), so the GPU driver of woa-rockchip 0.7.0 drives both displays.
+* Tested on the board (2026-12-13, this change on the v2.3-tspi1m.2 base): Windows 11 on the DSI screen and a 1920x1080 HDMI monitor at once, with hot-plug.
+* Not tested: this build as a whole (the change together with the mainline SPL of v2.3-tspi1m.3).
+
 #### v2.3-tspi1m.3
 
 * "Armbian (U-Boot)": boots Armbian with Armbian's own U-Boot, so Armbian's device tree and the overlays in `armbianEnv.txt` apply. Choose it once in the Boot Manager, or make it the default in Platform Configuration > Default boot. The firmware takes Armbian's U-Boot from an SD card or USB disk (sector 0x4000), from `\armbian\u-boot-rockchip.bin` on any FAT volume, or from the copy it keeps in the eMMC (sectors 8192 to 16383). See `docs/ARMBIAN-ONCE.md`.
