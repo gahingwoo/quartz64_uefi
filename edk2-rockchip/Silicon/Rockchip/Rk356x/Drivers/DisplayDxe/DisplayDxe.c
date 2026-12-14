@@ -1557,6 +1557,11 @@ DriverStart (
     DEBUG ((DEBUG_INFO, "Display: DSI%u panel %ux%u, rotation %u, screen mode %a\n", mDsiPanel.DsiIndex,
             mDsiPanel.HActive, mDsiPanel.VActive, mRotation,
             (mScreenMode == DSI_SCREEN_PORTRAIT) ? "portrait" : "landscape"));
+    /*
+     * The panel is the firmware's screen; HDMI is the OS's to drive next
+     * to it (VP0, the HPLL), so leave the controller ready for that.
+     */
+    DwHdmiPrepareForOs ();
   } else if (DwHdmiDetect (&mPreferredTimings) == FALSE) {
     DEBUG ((DEBUG_INFO, "No display detected\n"));
     Status = EFI_NOT_FOUND;

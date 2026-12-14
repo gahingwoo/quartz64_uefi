@@ -11,6 +11,7 @@
 #include "Vop2.h"
 #include "DwHdmi.h"
 #include <IndustryStandard/Rk356x.h>
+#include <IndustryStandard/Rk356xCru.h>
 #include <Library/CruLib.h>
 #include <Library/GpioLib.h>
 
@@ -358,4 +359,35 @@ DwHdmiEnable (
 {
     DwHdmiBridgeEnable (Timings);
     DwHdmiPhyInit (Timings);
+}
+
+/**
+  Leave the HDMI controller reachable for the OS when the firmware's own
+  output is the DSI panel: the OS display driver (wddm-mali's maliwddm,
+  RK3566 path) then senses hot-plug, reads the EDID over the controller's
+  DDC and sets modes on VP0 itself, next to the panel on its own port.
+
+  What mainline Linux's dw_hdmi-rockchip has at bind, and what
+  DwHdmiDetect () does before its first read: the controller's clocks
+  (PCLK_HDMI_HOST, CLK_HDMI_SFR, CLK_HDMI_CEC: CRU_GATE_CON21 bits 3-5),
+  CLK_HDMI_REF from the HPLL (PMUCRU_CLKSEL_CON8 bit 7 = 0), the DDC and
+  CEC pins and the GRF_VO_CON1 SDA/SCL masks, HPD sensing on the PHY, and
+  every controller interrupt muted. The PHY stays powered down and VP0
+  untouched: nothing is driven on the connector. The PHY supplies
+  (vdda0v9_image, vcca1v8_image) are on from BoardInitDxe.
+**/
+VOID
+DwHdmiPrepareForOs (
+    VOID
+    )
+{
+    CruEnableClock (21, 3);
+    CruEnableClock (21, 4);
+    CruEnableClock (21, 5);
+    MmioWrite32 (PMUCRU_PMUCLKSEL_CON (8), BIT7 << 16);
+    DwHdmiIomuxSetup ();
+    DwHdmiInit ();
+    DwHdmiWrite (0x01FF, DwHdmiRead (0x01FF) | 0x3);    /* HDMI_IH_MUTE: all */
+    DEBUG ((DEBUG_INFO, "HDMI: left ready for the OS (design 0x%04x, phy 0x%02x, HPD %u)\n",
+            mDwHdmiVersion, mDwHdmiPhyType, DwHdmiPhyDetect () ? 1 : 0));
 }
