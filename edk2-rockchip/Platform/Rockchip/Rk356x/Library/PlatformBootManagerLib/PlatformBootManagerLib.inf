@@ -27,6 +27,7 @@
 [Sources]
   PlatformBm.c
   PlatformBm.h
+  BootProgress.h
   PlatformBmStrings.uni
   OverheatNotice.c
 
