@@ -5,7 +5,7 @@
 * On-screen keyboard (edk2-extras 2532a35): it waits for a screen that has a frame buffer. The mistake stopped a TaishanPi 4M at boot; this board installs its screen only after the first mode is set, so it was not affected.
 * USB and eMMC: four missing memory barriers around DMA buffers. Found by reading the code; no failure is known.
 * TaishanPi 1M USB 1.1 (keyboards and mice straight on a USB 2.0 port): the OHCI fixes made for the TaishanPi 4M: start and stop as the standard asks, replies shorter than asked for, safe handling of failed or cancelled transfers. Not run on a 1M yet.
-* Ethernet: a sent frame no longer waits in the controller until the next one is queued. Not run on a 1M yet.
+* Ethernet: a sent frame no longer waits in the controller until the next one is queued, and the controller takes its whole MAC address after a reset, so packets sent to the board are received. Not run on a 1M yet.
 
 #### v2.3-tspi1m.4
 
