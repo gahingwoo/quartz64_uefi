@@ -114,6 +114,15 @@
 #string STR_DSI_SCREEN_MODE_LANDSCAPE  #language en-US "Landscape (turned)"
 #string STR_DSI_SCREEN_MODE_PORTRAIT   #language en-US "Portrait (native)"
 
+#string STR_PIN40_FORM_TITLE  #language en-US "40-pin header"
+#string STR_PIN40_FORM_HELP  #language en-US "UART, GPIO, I2C, SPI and PWM of the 40-pin header for Windows applications. ACPI mode only; Linux with a device tree is not affected."
+#string STR_PIN40_UART_PROMPT  #language en-US "40-pin UART (experimental)"
+#string STR_PIN40_UART_HELP  #language en-US "Disabled - header pins 8 and 10 stay GPIOs.\n\nEnabled - pin 8 is UART3 TX and pin 10 is UART3 RX, and Windows gets the port \"UART3\". Needs the rk3xuart driver of woa-rockchip. The debug console, UART2, is not on this option."
+#string STR_PIN40_RHPROXY_PROMPT  #language en-US "40-pin GPIO/I2C/SPI for apps (experimental)"
+#string STR_PIN40_RHPROXY_HELP  #language en-US "Disabled - Windows applications cannot reach the header's GPIO, I2C and SPI.\n\nEnabled - applications use the header's GPIO pins, I2C2 (pins 3, 5), I2C3 (pins 27, 28) and SPI3 (pins 19, 21, 23, 24) through Windows.Devices.Gpio, .I2c and .Spi. Pin numbers: woa-rockchip docs/pin40.md."
+#string STR_PIN40_PWM_PROMPT  #language en-US "40-pin PWM (experimental)"
+#string STR_PIN40_PWM_HELP  #language en-US "Disabled - header pins 12, 32, 33 and 35 stay GPIOs.\n\nEnabled - they are PWM outputs (PWM14, PWM15, PWM8, PWM9) for Windows applications. Needs the rkpwm driver of woa-rockchip."
+
 #string STR_BOOT_TIMEOUT_PROMPT  #language en-US "Boot Timeout (seconds)"
 #string STR_BOOT_TIMEOUT_HELP    #language en-US "How long the firmware waits on the boot screen before it starts the first boot option. 0 starts it at once; 65535 waits for a key.\n\n"
 #string STR_DEFAULT_BOOT_PROMPT  #language en-US "Default Boot"
@@ -228,6 +237,15 @@
                                                       "\wide原始方向\narrow - \wide启动程序使用屏幕本身的\narrow 480 x 800 \wide显存，不旋转（如\narrow Ventoy \wide的图形菜单）。启动程序输出文字时（如\narrow GRUB \wide的文字菜单），屏幕改回旋转显示，以显示文字。\narrow"
 #string STR_DSI_SCREEN_MODE_LANDSCAPE  #language zh-Hans "\wide旋转\narrow (800 x 480)"
 #string STR_DSI_SCREEN_MODE_PORTRAIT   #language zh-Hans "\wide原始方向\narrow (480 x 800)"
+
+#string STR_PIN40_FORM_TITLE  #language zh-Hans "40\wide针排针\narrow"
+#string STR_PIN40_FORM_HELP  #language zh-Hans "40\wide针排针上的\narrow UART\wide、\narrowGPIO\wide、\narrowI2C\wide、\narrowSPI \wide和\narrow PWM\wide，供\narrow Windows \wide应用使用。仅在\narrow ACPI \wide模式下生效。使用设备树的\narrow Linux \wide不受影响。\narrow"
+#string STR_PIN40_UART_PROMPT  #language zh-Hans "40\wide针\narrow UART\wide（实验性）\narrow"
+#string STR_PIN40_UART_HELP  #language zh-Hans "\wide禁用\narrow - \wide排针第\narrow 8\wide、\narrow10 \wide引脚保持为\narrow GPIO\wide。\narrow\n\n\wide启用\narrow - \wide第\narrow 8 \wide引脚为\narrow UART3 TX\wide，第\narrow 10 \wide引脚为\narrow UART3 RX\wide，\narrowWindows \wide中的串口名为\narrow UART3\wide。需要\narrow woa-rockchip \wide的\narrow rk3xuart \wide驱动。调试串口\narrow UART2 \wide不在其中。\narrow"
+#string STR_PIN40_RHPROXY_PROMPT  #language zh-Hans "40\wide针\narrow GPIO/I2C/SPI \wide供应用使用（实验性）\narrow"
+#string STR_PIN40_RHPROXY_HELP  #language zh-Hans "\wide禁用\narrow - Windows \wide应用无法访问排针上的\narrow GPIO\wide、\narrowI2C \wide和\narrow SPI\wide。\narrow\n\n\wide启用\narrow - \wide应用可以通过\narrow Windows.Devices.Gpio\wide、\narrow.I2c \wide和\narrow .Spi \wide使用排针上的\narrow GPIO \wide引脚、\narrowI2C2\wide（引脚\narrow 3\wide、\narrow5\wide）、\narrowI2C3\wide（引脚\narrow 27\wide、\narrow28\wide）和\narrow SPI3\wide（引脚\narrow 19\wide、\narrow21\wide、\narrow23\wide、\narrow24\wide）。引脚序号见\narrow woa-rockchip docs/pin40.zh-CN.md\wide。\narrow"
+#string STR_PIN40_PWM_PROMPT  #language zh-Hans "40\wide针\narrow PWM\wide（实验性）\narrow"
+#string STR_PIN40_PWM_HELP  #language zh-Hans "\wide禁用\narrow - \wide排针第\narrow 12\wide、\narrow32\wide、\narrow33\wide、\narrow35 \wide引脚保持为\narrow GPIO\wide。\narrow\n\n\wide启用\narrow - \wide这些引脚为\narrow PWM \wide输出（\narrowPWM14\wide、\narrowPWM15\wide、\narrowPWM8\wide、\narrowPWM9\wide），供\narrow Windows \wide应用使用。需要\narrow woa-rockchip \wide的\narrow rkpwm \wide驱动。\narrow"
 
 #string STR_BOOT_TIMEOUT_PROMPT  #language zh-Hans "\wide启动等待时间（秒）\narrow"
 #string STR_BOOT_TIMEOUT_HELP    #language zh-Hans "\wide固件在启动画面等待的秒数，之后启动第一个启动项。\narrow0 \wide立即启动；\narrow65535 \wide一直等待按键。\narrow\n\n"

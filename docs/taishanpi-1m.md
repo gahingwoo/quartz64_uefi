@@ -38,6 +38,21 @@ screen and HDMI work as two displays (woa-rockchip 0.7.0).
 
 ![Task Manager with the Mali-G52](images/taishanpi-1m-windows-gpu.png)
 
+## 40-pin header under Windows
+
+**Platform Configuration > 40-pin header** has three options for Windows
+applications, all off by default and experimental. Turn on what you need,
+save and restart. ACPI mode only; Linux is not affected.
+
+| Option | Header pins |
+|---|---|
+| 40-pin UART | 8 (TX), 10 (RX): `UART3` |
+| 40-pin GPIO/I2C/SPI for apps | I2C2 on 3 and 5, I2C3 on 27 and 28, SPI3 on 19, 21, 23 and 24, the other signal pins as GPIO |
+| 40-pin PWM | 12, 32, 33, 35: PWM14, PWM15, PWM8, PWM9 |
+
+The pins are 3.3 V. Drivers, pin numbers and examples:
+[woa-rockchip docs/pin40.md](https://github.com/gahingwoo/woa-rockchip/blob/main/docs/pin40.md).
+
 ## Armbian
 
 Choose **Armbian (U-Boot)** in the Boot Manager, or set **Platform

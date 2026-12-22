@@ -412,6 +412,12 @@ SetupVariables (
   SetupUint8Variable (L"DefaultBoot", PcdDefaultBoot);
 #endif
 
+#if FixedPcdGetBool (PcdPin40Supported)
+  SetupUint8Variable (L"Pin40Uart", PcdPin40Uart);
+  SetupUint8Variable (L"Pin40RhProxy", PcdPin40RhProxy);
+  SetupUint8Variable (L"Pin40Pwm", PcdPin40Pwm);
+#endif
+
   return EFI_SUCCESS;
 }
 

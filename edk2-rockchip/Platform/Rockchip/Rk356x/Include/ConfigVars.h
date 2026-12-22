@@ -95,6 +95,14 @@ typedef struct {
   UINT8 Value;
 } DEFAULT_BOOT_VARSTORE_DATA;
 
+/*
+ * 40-pin header page: Pin40Uart, Pin40RhProxy and Pin40Pwm (PcdPin40*,
+ * read by PlatformAcpiDxe), UINT8, 0 off, 1 on.
+ */
+typedef struct {
+  UINT8 State;
+} PIN40_VARSTORE_DATA;
+
 #define DSI_PANEL_BRIGHTNESS_MIN  1
 #define DSI_PANEL_BRIGHTNESS_MAX  254
 
