@@ -9,6 +9,8 @@
  *
  **/
 
+#include <Library/MemoryAllocationLib.h>
+
 #include "VarBlockService.h"
 
 // Non-discoverable device path, must match the format used in
@@ -201,6 +203,11 @@ DumpVars (
     return;
   }
 
+  if (mFvInstance->HandedOver) {
+    DEBUG ((DEBUG_INFO, "A PC owns the disk, variables of this boot are not saved\n"));
+    return;
+  }
+
   Status = DoDump (mFvInstance->Device, mFvInstance->MediaId);
   if (EFI_ERROR (Status)) {
     //
@@ -331,6 +338,85 @@ IsBootDevice (
   return FALSE;
 }
 
+//
+// ExtrasPkg Protocol/DiskHandover.h: USB disk mode asks what is on a disk,
+// and has the writes to it stop.
+//
+
+STATIC
+EFI_STATUS
+EFIAPI
+HandoverQuery (
+  IN  EXTRAS_DISK_HANDOVER_PROTOCOL  *This,
+  IN  EFI_HANDLE                     Disk,
+  OUT UINT32                         *Flags
+  )
+{
+  EFI_STATUS             Status;
+  EFI_BLOCK_IO_PROTOCOL  *BlkIo;
+  UINT8                  *Buffer;
+
+  *Flags = 0;
+  if (IsBootDevice (Disk)) {
+    *Flags |= EXTRAS_DISK_RUNNING_FIRMWARE | EXTRAS_DISK_SETTINGS;
+  }
+
+  Status = gBS->HandleProtocol (Disk, &gEfiBlockIoProtocolGuid, (VOID **)&BlkIo);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  //
+  // What the BootROM looks for: an ID block at 32 KiB, "RKNS".
+  //
+  Buffer = AllocatePages (1);
+  if (Buffer == NULL) {
+    return EFI_OUT_OF_RESOURCES;
+  }
+
+  Status = BlkIo->ReadBlocks (
+                    BlkIo,
+                    BlkIo->Media->MediaId,
+                    SIZE_32KB / BlkIo->Media->BlockSize,
+                    SIZE_4KB,
+                    Buffer
+                    );
+  if (!EFI_ERROR (Status) && (CompareMem (Buffer, "RKNS", 4) == 0)) {
+    *Flags |= EXTRAS_DISK_BOOT_LOADER;
+  }
+
+  FreePages (Buffer, 1);
+  return EFI_SUCCESS;
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+HandoverRelease (
+  IN EXTRAS_DISK_HANDOVER_PROTOCOL  *This,
+  IN EFI_HANDLE                     Disk
+  )
+{
+  if (!IsBootDevice (Disk)) {
+    return EFI_SUCCESS;                  // the store is elsewhere and stays in use
+  }
+
+  DumpVars (NULL, NULL);
+  if ((mFvInstance->Device != NULL) && mFvInstance->Dirty) {
+    return EFI_DEVICE_ERROR;             // the dump failed; the log says why
+  }
+
+  mFvInstance->HandedOver = TRUE;
+  DEBUG ((DEBUG_INFO, "Variables saved, no more writes to the boot disk until the reset\n"));
+  return EFI_SUCCESS;
+}
+
+STATIC EXTRAS_DISK_HANDOVER_PROTOCOL  mHandover = {
+  EXTRAS_DISK_HANDOVER_REVISION,
+  HandoverQuery,
+  HandoverRelease
+};
+
 VOID
 EFIAPI
 OnDiskIoInstall (
@@ -344,6 +430,10 @@ OnDiskIoInstall (
   EFI_DEVICE_PATH_PROTOCOL *Device;
   EFI_BLOCK_IO_PROTOCOL *BlkIo;
   CHAR16 *DevicePathText = NULL;
+
+  if (mFvInstance->HandedOver) {
+    return;
+  }
 
   if (mFvInstance->Device != NULL) {
     //
@@ -444,4 +534,14 @@ InstallDiskNotifyHandler (
                   &mDiskIoRegistration
                 );
   ASSERT_EFI_ERROR (Status);
+
+  if (FixedPcdGetBool (PcdUsbDiskMode)) {
+    Status = gBS->InstallProtocolInterface (
+                    &gImageHandle,
+                    &gExtrasDiskHandoverProtocolGuid,
+                    EFI_NATIVE_INTERFACE,
+                    &mHandover
+                  );
+    ASSERT_EFI_ERROR (Status);
+  }
 }

@@ -153,4 +153,12 @@ typedef struct {
   UINT32 BcEvten;
 } DWC3;
 
+/**
+  Offer the OTG port to USB disk mode (UsbDevicePort.c), if the board has it.
+**/
+VOID
+UsbDevicePortInstall (
+  VOID
+  );
+
 #endif

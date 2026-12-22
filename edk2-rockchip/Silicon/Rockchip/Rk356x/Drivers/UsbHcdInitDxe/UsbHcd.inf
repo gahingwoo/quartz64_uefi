@@ -15,6 +15,7 @@
   ENTRY_POINT                     = InitializeUsbHcd
 
 [Sources.common]
+  UsbDevicePort.c
   UsbHcd.c
   UsbHcd.h
 
@@ -22,6 +23,7 @@
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
   Silicon/Rockchip/Rk356x/Rk356x.dec
+  ExtrasPkg/ExtrasPkg.dec
 
 [LibraryClasses]
   BaseLib
@@ -30,6 +32,10 @@
   IoLib
   MemoryAllocationLib
   NonDiscoverableDeviceRegistrationLib
+  OtpLib
+  PcdLib
+  PrintLib
+  TimerLib
   UefiBootServicesTableLib
   UefiDriverEntryPoint
 
@@ -47,6 +53,12 @@
   gRk356xTokenSpaceGuid.PcdEhc1Status
   gRk356xTokenSpaceGuid.PcdXhc0Status
   gRk356xTokenSpaceGuid.PcdXhc1Status
+  gRk356xTokenSpaceGuid.PcdUsbDiskMode
+
+[Protocols]
+  gEdkiiNonDiscoverableDeviceProtocolGuid   ## SOMETIMES_CONSUMES
+  gEfiPciIoProtocolGuid                     ## SOMETIMES_CONSUMES
+  gExtrasUsbDevicePortProtocolGuid          ## SOMETIMES_PRODUCES
 
 [Guids]
   gEfiEndOfDxeEventGroupGuid

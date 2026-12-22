@@ -21,6 +21,7 @@
 #include <Protocol/DevicePath.h>
 #include <Protocol/FirmwareVolumeBlock.h>
 #include <Protocol/BlockIo.h>
+#include <Protocol/DiskHandover.h>
 #include <Protocol/DiskIo.h>
 #include <Protocol/LoadedImage.h>
 #include <Library/SocLib.h>
@@ -36,6 +37,11 @@ typedef struct {
   EFI_DEVICE_PATH_PROTOCOL   *Device;
   UINT32                     MediaId;
   BOOLEAN                    Dirty;
+  //
+  // A PC owns the disk (USB disk mode): nothing is written to it any more
+  // until the reset, see HandoverRelease().
+  //
+  BOOLEAN                    HandedOver;
 } EFI_FW_VOL_INSTANCE;
 
 extern EFI_FW_VOL_INSTANCE *mFvInstance;

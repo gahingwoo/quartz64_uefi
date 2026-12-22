@@ -37,6 +37,11 @@
 !ifndef OSK_ENABLE
   DEFINE OSK_ENABLE              = TRUE
 !endif
+  # and Device Manager > USB Disk Mode, which shows the eMMC or an SD card to
+  # a PC as a USB disk over the USB-C port
+!ifndef USB_DISK_ENABLE
+  DEFINE USB_DISK_ENABLE         = TRUE
+!endif
 !ifndef ZH_HANS_ENABLE
   DEFINE ZH_HANS_ENABLE          = TRUE
 !endif
@@ -58,6 +63,14 @@
 !endif
 !if $(ZH_HANS_ENABLE) == TRUE
   ExtrasPkg/Drivers/ZhHansFontDxe/ZhHansFontDxe.inf
+!endif
+!if $(USB_DISK_ENABLE) == TRUE
+  ExtrasPkg/Drivers/UsbDiskModeDxe/UsbDiskModeDxe.inf {
+    <PcdsFixedAtBuild>
+      # The USB controller's buffers below 4 GiB.
+      gEmbeddedTokenSpaceGuid.PcdDmaDeviceOffset|0x00000000
+      gEmbeddedTokenSpaceGuid.PcdDmaDeviceLimit|0xffffffff
+  }
 !endif
   Silicon/Rockchip/Rk356x/Drivers/ScreenshotDxe/ScreenshotDxe.inf
   MdeModulePkg/Bus/Usb/UsbMouseDxe/UsbMouseDxe.inf
@@ -117,6 +130,9 @@
   gRk356xTokenSpaceGuid.PcdEhc1Status|0xF
   gRk356xTokenSpaceGuid.PcdXhc0Status|0xF
   gRk356xTokenSpaceGuid.PcdXhc1Status|0xF
+!if $(USB_DISK_ENABLE) == TRUE
+  gRk356xTokenSpaceGuid.PcdUsbDiskMode|TRUE
+!endif
 
   #
   # PCI: the board has no PCIe slot. The reset GPIO is left unset so
