@@ -54,14 +54,17 @@
   gRk356xTokenSpaceGuid.PcdXhc0Status
   gRk356xTokenSpaceGuid.PcdXhc1Status
   gRk356xTokenSpaceGuid.PcdUsbDiskMode
+  gRk356xTokenSpaceGuid.PcdUsbDiskBoardId
 
 [Protocols]
   gEdkiiNonDiscoverableDeviceProtocolGuid   ## SOMETIMES_CONSUMES
   gEfiPciIoProtocolGuid                     ## SOMETIMES_CONSUMES
   gExtrasUsbDevicePortProtocolGuid          ## SOMETIMES_PRODUCES
+  gExtrasUsbDiskPlatformProtocolGuid        ## SOMETIMES_PRODUCES
 
 [Guids]
   gEfiEndOfDxeEventGroupGuid
+  gRockchipResetTypeMaskromGuid
 
 [Depex]
   TRUE

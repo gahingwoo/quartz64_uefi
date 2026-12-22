@@ -132,6 +132,7 @@
   gRk356xTokenSpaceGuid.PcdXhc1Status|0xF
 !if $(USB_DISK_ENABLE) == TRUE
   gRk356xTokenSpaceGuid.PcdUsbDiskMode|TRUE
+  gRk356xTokenSpaceGuid.PcdUsbDiskBoardId|0x35660001
 !endif
 
   #
