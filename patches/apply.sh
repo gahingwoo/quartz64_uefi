@@ -10,6 +10,9 @@
 # UTF-8 on the serial console. What each one does is described in
 # edk2-rk3576 patches/README.md.
 #
+# 0025 is not a UI change: it orders the DMA bounce buffer copies of the
+# USB and eMMC controllers.
+#
 # edk2 is a submodule pinned to an upstream commit, so these are kept here
 # and applied by build.sh before every build. Several patches touch the
 # same lines, so whether the series is applied cannot be told patch by
@@ -42,7 +45,7 @@ EXPECT_EDK2_SHA="b03a21a63e3bd001f52c527e5a57feddb53a690b"
 while [ $# -gt 0 ]; do
   case "$1" in
     --check)   CHECK_ONLY=1 ;;
-    -h|--help) sed -n '2,25p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help) sed -n '2,28p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *)         EDK2_ROOT="$1" ;;
   esac
   shift

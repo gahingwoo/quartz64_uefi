@@ -3,6 +3,7 @@
 * TaishanPi 1M: Platform Configuration > 40-pin header, three experimental options for Windows applications, off by default: UART3, GPIO/I2C2/I2C3/SPI3, and PWM8/9/14/15. They need the drivers of woa-rockchip. Not run on a board yet.
 * Platform Configuration: the last sentence of the "Boot Timeout" help was part of the "Armbian (U-Boot)" option name; it is back in the help.
 * On-screen keyboard (edk2-extras 2532a35): it waits for a screen that has a frame buffer. The mistake stopped a TaishanPi 4M at boot; this board installs its screen only after the first mode is set, so it was not affected.
+* USB and eMMC: four missing memory barriers around DMA buffers. Found by reading the code; no failure is known.
 
 #### v2.3-tspi1m.4
 
