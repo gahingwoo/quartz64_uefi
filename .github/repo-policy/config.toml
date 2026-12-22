@@ -1,7 +1,8 @@
 # Settings of check.py for this repository.
 # In paths "*" also matches "/".
 
-# What LICENSE holds and the README has to name.
+# What LICENSE will hold and the README will name. There is no LICENSE yet: the
+# original author was asked first, see the two "licence" entries below.
 licence = "BSD-2-Clause-Patent"
 no_dashes = true
 
@@ -12,6 +13,16 @@ emails = ["gahing@gahingwoo.com"]
 
 # Kept as they come from upstream: no SPDX, personal data or link checks.
 vendored = ["edk2-rockchip/*", "edk2-rockchip-non-osi/*"]
+
+[[allow]]
+rule = "licence"
+path = "LICENSE"
+reason = "asked upstream first: https://github.com/jaredmcneill/quartz64_uefi/issues/98; remove this entry when LICENSE is added"
+
+[[allow]]
+rule = "licence"
+path = "README.md"
+reason = "asked upstream first: https://github.com/jaredmcneill/quartz64_uefi/issues/98; remove this entry when LICENSE is added"
 
 [[allow]]
 rule = "address"
