@@ -27,8 +27,8 @@ hold opens the on-screen keyboard.
 [woa-rockchip](https://github.com/gahingwoo/woa-rockchip/blob/main/docs/boards/tspi1m-windows.md)
 deploy stick. Touch, backlight, Ethernet, Wi-Fi, speaker, power key and the
 USB-A port work, and the GPU with wddm-mali. Windows has no
-frequency scaling here, so the firmware runs the CPU at 1416 MHz: that needs no
-heatsink. With one, raise **Limit for Max** under **CPU Clock** in setup.
+frequency scaling here, so the CPU stays at 1992 MHz. If the board gets too hot and
+restarts, add a heatsink or set **Limit for Max** under **CPU Clock** in setup to 1416.
 
 ![Windows 11 on the TaishanPi 1M screen](images/taishanpi-1m-windows.png)
 

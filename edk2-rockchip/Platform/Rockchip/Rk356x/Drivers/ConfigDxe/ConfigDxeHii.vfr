@@ -174,10 +174,10 @@ formset
             option text = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_816), value = 816, flags = 0;
             option text = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_1008), value = 1008, flags = 0;
             option text = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_1200), value = 1200, flags = 0;
-            option text = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_1416), value = 1416, flags = DEFAULT;
+            option text = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_1416), value = 1416, flags = 0;
             option text = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_1608), value = 1608, flags = 0;
             option text = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_1800), value = 1800, flags = 0;
-            option text = STRING_TOKEN(STR_SYSCONFIG_CPUCLOCK_LIMIT_NONE), value = 0, flags = 0;
+            option text = STRING_TOKEN(STR_SYSCONFIG_CPUCLOCK_LIMIT_NONE), value = 0, flags = DEFAULT;
           endoneof;
         endif;
 #endif

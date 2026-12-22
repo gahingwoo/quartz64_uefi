@@ -143,8 +143,8 @@
   gRk356xTokenSpaceGuid.PcdCpuVoltageVselMask|0x7F
 
   #
-  # "Limit for Max" in setup: the board has no heatsink, and at the SoC's
-  # highest rate it reaches 110 C and restarts.
+  # "Limit for Max" in setup, off by default: without a heatsink the board can
+  # reach 110 C under load at the SoC's highest rate, and restarts.
   #
   gRk356xTokenSpaceGuid.PcdCpuClockLimitEnabled|TRUE
 
@@ -235,7 +235,7 @@
   gRk356xTokenSpaceGuid.PcdSystemTableMode|L"SystemTableMode"|gConfigDxeFormSetGuid|0x0|2
   gRk356xTokenSpaceGuid.PcdCpuClock|L"CpuClock"|gConfigDxeFormSetGuid|0x0|2
   gRk356xTokenSpaceGuid.PcdCustomCpuClock|L"CustomCpuClock"|gConfigDxeFormSetGuid|0x0|816
-  gRk356xTokenSpaceGuid.PcdCpuClockLimit|L"CpuClockLimit"|gConfigDxeFormSetGuid|0x0|1416
+  gRk356xTokenSpaceGuid.PcdCpuClockLimit|L"CpuClockLimit"|gConfigDxeFormSetGuid|0x0|0
   #
   # Force UEFI GOP Display: Auto, on when the 3.1 inch DSI screen is in
   # use, so that Linux started through UEFI keeps a picture on it
