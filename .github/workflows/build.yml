@@ -13,6 +13,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[{"target":"RELEASE","args":""},{"target":"DEBUG","args":"TARGET=DEBUG BOARDS=TAISHANPI-1M"}]' || '[{"target":"RELEASE","args":""}]') }}
 
     steps:
       - name: Checkout repository
@@ -39,5 +43,18 @@ jobs:
             swig
 
       - name: Build
+        # Every board on a push or a pull request; a run started by hand
+        # also builds the TaishanPi 1M's DEBUG image.
         run: |
-          make sdcard
+          make sdcard ${{ matrix.args }}
+
+      - name: Checksums
+        run: sha256sum TAISHANPI-1M_EFI.img | tee TAISHANPI-1M_EFI.img.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TAISHANPI-1M-${{ matrix.target }}
+          path: |
+            TAISHANPI-1M_EFI.img
+            TAISHANPI-1M_EFI.img.sha256
+          if-no-files-found: error
