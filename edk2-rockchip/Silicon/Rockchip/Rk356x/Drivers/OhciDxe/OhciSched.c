@@ -7,7 +7,6 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 
 **/
 
-
 #include "Ohci.h"
 
 /**
@@ -38,6 +37,7 @@ OhciAddInterruptContextEntry (
     while (Entry->NextEntry != NULL) {
       Entry = Entry->NextEntry;
     }
+
     Entry->NextEntry = NewEntry;
   }
 
@@ -45,7 +45,6 @@ OhciAddInterruptContextEntry (
 
   return EFI_SUCCESS;
 }
-
 
 /**
 
@@ -64,26 +63,30 @@ OhciFreeInterruptContextEntry (
   IN INTERRUPT_CONTEXT_ENTRY  *Entry
   )
 {
-  TD_DESCRIPTOR           *Td;
+  TD_DESCRIPTOR  *Td;
+
   if (Entry == NULL) {
     return EFI_INVALID_PARAMETER;
   }
+
   if (Entry->UCBufferMapping != NULL) {
-    DmaUnmap(Entry->UCBufferMapping);
+    DmaUnmap (Entry->UCBufferMapping);
   }
+
   if (Entry->UCBuffer != NULL) {
-    UINTN Pages = EFI_SIZE_TO_PAGES (Entry->DataLength);
+    UINTN  Pages = EFI_SIZE_TO_PAGES (Entry->DataLength);
     DmaFreeBuffer (Pages, Entry->UCBuffer);
   }
+
   while (Entry->DataTd) {
-    Td = Entry->DataTd;
+    Td            = Entry->DataTd;
     Entry->DataTd = (TD_DESCRIPTOR *)(UINTN)(Entry->DataTd->NextTDPointer);
-    UsbHcFreeMem(Ohc->MemPool, Td, sizeof(TD_DESCRIPTOR));
+    UsbHcFreeMem (Ohc->MemPool, Td, sizeof (TD_DESCRIPTOR));
   }
-  FreePool(Entry);
+
+  FreePool (Entry);
   return EFI_SUCCESS;
 }
-
 
 /**
 
@@ -98,28 +101,29 @@ OhciFreeInterruptContextEntry (
 
 **/
 EFI_STATUS
-OhciFreeInterruptContext(
-  IN  USB_OHCI_HC_DEV     *Ohc,
-  IN  UINT8               DeviceAddress,
-  IN  UINT8               EndPointAddress,
-  OUT UINT8               *DataToggle
+OhciFreeInterruptContext (
+  IN  USB_OHCI_HC_DEV  *Ohc,
+  IN  UINT8            DeviceAddress,
+  IN  UINT8            EndPointAddress,
+  OUT UINT8            *DataToggle
   )
 {
   INTERRUPT_CONTEXT_ENTRY  *Entry;
   INTERRUPT_CONTEXT_ENTRY  *TempEntry;
   EFI_TPL                  OriginalTPL;
 
-
   OriginalTPL = gBS->RaiseTPL (TPL_NOTIFY);
 
   while (Ohc->InterruptContextList != NULL &&
-    Ohc->InterruptContextList->DeviceAddress == DeviceAddress &&
-    Ohc->InterruptContextList->EndPointAddress == EndPointAddress) {
-    TempEntry = Ohc->InterruptContextList;
+         Ohc->InterruptContextList->DeviceAddress == DeviceAddress &&
+         Ohc->InterruptContextList->EndPointAddress == EndPointAddress)
+  {
+    TempEntry                 = Ohc->InterruptContextList;
     Ohc->InterruptContextList = Ohc->InterruptContextList->NextEntry;
     if (DataToggle != NULL) {
-      *DataToggle = (UINT8) (TempEntry->DataTd->Word0.DataToggle & 0x1);
+      *DataToggle = (UINT8)(TempEntry->DataTd->Word0.DataToggle & 0x1);
     }
+
     OhciFreeInterruptContextEntry (Ohc, TempEntry);
   }
 
@@ -128,14 +132,17 @@ OhciFreeInterruptContext(
     gBS->RestoreTPL (OriginalTPL);
     return EFI_SUCCESS;
   }
+
   while (Entry->NextEntry != NULL) {
-    if (Entry->NextEntry->DeviceAddress == DeviceAddress &&
-      Entry->NextEntry->EndPointAddress == EndPointAddress) {
-      TempEntry = Entry->NextEntry;
+    if ((Entry->NextEntry->DeviceAddress == DeviceAddress) &&
+        (Entry->NextEntry->EndPointAddress == EndPointAddress))
+    {
+      TempEntry        = Entry->NextEntry;
       Entry->NextEntry = Entry->NextEntry->NextEntry;
       if (DataToggle != NULL) {
-        *DataToggle = (UINT8) (TempEntry->DataTd->Word0.DataToggle & 0x1);
+        *DataToggle = (UINT8)(TempEntry->DataTd->Word0.DataToggle & 0x1);
       }
+
       OhciFreeInterruptContextEntry (Ohc, TempEntry);
     } else {
       Entry = Entry->NextEntry;
@@ -146,7 +153,6 @@ OhciFreeInterruptContext(
 
   return EFI_SUCCESS;
 }
-
 
 /**
 
@@ -159,10 +165,10 @@ OhciFreeInterruptContext(
 **/
 UINT32
 ConvertErrorCode (
-  IN  UINT32              ErrorCode
+  IN  UINT32  ErrorCode
   )
 {
-  UINT32                  TransferResult;
+  UINT32  TransferResult;
 
   switch (ErrorCode) {
     case TD_NO_ERROR:
@@ -202,7 +208,6 @@ ConvertErrorCode (
   return TransferResult;
 }
 
-
 /**
 
   Check TDs Results
@@ -217,19 +222,19 @@ ConvertErrorCode (
 **/
 BOOLEAN
 OhciCheckTDsResults (
-  IN  USB_OHCI_HC_DEV     *Ohc,
-  IN  TD_DESCRIPTOR       *Td,
-  OUT UINT32              *Result
+  IN  USB_OHCI_HC_DEV  *Ohc,
+  IN  TD_DESCRIPTOR    *Td,
+  OUT UINT32           *Result
   )
 {
-  UINT32                  TdCompletionCode;
+  UINT32  TdCompletionCode;
 
-  *Result   = EFI_USB_NOERROR;
+  *Result = EFI_USB_NOERROR;
 
   while (Td) {
     TdCompletionCode = Td->Word0.ConditionCode;
 
-    *Result |= ConvertErrorCode(TdCompletionCode);
+    *Result |= ConvertErrorCode (TdCompletionCode);
     //
     // if any error encountered, stop processing the left TDs.
     //
@@ -239,10 +244,9 @@ OhciCheckTDsResults (
 
     Td = (TD_DESCRIPTOR *)(UINTN)(Td->NextTDPointer);
   }
+
   return TRUE;
-
 }
-
 
 /**
 
@@ -254,27 +258,30 @@ OhciCheckTDsResults (
   @retval                       Task Status Code
 
 **/
-
 UINT32
 CheckEDStatus (
-  IN  ED_DESCRIPTOR       *Ed,
-  IN  TD_DESCRIPTOR       *HeadTd,
-  OUT OHCI_ED_RESULT      *EdResult
+  IN  ED_DESCRIPTOR   *Ed,
+  IN  TD_DESCRIPTOR   *HeadTd,
+  OUT OHCI_ED_RESULT  *EdResult
   )
 {
-  while(HeadTd != NULL) {
+  while (HeadTd != NULL) {
     if (HeadTd->NextTDPointer == 0) {
       return TD_NO_ERROR;
     }
+
     if (HeadTd->Word0.ConditionCode != 0) {
       return HeadTd->Word0.ConditionCode;
     }
+
     EdResult->NextToggle = ((UINT8)(HeadTd->Word0.DataToggle) & BIT0) ^ BIT0;
-    HeadTd = (TD_DESCRIPTOR *)(UINTN)(HeadTd->NextTDPointer);
+    HeadTd               = (TD_DESCRIPTOR *)(UINTN)(HeadTd->NextTDPointer);
   }
+
   if (OhciGetEDField (Ed, ED_TDHEAD_PTR) != OhciGetEDField (Ed, ED_TDTAIL_PTR)) {
     return TD_TOBE_PROCESSED;
   }
+
   return TD_NO_ERROR;
 }
 
@@ -309,11 +316,13 @@ CheckIfDone (
       if (OhciGetHcCommandStatus (Ohc, CONTROL_LIST_FILLED) != 0) {
         return EFI_NOT_READY;
       }
+
       break;
     case BULK_LIST:
       if (OhciGetHcCommandStatus (Ohc, BULK_LIST_FILLED) != 0) {
         return EFI_NOT_READY;
       }
+
       break;
     default:
       break;
@@ -330,7 +339,6 @@ CheckIfDone (
   }
 }
 
-
 /**
 
   Convert TD condition code to Efi Status
@@ -342,10 +350,9 @@ CheckIfDone (
   @retval  EFI_DEVICE_ERROR     Error occured in processing TD
 
 **/
-
 EFI_STATUS
 OhciTDConditionCodeToStatus (
-  IN  UINT32              ConditionCode
+  IN  UINT32  ConditionCode
   )
 {
   if (ConditionCode == TD_NO_ERROR) {
@@ -361,175 +368,352 @@ OhciTDConditionCodeToStatus (
 
 /**
 
+  Number of bytes the host controller wrote into the buffer of a completed
+  interrupt transfer.
+
+  A retired TD has CurrentBufferPointer 0 when all of its bytes moved, and
+  points at the first byte not written after a short packet (buffer rounding
+  is set on interrupt TDs).
+
+  @Param  HeadTd                First TD of the transfer
+
+  @retval                       Bytes received
+
+**/
+STATIC
+UINTN
+OhciInterruptDataLength (
+  IN  TD_DESCRIPTOR  *HeadTd
+  )
+{
+  TD_DESCRIPTOR  *Td;
+  UINTN          Length;
+
+  Length = 0;
+  for (Td = HeadTd; (Td != NULL) && (Td->NextTDPointer != 0); Td = (TD_DESCRIPTOR *)(UINTN)Td->NextTDPointer) {
+    if (Td->Word0.ConditionCode != TD_NO_ERROR) {
+      break;
+    }
+
+    if (Td->CurrBufferPointer == 0) {
+      Length += Td->ActualSendLength;
+    } else {
+      Length += Td->CurrBufferPointer - Td->DataBuffer;
+      break;
+    }
+  }
+
+  return Length;
+}
+
+/**
+
   Invoke callbacks hooked on done TDs
 
   @Param  Entry                 Interrupt transfer transaction information data structure
-  @Param  Context               Ohc private data
+  @Param  Data                  Data received, NULL on error
+  @Param  DataLength            Bytes in Data
+  @Param  Result                Transfer result
 
 **/
-
 VOID
-OhciInvokeInterruptCallBack(
+OhciInvokeInterruptCallBack (
   IN  INTERRUPT_CONTEXT_ENTRY  *Entry,
+  IN  VOID                     *Data,
+  IN  UINTN                    DataLength,
   IN  UINT32                   Result
-)
+  )
 {
-  //Generally speaking, Keyboard driver should not
-  //check the Keyboard buffer if an error happens, it will be robust
-  //if we NULLed the buffer once error happens
-  if (Result) {
-    Entry->CallBackFunction (
-             NULL,
-             0,
-             Entry->Context,
-             Result
-             );
-  }else{
-    Entry->CallBackFunction (
-             (VOID *)(UINTN)(Entry->DataTd->DataBuffer),
-             Entry->DataTd->ActualSendLength,
-             Entry->Context,
-             Result
-             );
+  //
+  // Generally speaking, Keyboard driver should not
+  // check the Keyboard buffer if an error happens, it will be robust
+  // if we NULLed the buffer once error happens
+  //
+  if (Result != EFI_USB_NOERROR) {
+    Entry->CallBackFunction (NULL, 0, Entry->Context, Result);
+  } else {
+    Entry->CallBackFunction (Data, DataLength, Entry->Context, Result);
   }
 }
 
+/**
+
+  Make a completed periodic interrupt transfer active again.
+
+  @Param  Entry                 Interrupt transfer to re-arm
+
+**/
+STATIC
+VOID
+OhciRearmInterruptEntry (
+  IN  INTERRUPT_CONTEXT_ENTRY  *Entry
+  )
+{
+  ED_DESCRIPTOR  *Ed;
+  TD_DESCRIPTOR  *HeadTd;
+  TD_DESCRIPTOR  *DataTd;
+  UINT8          Toggle;
+
+  Ed     = Entry->Ed;
+  HeadTd = Entry->DataTd;
+  if ((Ed == NULL) || (HeadTd == NULL)) {
+    return;
+  }
+
+  Ed->Word0.Skip = 1;
+
+  //
+  // From hcir1_0a.pdf 4.2.2
+  // ToggleCarry:This bit is the data toggle carry bit,
+  // Whenever a TD is retired, this bit is written to
+  // contain the last data toggle value(LSb of data Toggel
+  // file) from the retired TD.
+  // This field is not used for Isochronous Endpoints
+  //
+  Toggle = (UINT8)OhciGetEDField (Ed, ED_DTTOGGLE);
+  for (DataTd = HeadTd; DataTd != NULL; DataTd = (TD_DESCRIPTOR *)(UINTN)(DataTd->NextTDPointer)) {
+    if (DataTd->NextTDPointer == 0) {
+      DataTd->Word0.DataToggle = 0;
+      break;
+    }
+
+    OhciSetTDField (DataTd, TD_DT_TOGGLE, Toggle);
+    Toggle ^= 1;
+  }
+
+  //
+  // HC will only update DataToggle, ErrorCount, ConditionCode
+  // CurrentBufferPointer & NextTD, so we only need to update
+  // them once we want to active them again
+  //
+  for (DataTd = HeadTd; DataTd != NULL; DataTd = (TD_DESCRIPTOR *)(UINTN)(DataTd->NextTDPointer)) {
+    if (DataTd->NextTDPointer == 0) {
+      OhciSetTDField (DataTd, TD_ERROR_CNT | TD_COND_CODE | TD_CURR_BUFFER_PTR | TD_NEXT_PTR, 0);
+      break;
+    }
+
+    OhciSetTDField (DataTd, TD_ERROR_CNT, 0);
+    OhciSetTDField (DataTd, TD_COND_CODE, TD_TOBE_PROCESSED);
+    DataTd->NextTD            = DataTd->NextTDPointer;
+    DataTd->CurrBufferPointer = DataTd->DataBuffer;
+  }
+
+  //
+  // The descriptors live in uncached (Normal non-cacheable) memory, where
+  // stores may become visible to the controller out of order: the TDs must
+  // be complete before the ED points at them again.
+  //
+  MemoryFence ();
+
+  //
+  // Active current Ed,Td
+  //
+  // HC will only update Halted, ToggleCarry & TDQueueHeadPointer,
+  // So we only need to update them once we want to active them again.
+  //
+  Ed->Word2.TdHeadPointer = (UINT32)((UINTN)HeadTd >> 4);
+  OhciSetEDField (Ed, ED_HALTED | ED_DTTOGGLE, 0);
+  MemoryFence ();
+  Ed->Word0.Skip = 0;
+}
+
+/**
+
+  Whether an interrupt context entry is still on the list of the controller.
+
+  @Param  Ohc                   OHCI private data
+  @Param  Entry                 Entry to look for
+
+  @retval TRUE                  Entry is on the list
+
+**/
+STATIC
+BOOLEAN
+OhciIsInterruptContextEntry (
+  IN  USB_OHCI_HC_DEV          *Ohc,
+  IN  INTERRUPT_CONTEXT_ENTRY  *Entry
+  )
+{
+  INTERRUPT_CONTEXT_ENTRY  *Walk;
+
+  for (Walk = Ohc->InterruptContextList; Walk != NULL; Walk = Walk->NextEntry) {
+    if (Walk == Entry) {
+      return TRUE;
+    }
+  }
+
+  return FALSE;
+}
+
+/**
+
+  Unlink an entry from the interrupt context list of the controller and free it.
+
+  @Param  Ohc                   OHCI private data
+  @Param  Entry                 Entry to remove
+
+**/
+STATIC
+VOID
+OhciRemoveInterruptContextEntry (
+  IN  USB_OHCI_HC_DEV          *Ohc,
+  IN  INTERRUPT_CONTEXT_ENTRY  *Entry
+  )
+{
+  INTERRUPT_CONTEXT_ENTRY  *Walk;
+
+  if (Ohc->InterruptContextList == Entry) {
+    Ohc->InterruptContextList = Entry->NextEntry;
+  } else {
+    for (Walk = Ohc->InterruptContextList; Walk != NULL; Walk = Walk->NextEntry) {
+      if (Walk->NextEntry == Entry) {
+        Walk->NextEntry = Entry->NextEntry;
+        break;
+      }
+    }
+
+    if (Walk == NULL) {
+      return;
+    }
+  }
+
+  OhciFreeInterruptContextEntry (Ohc, Entry);
+}
+
+/**
+
+  Report a failed interrupt transfer on the debug console, DEBUG builds only.
+  The first 32 per controller are printed.
+
+  @Param  Ohc                   OHCI private data
+  @Param  Entry                 The transfer
+  @Param  Result                EFI_USB_ERR_* bits
+
+**/
+STATIC
+VOID
+OhciDebugInterruptError (
+  IN  USB_OHCI_HC_DEV          *Ohc,
+  IN  INTERRUPT_CONTEXT_ENTRY  *Entry,
+  IN  UINT32                   Result
+  )
+{
+  DEBUG_CODE_BEGIN ();
+  if (Ohc->DbgIntErrors < 32) {
+    Ohc->DbgIntErrors++;
+    DEBUG ((
+      DEBUG_WARN,
+      "OhciHouseKeeper: 0x%x: interrupt transfer dev %u ep 0x%02x failed, condition code %u, result 0x%x\n",
+      Ohc->UsbHcBaseAddress,
+      Entry->DeviceAddress,
+      Entry->EndPointAddress,
+      (Entry->DataTd != NULL) ? Entry->DataTd->Word0.ConditionCode : 0xFF,
+      Result
+      ));
+  }
+
+  DEBUG_CODE_END ();
+}
 
 /**
 
   Timer to submit periodic interrupt transfer, and invoke callbacks hooked on done TDs
 
+  A completed transfer is copied out and re-armed before its callback runs,
+  so the controller can take the next report while the callback works, and
+  the callback may cancel the transfer (USB keyboard and mouse drivers do so
+  on every error) without the walk touching freed memory afterwards.
+
   @param  Event                 Event handle
   @param  Context               Device private data
 
 **/
-
 VOID
 EFIAPI
 OhciHouseKeeper (
-  IN  EFI_EVENT           Event,
-  IN  VOID                *Context
+  IN  EFI_EVENT  Event,
+  IN  VOID       *Context
   )
 {
-
   USB_OHCI_HC_DEV          *Ohc;
   INTERRUPT_CONTEXT_ENTRY  *Entry;
-  INTERRUPT_CONTEXT_ENTRY  *PreEntry;
-  ED_DESCRIPTOR            *Ed;
-  TD_DESCRIPTOR            *DataTd;
-  TD_DESCRIPTOR            *HeadTd;
-
-  UINT8                    Toggle;
+  INTERRUPT_CONTEXT_ENTRY  *NextEntry;
   EFI_TPL                  OriginalTPL;
   UINT32                   Result;
+  UINTN                    Length;
+  VOID                     *ProcBuf;
+  BOOLEAN                  IsPeriodic;
 
-  Ohc = (USB_OHCI_HC_DEV *) Context;
-  OriginalTPL = gBS->RaiseTPL(TPL_NOTIFY);
+  Ohc         = (USB_OHCI_HC_DEV *)Context;
+  OriginalTPL = gBS->RaiseTPL (TPL_NOTIFY);
 
-  Entry = Ohc->InterruptContextList;
-  PreEntry = NULL;
+  for (Entry = Ohc->InterruptContextList; Entry != NULL; Entry = NextEntry) {
+    NextEntry = Entry->NextEntry;
 
-  while(Entry != NULL) {
-
-    OhciCheckTDsResults(Ohc, Entry->DataTd, &Result );
-    if (((Result & EFI_USB_ERR_STALL) == EFI_USB_ERR_STALL) ||
-      ((Result & EFI_USB_ERR_NOTEXECUTE) == EFI_USB_ERR_NOTEXECUTE)) {
-      PreEntry = Entry;
-      Entry = Entry->NextEntry;
+    OhciCheckTDsResults (Ohc, Entry->DataTd, &Result);
+    if ((Result & EFI_USB_ERR_NOTEXECUTE) == EFI_USB_ERR_NOTEXECUTE) {
       continue;
     }
 
-    if (Entry->CallBackFunction != NULL) {
-      OhciInvokeInterruptCallBack (Entry, Result);
-      if (Ohc->InterruptContextList == NULL) {
-        gBS->RestoreTPL (OriginalTPL);
-        return;
+    ProcBuf = NULL;
+    Length  = 0;
+    if (Result == EFI_USB_NOERROR) {
+      Length = OhciInterruptDataLength (Entry->DataTd);
+      if (Length > Entry->DataLength) {
+        Length = Entry->DataLength;
       }
-    }
-    if (Entry->IsPeriodic) {
 
-      Ed = Entry->Ed;
-      HeadTd = Entry->DataTd;
-      DataTd = HeadTd;
-      Toggle = 0;
-      if (Result == EFI_USB_NOERROR) {
-        //
-        // Update toggle if there is no error, and re-submit the interrupt Ed&Tds
-        //
-        if ((Ed != NULL) && (DataTd != NULL)) {
-          Ed->Word0.Skip = 1;
-        }
-        //
-        // From hcir1_0a.pdf 4.2.2
-        // ToggleCarry:This bit is the data toggle carry bit,
-        // Whenever a TD is retired, this bit is written to
-        // contain the last data toggle value(LSb of data Toggel
-        // file) from the retired TD.
-        // This field is not used for Isochronous Endpoints
-        //
-        if (Ed == NULL) {
-          return;
-        }
-        Toggle = (UINT8) OhciGetEDField (Ed, ED_DTTOGGLE);
-        while(DataTd != NULL) {
-          if (DataTd->NextTDPointer == 0) {
-            DataTd->Word0.DataToggle = 0;
-            break;
-          } else {
-            OhciSetTDField (DataTd, TD_DT_TOGGLE, Toggle);
-          }
-          DataTd = (TD_DESCRIPTOR *)(UINTN)(DataTd->NextTDPointer);
-          Toggle ^= 1;
-        }
-        //
-        // HC will only update DataToggle, ErrorCount, ConditionCode
-        // CurrentBufferPointer & NextTD, so we only need to update
-        // them once we want to active them again
-        //
-        DataTd = HeadTd;
-        while (DataTd != NULL) {
-          if (DataTd->NextTDPointer == 0) {
-            OhciSetTDField (DataTd, TD_ERROR_CNT | TD_COND_CODE | TD_CURR_BUFFER_PTR | TD_NEXT_PTR, 0);
-            break;
-          }
-          OhciSetTDField (DataTd, TD_ERROR_CNT, 0);
-          OhciSetTDField (DataTd, TD_COND_CODE, TD_TOBE_PROCESSED);
-          DataTd->NextTD = DataTd->NextTDPointer;
-          DataTd->CurrBufferPointer = DataTd->DataBuffer;
-          DataTd = (TD_DESCRIPTOR *)(UINTN)(DataTd->NextTDPointer);
-        }
-        //
-        // Active current Ed,Td
-        //
-        // HC will only update Halted, ToggleCarry & TDQueueHeadPointer,
-        // So we only need to update them once we want to active them again.
-        //
-        if ((Ed != NULL) && (DataTd != NULL)) {
-          Ed->Word2.TdHeadPointer = (UINT32)((UINTN)HeadTd>>4);
-          OhciSetEDField (Ed, ED_HALTED | ED_DTTOGGLE, 0);
+      if (Length != 0) {
+        ProcBuf = AllocatePool (Length);
+        if (ProcBuf == NULL) {
           //
-          // The periodic list is running: the TDs first, then the ED.
+          // Leave the transfer completed; the next tick tries again.
           //
-          MemoryFence ();
-          Ed->Word0.Skip = 0;
+          continue;
         }
-      } else {
-        return;
+
+        CopyMem (ProcBuf, (VOID *)(UINTN)Entry->DataTd->DataBuffer, Length);
+      }
+
+      if (Entry->IsPeriodic) {
+        OhciRearmInterruptEntry (Entry);
       }
     } else {
-      if (PreEntry == NULL) {
-        Ohc->InterruptContextList = Entry->NextEntry;
-      } else {
-        PreEntry = Entry;
-        PreEntry->NextEntry = Entry->NextEntry;
-      }
-      OhciFreeInterruptContextEntry (Ohc, PreEntry);
-      gBS->RestoreTPL (OriginalTPL);
-      return;
+      OhciDebugInterruptError (Ohc, Entry, Result);
     }
-    PreEntry = Entry;
-    Entry = Entry->NextEntry;
+
+    IsPeriodic = Entry->IsPeriodic;
+    if (Entry->CallBackFunction != NULL) {
+      OhciInvokeInterruptCallBack (Entry, ProcBuf, Length, Result);
+    }
+
+    if (ProcBuf != NULL) {
+      FreePool (ProcBuf);
+    }
+
+    //
+    // The callback may have cancelled this transfer or another one: only go
+    // on with an entry that is still on the list.
+    //
+    if (!IsPeriodic && OhciIsInterruptContextEntry (Ohc, Entry)) {
+      OhciRemoveInterruptContextEntry (Ohc, Entry);
+    }
+
+    if ((NextEntry != NULL) && !OhciIsInterruptContextEntry (Ohc, NextEntry)) {
+      break;
+    }
   }
+
+  //
+  // Completions are found from the TDs, not from the done queue; still
+  // consume a written-back done head and acknowledge WDH, or the
+  // controller never writes the done queue to the HCCA again.
+  //
+  if ((OhciGetOperationalReg (Ohc, HC_INTERRUPT_STATUS) & WRITEBACK_DONE_HEAD) != 0) {
+    Ohc->HccaMemoryBlock->HccaDoneHead = 0;
+    MemoryFence ();
+    OhciSetOperationalReg (Ohc, HC_INTERRUPT_STATUS, WRITEBACK_DONE_HEAD);
+  }
+
   gBS->RestoreTPL (OriginalTPL);
 }
-
