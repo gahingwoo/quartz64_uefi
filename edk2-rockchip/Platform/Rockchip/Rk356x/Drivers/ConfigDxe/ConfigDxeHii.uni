@@ -30,6 +30,10 @@
 #string STR_SYSCONFIG_CPUCLOCK_MAX      #language en-US "Max"
 #string STR_SYSCONFIG_CPUCLOCK_CUSTOM   #language en-US "Custom"
 
+#string STR_SYSCONFIG_CPUCLOCK_LIMIT_PROMPT  #language en-US "Limit for Max (MHz)"
+#string STR_SYSCONFIG_CPUCLOCK_LIMIT_HELP    #language en-US "The highest clock that CPU Clock = Max uses.\n\n1416 - for a board without a heatsink. Windows does not lower the clock when the CPU gets hot, and at a higher clock without a heatsink the board can reach 110 C and restart.\n\nNo limit - the highest rate the SoC offers."
+#string STR_SYSCONFIG_CPUCLOCK_LIMIT_NONE    #language en-US "No limit"
+
 #string STR_SYSCONFIG_CUSTOM_CPUCLOCK_PROMPT #language en-US "CPU Clock Rate (MHz)"
 #string STR_SYSCONFIG_CUSTOM_CPUCLOCK_HELP   #language en-US "Manually set the CPU Speed"
 #string STR_SYSCONFIG_CUSTOM_CPUCLOCK_216    #language en-US "216"
@@ -144,6 +148,10 @@
 #string STR_SYSCONFIG_CPUCLOCK_DEFAULT  #language zh-Hans "\wide默认\narrow"
 #string STR_SYSCONFIG_CPUCLOCK_MAX      #language zh-Hans "\wide最高\narrow"
 #string STR_SYSCONFIG_CPUCLOCK_CUSTOM   #language zh-Hans "\wide自定义\narrow"
+
+#string STR_SYSCONFIG_CPUCLOCK_LIMIT_PROMPT  #language zh-Hans "\wide选最高时的频率\narrow (MHz)"
+#string STR_SYSCONFIG_CPUCLOCK_LIMIT_HELP    #language zh-Hans "CPU \wide频率选最高时使用的频率。\narrow\n\n1416 - \wide用于没有散热片的板子。\narrowCPU \wide过热时\narrow Windows \wide不会降低频率。没有散热片时用更高的频率，温度会到\narrow 110 C\wide，板子会重启。\narrow\n\n\wide芯片最高频率\narrow - \wide芯片提供的最高频率。\narrow"
+#string STR_SYSCONFIG_CPUCLOCK_LIMIT_NONE    #language zh-Hans "\wide芯片最高频率\narrow"
 
 #string STR_SYSCONFIG_CUSTOM_CPUCLOCK_PROMPT #language zh-Hans "CPU \wide频率\narrow (MHz)"
 #string STR_SYSCONFIG_CUSTOM_CPUCLOCK_HELP   #language zh-Hans "\wide手动设置\narrow CPU \wide频率。\narrow"

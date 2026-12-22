@@ -134,6 +134,9 @@
   # docs/ARMBIAN-ONCE.md). Needs the SPL from scripts/build-spl.sh.
   gRk356xTokenSpaceGuid.PcdArmbianOnceEnable|FALSE|BOOLEAN|0x000000D0
 
+  # "Limit for Max" under CPU Clock in setup (PcdCpuClockLimit, ConfigDxe)
+  gRk356xTokenSpaceGuid.PcdCpuClockLimitEnabled|FALSE|BOOLEAN|0x000000D1
+
 [PcdsFixedAtBuild, PcdsPatchableInModule, PcdsDynamic, PcdsDynamicEx]
   # ScreenshotDxe: where screenshots go. 0 USB stick, then SD card, then
   # internal storage; 1 USB stick only; 2 SD card only; 3 internal only.

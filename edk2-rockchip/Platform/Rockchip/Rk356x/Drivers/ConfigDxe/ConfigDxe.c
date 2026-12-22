@@ -342,6 +342,17 @@ SetupVariables (
     ASSERT_EFI_ERROR (Status);
   }
 
+#if FixedPcdGetBool (PcdCpuClockLimitEnabled)
+  Size = sizeof (UINT32);
+  Status = gRT->GetVariable (L"CpuClockLimit",
+                             &gConfigDxeFormSetGuid,
+                             NULL, &Size, &Var32);
+  if (EFI_ERROR (Status)) {
+    Status = PcdSet32S (PcdCpuClockLimit, PcdGet32 (PcdCpuClockLimit));
+    ASSERT_EFI_ERROR (Status);
+  }
+#endif
+
 #ifdef QUARTZ64
   Size = sizeof (UINT32);
   Status = gRT->GetVariable (L"MultiPhy1Mode",
@@ -450,6 +461,14 @@ ApplyVariables (
     if (EFI_ERROR (Status)) {
       SpeedHz = 0;
     }
+#if FixedPcdGetBool (PcdCpuClockLimitEnabled)
+    /*
+     * A limit for Max only: Custom is a rate somebody chose.
+     */
+    if ((CpuClock == CPUCLOCK_MAX) && (PcdGet32 (PcdCpuClockLimit) != 0)) {
+      SpeedHz = MIN (SpeedHz, (UINT64)PcdGet32 (PcdCpuClockLimit) * FREQ_1_MHZ);
+    }
+#endif
     break;
   case CPUCLOCK_CUSTOM:
     SpeedHz = (UINT64)CustomCpuClock * FREQ_1_MHZ;
@@ -465,8 +484,9 @@ ApplyVariables (
     if (CurSpeedHz < SpeedHz) {
       Status = CpuVoltageSet (SpeedHz);
     }
-    SetCpuSpeed (SpeedHz);
-    if (CurSpeedHz > SpeedHz) {
+    Status = SetCpuSpeed (SpeedHz);
+    /* A clock that did not come down keeps its voltage. */
+    if (!EFI_ERROR (Status) && (CurSpeedHz > SpeedHz)) {
       Status = CpuVoltageSet (SpeedHz);
     }
   }
