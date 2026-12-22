@@ -28,7 +28,7 @@ This is slightly more complex procedure, but it will allow you to use the SD car
 
 **NOTE**: the procedure below does not substitute the [official documentation from the vendor](https://wiki.t-firefly.com/en/ROC-RK3566-PC/index.html), is a summary of the needed steps. In case of doubts, rely on the vendor support: don't open issues on this project if you have trouble in flashing the board, ask to Firefly!
 
-1. Clone the repo or just get [edk2-rockchip-non-osi/rkbin/tools/upgrade_tool](edk2-rockchip-non-osi/rkbin/tools/upgrade_tool)
+1. Clone the repo or just get [edk2-rockchip-non-osi/rkbin/tools/upgrade_tool](../edk2-rockchip-non-osi/rkbin/tools/upgrade_tool)
 1. Obtain `RK3566/RK3568 NorFlash2eMMCLoader` from the [official Firefly Download page](https://en.t-firefly.com/doc/download/93.html)
 1. Enter in `Loader` mode via:
     1. Press `Recover` button next to the audio jack while connecting to the PC via USB cable (more direct and less 'invasive' if you have access to the entire board)
