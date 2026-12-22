@@ -1,3 +1,7 @@
+#### Unreleased
+
+* TaishanPi 1M: Platform Configuration > 40-pin header, three experimental options for Windows applications, off by default: UART3, GPIO/I2C2/I2C3/SPI3, and PWM8/9/14/15. They need the drivers of woa-rockchip. Not run on a board yet.
+
 #### v2.3-tspi1m.4
 
 * Windows: HDMI next to the 3.1in screen. With the DSI screen as the firmware's screen, the firmware now leaves the HDMI controller ready for the OS (clocks, DDC, hot-plug sensing; nothing is driven on the connector), so the GPU driver of woa-rockchip 0.7.0 drives both displays.
