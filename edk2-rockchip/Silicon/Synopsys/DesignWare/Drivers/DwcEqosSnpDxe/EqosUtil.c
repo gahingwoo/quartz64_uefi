@@ -580,7 +580,17 @@ EqosDmaMapTxDescriptor (
   MemoryFence ();
   Descriptor->Tdes3 = EQOS_TDES3_TX_OWN | EQOS_TDES3_TX_FD | EQOS_TDES3_TX_LD | NumberOfBytes;
 
-  MmioWrite32 (Eqos->Base + GMAC_DMA_CHAN0_TX_END_ADDR, (UINT32)(UINTN)Descriptor);
+  //
+  // The tail pointer points past the last descriptor the DMA may process:
+  // the DMA works from its current descriptor up to, not including, the
+  // tail.  Pointing it at this descriptor itself left the frame queued until
+  // the next Transmit() moved the tail on.  (RX is different: there the tail
+  // is the descriptor just given back, so it is left alone.)
+  //
+  MmioWrite32 (
+    Eqos->Base + GMAC_DMA_CHAN0_TX_END_ADDR,
+    (UINT32)(Eqos->TxDescsPhysAddr + EQOS_DESC_OFF (EQOS_TX_NEXT (DescIndex)))
+    );
 
   return EFI_SUCCESS;
 }
