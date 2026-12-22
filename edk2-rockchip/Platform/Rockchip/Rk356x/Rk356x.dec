@@ -82,3 +82,8 @@
   # Platform Configuration > Default Boot (ConfigVars.h DEFAULT_BOOT_*),
   # read by PlatformBootManagerLib
   gRk356xTokenSpaceGuid.PcdDefaultBoot|0|UINT8|0x00004020
+  # Platform Configuration > 40-pin header (0 off, 1 on), read by
+  # PlatformAcpiDxe/Pin40.c. Only on boards with PcdPin40Supported.
+  gRk356xTokenSpaceGuid.PcdPin40Uart|0|UINT8|0x00004021
+  gRk356xTokenSpaceGuid.PcdPin40RhProxy|0|UINT8|0x00004022
+  gRk356xTokenSpaceGuid.PcdPin40Pwm|0|UINT8|0x00004023

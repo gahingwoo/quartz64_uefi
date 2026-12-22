@@ -18,6 +18,9 @@
 
 [Sources]
   TaishanPi-1M/Dsdt.asl
+  TaishanPi-1M/Pin40Pwm.asl
+  TaishanPi-1M/Pin40RhProxy.asl
+  TaishanPi-1M/Pin40Uart.asl
   CpuIdleWfi.asl
   Wdat.aslc
   Dbg2.aslc

@@ -22,6 +22,8 @@
   PlatformAcpiDxe.c
   Gpu.c
   Gpu.h
+  Pin40.c
+  Pin40.h
   Watchdog.c
   Watchdog.h
 
@@ -36,9 +38,11 @@
 [LibraryClasses]
   BaseLib
   BaseMemoryLib
+  CruLib
   DebugLib
   DxeServicesLib
   AcpiLib
+  GpioLib
   I2cLib
   IoLib
   MemoryAllocationLib
@@ -52,7 +56,13 @@
 
 [Protocols]
 
+[FixedPcd]
+  gRk356xTokenSpaceGuid.PcdPin40Supported
+
 [Pcd]
+  gRk356xTokenSpaceGuid.PcdPin40Pwm
+  gRk356xTokenSpaceGuid.PcdPin40RhProxy
+  gRk356xTokenSpaceGuid.PcdPin40Uart
   gRk356xTokenSpaceGuid.PcdSystemTableMode
 
 [FeaturePcd]
