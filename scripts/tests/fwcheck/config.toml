@@ -1,0 +1,40 @@
+# What fwcheck reads in this repository.
+top = "../../.."
+roots = ["edk2-rockchip"]
+# EDK2 for the MdePkg headers: the commit of the edk2 submodule.
+edk2 = "b03a21a63e3bd001f52c527e5a57feddb53a690b"
+# Included from EDK2, which this check does not have.
+elsewhere = ["MdePkg/", "NetworkPkg/", "CryptoPkg/", "ShellPkg/", "MdeModulePkg/", "ExtrasPkg/", "Features/Ext4Pkg/"]
+# The check of the Chinese strings against the font.
+font = "edk2-extras/scripts/gen-zh-hans-font.py"
+# Where a fetch of "whatever is newest" would change the firmware unnoticed.
+scripts = ["build.sh", "scripts/*.sh", ".github/workflows/build.yml"]
+
+# Things found that are not ours to fix: shown, not failing.
+[[known]]
+what = "PCI0.RES0 and _SB.THRM are both PNP0C02"
+why = "in the upstream boards' tables from before the TaishanPi 1M"
+
+[[known]]
+what = "U.5DF1"
+why = "the glyph is in edk2-extras 7e90a2c; the submodule here is older, so this character is blank"
+
+# Boards with a list of their own in ref/: the ones tested here.
+[boards]
+TaishanPi-1M = "edk2-rockchip/Platform/LCKFB/TaishanPi-1M/TaishanPi-1M.dsc"
+
+# Boards whose tables only have to compile and hold no doubles.
+[more_boards]
+ROC-RK3566-PC = "edk2-rockchip/Platform/Firefly/ROC-RK3566-PC/ROC-RK3566-PC.dsc"
+ROC-RK3568-PC = "edk2-rockchip/Platform/Firefly/ROC-RK3568-PC/ROC-RK3568-PC.dsc"
+Odroid-M1S = "edk2-rockchip/Platform/HardKernel/Odroid-M1S/Odroid-M1S.dsc"
+OrangePi3B = "edk2-rockchip/Platform/OrangePi/OrangePi3B/OrangePi3B.dsc"
+PineTab2 = "edk2-rockchip/Platform/Pine64/PineTab2/PineTab2.dsc"
+Quartz64 = "edk2-rockchip/Platform/Pine64/Quartz64/Quartz64.dsc"
+SOQuartz = "edk2-rockchip/Platform/Pine64/SOQuartz/SOQuartz.dsc"
+CM3 = "edk2-rockchip/Platform/Radxa/CM3/CM3.dsc"
+Zero-3W = "edk2-rockchip/Platform/Radxa/Zero-3W/Zero-3W.dsc"
+
+# The name of each board in woa-rockchip's board-ids.tsv.
+[driver_boards]
+TaishanPi-1M = "tspi1m"

@@ -1132,8 +1132,15 @@ EqosSetMacAddress (
   AddrHigh |= MacAddress->Addr[5] << 8;
   AddrHigh |= GMAC_MAC_ADDRESS0_HIGH_AE;
 
-  MmioWrite32 (Base + GMAC_MAC_ADDRESS0_LOW, AddrLow);
+  //
+  // High first, then low, as Linux stmmac_set_mac_addr does.  The EQoS
+  // moves the address into the receive clock domain when the low word is
+  // written; with low written first, the filter kept the previous high
+  // half, 0xFFFF after EqosReset: broadcast frames came in, and every
+  // unicast frame, ARP replies included, was dropped.
+  //
   MmioWrite32 (Base + GMAC_MAC_ADDRESS0_HIGH, AddrHigh);
+  MmioWrite32 (Base + GMAC_MAC_ADDRESS0_LOW, AddrLow);
 }
 
 UINT32
