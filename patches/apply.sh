@@ -10,8 +10,9 @@
 # UTF-8 on the serial console. What each one does is described in
 # edk2-rk3576 patches/README.md.
 #
-# 0025 is not a UI change: it orders the DMA bounce buffer copies of the
-# USB and eMMC controllers.
+# Two are not UI changes. 0024 brings the eMMC back after a failed transfer
+# (its host test, scripts/tests/emmc-host, is in edk2-rk3576). 0025 orders the
+# DMA bounce buffer copies of the USB and eMMC controllers.
 #
 # edk2 is a submodule pinned to an upstream commit, so these are kept here
 # and applied by build.sh before every build. Several patches touch the
