@@ -55,6 +55,8 @@ FORM_LIBRARIES = {'PlatformBootManagerLib': 'BdsDxe'}
 BUFFER_VARIABLES = {}
 RUNTIME_VARIABLES = []
 
+SIZES = {0: 1, 1: 2, 2: 4, 3: 8}    # IFR number types
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.join(ROOT, 'Build', 'TaishanPi-1M', 'RELEASE_GCC')
 IMAGE = 'TAISHANPI-1M_EFI.img'

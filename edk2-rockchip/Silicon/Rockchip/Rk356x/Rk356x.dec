@@ -144,7 +144,7 @@
   gRk356xTokenSpaceGuid.PcdPin40Supported|FALSE|BOOLEAN|0x000000D1
 
   # "Limit for Max" under CPU Clock in setup (PcdCpuClockLimit, ConfigDxe)
-  gRk356xTokenSpaceGuid.PcdCpuClockLimitEnabled|FALSE|BOOLEAN|0x000000D1
+  gRk356xTokenSpaceGuid.PcdCpuClockLimitEnabled|FALSE|BOOLEAN|0x000000D2
 
 [PcdsFixedAtBuild, PcdsPatchableInModule, PcdsDynamic, PcdsDynamicEx]
   # ScreenshotDxe: where screenshots go. 0 USB stick, then SD card, then
