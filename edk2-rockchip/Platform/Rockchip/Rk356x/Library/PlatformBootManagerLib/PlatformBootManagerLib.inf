@@ -45,6 +45,7 @@
 [LibraryClasses]
   BaseLib
   BaseMemoryLib
+  BootEntryLib
   BootLogoLib
   CapsuleLib
   DebugLib
@@ -99,6 +100,7 @@
   gEfiGlobalVariableGuid
 
 [Protocols]
+  gEfiBlockIoProtocolGuid
   gExtrasUsbDiskAutoProtocolGuid
   gEfiAbsolutePointerProtocolGuid
   gEfiSimpleTextInProtocolGuid

@@ -29,6 +29,7 @@
 [LibraryClasses]
   BaseLib
   BaseMemoryLib
+  BootEntryLib
   DevicePathLib
   FdtLib
   MemoryAllocationLib

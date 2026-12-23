@@ -20,6 +20,7 @@
 #include <Library/HiiLib.h>
 #include <Library/HobLib.h>
 #include <Library/PcdLib.h>
+#include <Library/BootEntryLib.h>
 #include <Library/UefiBootManagerLib.h>
 #include <Library/UefiLib.h>
 #include <Library/UefiRuntimeServicesTableLib.h>
@@ -838,6 +839,77 @@ IsFvFileOption (
 //
 #define ARMBIAN_ONCE_FIRST_VARIABLE  L"ArmbianOnceFirst"
 
+//
+// How long PlatformHasUBootSystem () waits for a slow disk: 3 s.
+//
+#define ARMBIAN_WAIT_STEP   (100 * 1000)
+#define ARMBIAN_WAIT_TRIES  30
+
+/**
+  How many disks and partitions there are.
+**/
+STATIC
+UINTN
+PlatformBlockIoCount (
+  VOID
+  )
+{
+  EFI_HANDLE  *Handles;
+  UINTN       Count;
+
+  if (EFI_ERROR (gBS->LocateHandleBuffer (ByProtocol, &gEfiBlockIoProtocolGuid, NULL, &Count, &Handles))) {
+    return 0;
+  }
+
+  FreePool (Handles);
+  return Count;
+}
+
+/**
+  Is there a system Armbian's U-Boot can start on any disk?  With a second
+  look when not all disks were connected, and, with Armbian as the default,
+  for a USB disk that needs some time after power on.
+**/
+STATIC
+BOOLEAN
+PlatformHasUBootSystem (
+  VOID
+  )
+{
+  UINTN  Tries;
+  UINTN  Count;
+  UINTN  Before;
+
+  if (BootEntryUBootSystemIsHere ()) {
+    return TRUE;
+  }
+
+  if (PcdGet32 (PcdBootDiscoveryPolicy) != BDP_CONNECT_ALL) {
+    EfiBootManagerConnectAll ();
+    if (BootEntryUBootSystemIsHere ()) {
+      return TRUE;
+    }
+  }
+
+  if (PcdGet8 (PcdDefaultBoot) != DEFAULT_BOOT_ARMBIAN) {
+    return FALSE;
+  }
+
+  DEBUG ((DEBUG_INFO, "%a: no system for U-Boot, waiting for a slow disk\n", __func__));
+  Before = PlatformBlockIoCount ();
+  for (Tries = 0; Tries < ARMBIAN_WAIT_TRIES; Tries++) {
+    gBS->Stall (ARMBIAN_WAIT_STEP);
+    Count = PlatformBlockIoCount ();
+    if ((Count != Before) && BootEntryUBootSystemIsHere ()) {
+      return TRUE;
+    }
+
+    Before = Count;
+  }
+
+  return FALSE;
+}
+
 /**
   "Armbian (U-Boot)" (Applications/ArmbianOnce): the next boot runs
   Armbian's own U-Boot, once.  An active option, so it can be moved in
@@ -845,6 +917,11 @@ IsFvFileOption (
   Configuration > Default Boot = Armbian (U-Boot) it is kept first, so it
   starts when the boot timeout runs out (Esc still opens the menu); set back
   to the UEFI boot order, it goes back to the end once.
+
+  Only while a connected disk has a system for that U-Boot: one that finds
+  nothing stops at its prompt.  Else the option is deleted, and comes back,
+  to the front if it is the default, with the disk.  After the disks are
+  connected.
 **/
 STATIC
 VOID
@@ -864,6 +941,9 @@ PlatformRegisterArmbianOnce (
   UINTN                         FirstSize;
   BOOLEAN                       WasFirst;
   BOOLEAN                       Changed = FALSE;
+  BOOLEAN                       HasSystem;
+
+  HasSystem = PlatformHasUBootSystem ();
 
   //
   // An earlier build registered it inactive. EfiBootManagerFindLoadOption
@@ -871,7 +951,7 @@ PlatformRegisterArmbianOnce (
   //
   BootOptions = EfiBootManagerGetLoadOptions (&Count, LoadOptionTypeBoot);
   for (Index = 0; Index < Count; Index++) {
-    if (  ((BootOptions[Index].Attributes & LOAD_OPTION_ACTIVE) == 0)
+    if (  (!HasSystem || ((BootOptions[Index].Attributes & LOAD_OPTION_ACTIVE) == 0))
        && IsFvFileOption (&BootOptions[Index], &gRockchipArmbianOnceFileGuid))
     {
       EfiBootManagerDeleteLoadOptionVariable (BootOptions[Index].OptionNumber, LoadOptionTypeBoot);
@@ -879,6 +959,11 @@ PlatformRegisterArmbianOnce (
   }
 
   EfiBootManagerFreeLoadOptions (BootOptions, Count);
+
+  if (!HasSystem) {
+    DEBUG ((DEBUG_INFO, "%a: not listed, no system for it on any disk\n", __func__));
+    return;
+  }
 
   PlatformRegisterFvBootOption (&gRockchipArmbianOnceFileGuid, L"Armbian (U-Boot)", LOAD_OPTION_ACTIVE, NULL);
 
@@ -1029,9 +1114,10 @@ PlatformRegisterOptionsAndKeys (
   F9.UnicodeChar = CHAR_NULL;
   PlatformRegisterFvBootOption (&gRockchipFullResetFileGuid, L"Reset All Settings", 0, &F9);
 
-  if (FixedPcdGetBool (PcdArmbianOnceEnable)) {
-    PlatformRegisterArmbianOnce ();
-  }
+  //
+  // "Armbian (U-Boot)" is not registered here: it depends on the disks, which
+  // are connected later (PlatformBootManagerAfterConsole).
+  //
 }
 
 //
@@ -1398,6 +1484,16 @@ PlatformBootManagerAfterConsole (
   //
   BootDiscoveryPolicyHandler ();
   PlatformUsbDiskAuto ();
+
+  //
+  // The disks are connected and the boot manager has not read the options yet:
+  // what is left over from a system that was replaced goes, and "Armbian
+  // (U-Boot)" is listed when it has something to start.
+  //
+  BootEntryDeleteGone (NULL);
+  if (FixedPcdGetBool (PcdArmbianOnceEnable)) {
+    PlatformRegisterArmbianOnce ();
+  }
 
   //
   // On ARM, there is currently no reason to use the phased capsule

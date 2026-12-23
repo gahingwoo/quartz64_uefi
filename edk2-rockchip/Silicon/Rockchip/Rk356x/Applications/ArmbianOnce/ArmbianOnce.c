@@ -34,6 +34,7 @@
 #include <Guid/FileInfo.h>
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
+#include <Library/BootEntryLib.h>
 #include <Library/DevicePathLib.h>
 #include <Library/FdtLib.h>
 #include <Library/MemoryAllocationLib.h>
@@ -895,11 +896,13 @@ ConnectAll (
   FreePool (Handles);
 }
 
+/**
+  Everything but the return value of UefiMain ().
+**/
+STATIC
 EFI_STATUS
-EFIAPI
-UefiMain (
-  IN EFI_HANDLE        ImageHandle,
-  IN EFI_SYSTEM_TABLE  *SystemTable
+RequestOnce (
+  VOID
   )
 {
   EFI_STATUS  Status;
@@ -908,6 +911,12 @@ UefiMain (
   Print (L"\nArmbian (U-Boot): the next boot runs Armbian's own U-Boot, once.\n\n");
 
   ConnectAll ();
+
+  if (!BootEntryUBootSystemIsHere ()) {
+    Print (L"No Armbian found on any connected drive. Nothing was changed.\n");
+    WaitForKey ();
+    return EFI_NO_MEDIA;
+  }
 
   if (!FindEmmc (&Emmc)) {
     Print (L"No eMMC found. The SPL and the request are on the eMMC.\n");
@@ -971,4 +980,18 @@ UefiMain (
   gRT->ResetSystem (EfiResetCold, EFI_SUCCESS, 0, NULL);
 
   return EFI_SUCCESS;
+}
+
+/**
+  @retval EFI_ABORTED  it did not work; the user has been told why and has
+                       pressed a key (the Boot Manager then adds nothing)
+**/
+EFI_STATUS
+EFIAPI
+UefiMain (
+  IN EFI_HANDLE        ImageHandle,
+  IN EFI_SYSTEM_TABLE  *SystemTable
+  )
+{
+  return EFI_ERROR (RequestOnce ()) ? EFI_ABORTED : EFI_SUCCESS;
 }

@@ -3,7 +3,9 @@
 The boot manager entry **Armbian (U-Boot)** makes the next boot run Armbian's
 own U-Boot, which boots Armbian through its `boot.scr` with Armbian's kernel,
 device tree and the overlays in `armbianEnv.txt`. Any boot after that is this
-firmware again. Ported from edk2-rk3576 (docs/ARMBIAN-CHAINLOAD.md there,
+firmware again. The entry is there only while a connected drive has an Armbian
+(`boot.scr` or `extlinux.conf` in `/` or `/boot`, or an ext or btrfs partition
+the firmware cannot open). Ported from edk2-rk3576 (docs/ARMBIAN-CHAINLOAD.md there,
 board-tested on the TaishanPi 3M). Not tested on a 1M yet.
 
 ## How
@@ -18,7 +20,8 @@ board-tested on the TaishanPi 3M). Not tested on a 1M yet.
    of the firmware FIT. It sets `/config/bootcmd` in that U-Boot's device
    tree to a command that loads and runs the first `boot.scr` it finds in
    `/` or `/boot/` of partitions 1 to 4 of `mmc 0` (the eMMC there), then
-   falls back to `setenv bootmeths script extlinux; bootflow scan -lb`.
+   falls back to `setenv bootmeths script extlinux; bootflow scan -lb`. When
+   that finds nothing either, it restarts into this firmware after 5 seconds.
    Plain `bootflow scan` finds nothing on the UEFI layout: Armbian's U-Boot
    2025.04 counts the GPT ESP as bootable and then scans only bootable
    partitions, never the root partition. Neither path starts an EFI loader.

@@ -10,6 +10,8 @@
 # UTF-8 on the serial console. What each one does is described in
 # edk2-rk3576 patches/README.md.
 #
+# 0026 makes the Boot Manager say that an entry did not start.
+#
 # Two are not UI changes. 0024 brings the eMMC back after a failed transfer
 # (its host test, scripts/tests/emmc-host, is in edk2-rk3576). 0025 orders the
 # DMA bounce buffer copies of the USB and eMMC controllers.
