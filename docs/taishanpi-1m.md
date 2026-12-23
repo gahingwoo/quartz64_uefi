@@ -17,6 +17,9 @@ The 3.1in screen shows the firmware in landscape, in English or Simplified
 Chinese. Touch works: tap to select, drag to move the cursor, a two-finger
 hold opens the on-screen keyboard.
 
+What each option does: [English](settings-guide.md),
+[简体中文](settings-guide.zh-CN.md).
+
 ![Setup front page](images/taishanpi-1m-setup.png)
 ![RK356x Platform Configuration](images/taishanpi-1m-platform.png)
 ![Boot Manager](images/taishanpi-1m-boot-manager.png)
@@ -43,8 +46,8 @@ or later: it fixes security problems in the GPU driver of 0.7.0 and 0.8.0.
 
 ## Armbian
 
-Choose **Armbian (U-Boot)** in the Boot Manager, or set **Platform
-Configuration > Default boot** to it: the firmware then starts Armbian with
+Choose **Armbian (U-Boot)** in the Boot Manager, or set **RK356x
+Platform Configuration > Default Boot** to it: the firmware then starts Armbian with
 Armbian's own U-Boot, so the overlays in `armbianEnv.txt` apply (the
 expansion board's Ethernet, the 3.1in screen). Tested with Armbian edge
 7.3.8 on the eMMC next to the firmware. Where the firmware finds Armbian's
