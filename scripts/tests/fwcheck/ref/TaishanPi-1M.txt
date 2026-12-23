@@ -121,6 +121,76 @@ _SB.MAC1 hid=RKCP6543 cid=PRP0001 uid=3
   irq 64 level exclusive
   irq 61 level exclusive
 
+[Pin40Pwm.asl]
+_SB.PWM8 hid=RKCP3007 uid=8
+  mem 0xfe6f0000 +0x10
+_SB.PWM9 hid=RKCP3007 uid=9
+  mem 0xfe6f0010 +0x10
+_SB.PWME hid=RKCP3007 uid=14
+  mem 0xfe700020 +0x10
+_SB.PWMF hid=RKCP3007 uid=15
+  mem 0xfe700030 +0x10
+
+[Pin40RhProxy.asl]
+_SB.I2C2 hid=RKCP3001 cid=PRP0001 uid=2
+  mem 0xfe5b0000 +0x1000
+  irq 80 level exclusive
+_SB.I2C3 hid=RKCP3001 cid=PRP0001 uid=3
+  mem 0xfe5c0000 +0x1000
+  irq 81 level exclusive
+_SB.SPI3 hid=RKCP3003 cid=PRP0001 uid=3
+  mem 0xfe640000 +0x1000
+  irq 138 level exclusive
+_SB.RHPX hid=MSFT8000 cid=MSFT8000 uid=1
+  spi _SB.SPI3 0
+  i2c _SB.I2C2 at 0xffff 0 Hz
+  i2c _SB.I2C3 at 0xffff 0 Hz
+  gpioio _SB.GPI1 pin 4
+  gpioint _SB.GPI1 pin 4 Edge
+  gpioio _SB.GPI3 pin 1
+  gpioint _SB.GPI3 pin 1 Edge
+  gpioio _SB.GPI3 pin 2
+  gpioint _SB.GPI3 pin 2 Edge
+  gpioio _SB.GPI3 pin 3
+  gpioint _SB.GPI3 pin 3 Edge
+  gpioio _SB.GPI3 pin 4
+  gpioint _SB.GPI3 pin 4 Edge
+  gpioio _SB.GPI3 pin 5
+  gpioint _SB.GPI3 pin 5 Edge
+  gpioio _SB.GPI3 pin 6
+  gpioint _SB.GPI3 pin 6 Edge
+  gpioio _SB.GPI3 pin 7
+  gpioint _SB.GPI3 pin 7 Edge
+  gpioio _SB.GPI3 pin 8
+  gpioint _SB.GPI3 pin 8 Edge
+  gpioio _SB.GPI3 pin 18
+  gpioint _SB.GPI3 pin 18 Edge
+  gpioio _SB.GPI3 pin 19
+  gpioint _SB.GPI3 pin 19 Edge
+  gpioio _SB.GPI0 pin 15
+  gpioint _SB.GPI0 pin 15 Edge
+  gpioio _SB.GPI3 pin 11
+  gpioint _SB.GPI3 pin 11 Edge
+  gpioio _SB.GPI3 pin 12
+  gpioint _SB.GPI3 pin 12 Edge
+  gpioio _SB.GPI3 pin 20
+  gpioint _SB.GPI3 pin 20 Edge
+  gpioio _SB.GPI3 pin 21
+  gpioint _SB.GPI3 pin 21 Edge
+  gpioio _SB.GPI3 pin 9
+  gpioint _SB.GPI3 pin 9 Edge
+  gpioio _SB.GPI3 pin 10
+  gpioint _SB.GPI3 pin 10 Edge
+  gpioio _SB.GPI3 pin 15
+  gpioint _SB.GPI3 pin 15 Edge
+  gpioio _SB.GPI3 pin 16
+  gpioint _SB.GPI3 pin 16 Edge
+
+[Pin40Uart.asl]
+_SB.UA3H hid=RKCP3006 cid=PRP0001 uid=3
+  mem 0xfe670000 +0x1000
+  irq 151 level exclusive
+
 [CpuIdleWfi.asl]
 
 [Wdat.aslc]

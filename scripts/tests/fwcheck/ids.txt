@@ -10,6 +10,7 @@
 ACPI0007  inbox: processor
 ARMH0330  woa pl330dma
 HISI0031  woa rk3576-null: debug UART, named only
+MSFT8000  inbox: 40-pin header (RhProxy), off by default
 PNP0A08   inbox: PCIe root complex (pci.sys)
 PNP0C02   inbox: reserved registers, no driver needed
 PNP0D10   inbox: USB 3 host (USBXHCI)
@@ -22,6 +23,9 @@ RKCP0D40  woa dwcsdhc: eMMC
 RKCP1ED0  woa rkled
 RKCP3001  woa rk3xi2c
 RKCP3002  woa rk3xgpio
+RKCP3003  woa rk3xspi: 40-pin header, off by default
+RKCP3006  woa rk3xuart: 40-pin header, off by default
+RKCP3007  woa rkpwm: 40-pin header, off by default
 RKCP4343  woa bcm4345bt
 RKCP5406  woa ft5x06
 RKCP6004  woa rk3xi2sbus
