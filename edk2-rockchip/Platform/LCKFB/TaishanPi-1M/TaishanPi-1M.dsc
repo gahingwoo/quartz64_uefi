@@ -143,6 +143,12 @@
   gRk356xTokenSpaceGuid.PcdCpuVoltageVselMask|0x7F
 
   #
+  # "Limit for Max" in setup, off by default: without a heatsink the board can
+  # reach 110 C under load at the SoC's highest rate, and restarts.
+  #
+  gRk356xTokenSpaceGuid.PcdCpuClockLimitEnabled|TRUE
+
+  #
   # Shut Down switches the RK809 (I2C0 0x20) off itself, as Linux does,
   # before trying PSCI SYSTEM_OFF
   #
@@ -243,3 +249,6 @@
   gEfiMdePkgTokenSpaceGuid.PcdUefiVariableDefaultPlatformLangCodes|"en-US;zh-Hans"
   gEfiMdePkgTokenSpaceGuid.PcdUefiVariableDefaultLangCodes|"engzho"
 !endif
+
+[PcdsDynamicHii.common.DEFAULT]
+  gRk356xTokenSpaceGuid.PcdCpuClockLimit|L"CpuClockLimit"|gConfigDxeFormSetGuid|0x0|0

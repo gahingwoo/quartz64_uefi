@@ -86,11 +86,13 @@
   gRk356xTokenSpaceGuid.PcdDefaultBootDefault
   gRk356xTokenSpaceGuid.PcdBootTimeoutDefault
   gRk356xTokenSpaceGuid.PcdPin40Supported
+  gRk356xTokenSpaceGuid.PcdCpuClockLimitEnabled
 
 [Pcd]
   gRk356xTokenSpaceGuid.PcdSystemTableMode
   gRk356xTokenSpaceGuid.PcdCpuClock
   gRk356xTokenSpaceGuid.PcdCustomCpuClock
+  gRk356xTokenSpaceGuid.PcdCpuClockLimit
   gRk356xTokenSpaceGuid.PcdMultiPhy1Mode
   gRk356xTokenSpaceGuid.PcdFanMode
   gRk356xTokenSpaceGuid.PcdFdtForceGop

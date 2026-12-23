@@ -30,6 +30,14 @@ typedef struct {
   UINT32 Clock;
 } CUSTOM_CPUCLOCK_VARSTORE_DATA;
 
+/*
+ * The highest rate, in MHz, that CpuClock = CPUCLOCK_MAX uses. 0: the
+ * highest the SoC offers.
+ */
+typedef struct {
+  UINT32 Clock;
+} CPUCLOCK_LIMIT_VARSTORE_DATA;
+
 typedef struct {
 #define MULTIPHY_MODE_SEL_USB3 0
 #define MULTIPHY_MODE_SEL_PCIE 1

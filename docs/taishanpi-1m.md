@@ -31,9 +31,10 @@ What each option does: [English](settings-guide.md),
 [woa-rockchip](https://github.com/gahingwoo/woa-rockchip/blob/main/docs/boards/tspi1m-windows.md)
 deploy stick. Touch, backlight, Ethernet, Wi-Fi, speaker, power key and the
 USB-A port work, and the GPU with wddm-mali. In setup, first set **System Table
-Selection** to **ACPI** (Windows does not start with the default,
-**Devicetree**) and **CPU Clock** to 1416 MHz (Windows has no frequency
-scaling here).
+Selection** to **ACPI + Devicetree** (Windows does not start with the default,
+**Devicetree**) and **Limit for Max (MHz)** under **CPU Clock** to 1416: Windows
+has no frequency scaling here, and at 1992 MHz a board without a heatsink can get
+too hot and restart. Maskrom Studio sets both when it installs Windows.
 
 ![Windows 11 on the TaishanPi 1M screen](images/taishanpi-1m-windows.png)
 

@@ -93,6 +93,9 @@
   gRk356xTokenSpaceGuid.PcdSystemTableMode|0|UINT32|0x00004001
   gRk356xTokenSpaceGuid.PcdCpuClock|2|UINT32|0x00004002
   gRk356xTokenSpaceGuid.PcdCustomCpuClock|816|UINT32|0x00004003
+  # The highest CPU rate in MHz that CpuClock = Max uses, 0 for no limit.
+  # In setup on a board that sets PcdCpuClockLimitEnabled.
+  gRk356xTokenSpaceGuid.PcdCpuClockLimit|0|UINT32|0x00004006
   gRk356xTokenSpaceGuid.PcdMultiPhy1Mode|0|UINT32|0x00004004
   gRk356xTokenSpaceGuid.PcdFanMode|FALSE|BOOLEAN|0x00040005
   # Device Tree page (ConfigDxe), read by FdtDxe
