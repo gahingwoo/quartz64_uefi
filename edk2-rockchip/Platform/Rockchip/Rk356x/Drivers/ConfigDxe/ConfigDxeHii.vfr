@@ -143,7 +143,8 @@ formset
             prompt      = STRING_TOKEN(STR_SYSCONFIG_SYSTAB_PROMPT),
             help        = STRING_TOKEN(STR_SYSCONFIG_SYSTAB_HELP),
             flags       = NUMERIC_SIZE_4 | INTERACTIVE | RESET_REQUIRED,
-            option text = STRING_TOKEN(STR_SYSCONFIG_SYSTAB_ACPI), value = SYSTEM_TABLE_MODE_ACPI, flags = DEFAULT;
+            default     = FixedPcdGet32 (PcdSystemTableModeDefault),
+            option text = STRING_TOKEN(STR_SYSCONFIG_SYSTAB_ACPI), value = SYSTEM_TABLE_MODE_ACPI, flags = 0;
             option text = STRING_TOKEN(STR_SYSCONFIG_SYSTAB_BOTH), value = SYSTEM_TABLE_MODE_BOTH, flags = 0;
             option text = STRING_TOKEN(STR_SYSCONFIG_SYSTAB_DT), value = SYSTEM_TABLE_MODE_DT, flags = 0;
         endoneof;
@@ -152,9 +153,10 @@ formset
             prompt      = STRING_TOKEN(STR_SYSCONFIG_CPUCLOCK_PROMPT),
             help        = STRING_TOKEN(STR_SYSCONFIG_CPUCLOCK_HELP),
             flags       = NUMERIC_SIZE_4 | INTERACTIVE | RESET_REQUIRED,
+            default     = FixedPcdGet32 (PcdCpuClockDefault),
             option text = STRING_TOKEN(STR_SYSCONFIG_CPUCLOCK_LOW), value = CPUCLOCK_LOW, flags = 0;
             option text = STRING_TOKEN(STR_SYSCONFIG_CPUCLOCK_DEFAULT), value = CPUCLOCK_DEFAULT, flags = 0;
-            option text = STRING_TOKEN(STR_SYSCONFIG_CPUCLOCK_MAX), value = CPUCLOCK_MAX, flags = DEFAULT;
+            option text = STRING_TOKEN(STR_SYSCONFIG_CPUCLOCK_MAX), value = CPUCLOCK_MAX, flags = 0;
             option text = STRING_TOKEN(STR_SYSCONFIG_CPUCLOCK_CUSTOM), value = CPUCLOCK_CUSTOM, flags = 0;
         endoneof;
         
@@ -163,10 +165,11 @@ formset
             prompt      = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_PROMPT),
             help        = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_HELP),
             flags       = NUMERIC_SIZE_4 | INTERACTIVE | RESET_REQUIRED,
+            default     = FixedPcdGet32 (PcdCustomCpuClockDefault),
             option text = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_216), value = 216, flags = 0;
             option text = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_312), value = 312, flags = 0;
             option text = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_408), value = 408, flags = 0;
-            option text = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_816), value = 816, flags = DEFAULT;
+            option text = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_816), value = 816, flags = 0;
             option text = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_1008), value = 1008, flags = 0;
             option text = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_1200), value = 1200, flags = 0;
             option text = STRING_TOKEN(STR_SYSCONFIG_CUSTOM_CPUCLOCK_1416), value = 1416, flags = 0;
@@ -181,7 +184,8 @@ formset
             prompt      = STRING_TOKEN(STR_SYSCONFIG_MULTIPHY1_PROMPT),
             help        = STRING_TOKEN(STR_SYSCONFIG_MULTIPHY1_HELP),
             flags       = NUMERIC_SIZE_4 | INTERACTIVE | RESET_REQUIRED,
-            option text = STRING_TOKEN(STR_SYSCONFIG_MULTIPHY1_USB3), value = MULTIPHY_MODE_SEL_USB3, flags = DEFAULT;
+            default     = FixedPcdGet32 (PcdMultiPhy1ModeDefault),
+            option text = STRING_TOKEN(STR_SYSCONFIG_MULTIPHY1_USB3), value = MULTIPHY_MODE_SEL_USB3, flags = 0;
             option text = STRING_TOKEN(STR_SYSCONFIG_MULTIPHY1_SATA), value = MULTIPHY_MODE_SEL_SATA, flags = 0;
         endoneof;
 #endif
@@ -190,8 +194,8 @@ formset
         checkbox varid = FanMode.Mode,
             prompt      = STRING_TOKEN(STR_SYSCONFIG_FAN_PROMPT),
             help        = STRING_TOKEN(STR_SYSCONFIG_FAN_HELP),
-            flags       = CHECKBOX_DEFAULT | CHECKBOX_DEFAULT_MFG | RESET_REQUIRED,
-            default     = 1,
+            flags       = RESET_REQUIRED,
+            default     = FixedPcdGetBool (PcdFanModeDefault),
         endcheckbox;
 #endif
 
@@ -218,7 +222,7 @@ formset
             minimum = 0,
             maximum = 0xFFFF,
             step    = 1,
-            default = 5,
+            default = FixedPcdGet16 (PcdBootTimeoutDefault),
         endnumeric;
 
 #if FixedPcdGetBool (PcdArmbianOnceEnable)
@@ -226,7 +230,8 @@ formset
             prompt      = STRING_TOKEN(STR_DEFAULT_BOOT_PROMPT),
             help        = STRING_TOKEN(STR_DEFAULT_BOOT_HELP),
             flags       = NUMERIC_SIZE_1,
-            option text = STRING_TOKEN(STR_DEFAULT_BOOT_UEFI), value = DEFAULT_BOOT_UEFI, flags = DEFAULT;
+            default     = FixedPcdGet8 (PcdDefaultBootDefault),
+            option text = STRING_TOKEN(STR_DEFAULT_BOOT_UEFI), value = DEFAULT_BOOT_UEFI, flags = 0;
             option text = STRING_TOKEN(STR_DEFAULT_BOOT_ARMBIAN), value = DEFAULT_BOOT_ARMBIAN, flags = 0;
         endoneof;
 #endif
@@ -245,7 +250,8 @@ formset
             prompt      = STRING_TOKEN(STR_DISPLAY_OUTPUT_PROMPT),
             help        = STRING_TOKEN(STR_DISPLAY_OUTPUT_HELP),
             flags       = NUMERIC_SIZE_1 | INTERACTIVE | RESET_REQUIRED,
-            option text = STRING_TOKEN(STR_DISPLAY_OUTPUT_AUTO), value = DISPLAY_OUTPUT_AUTO, flags = DEFAULT;
+            default     = FixedPcdGet8 (PcdDisplayOutputDefault),
+            option text = STRING_TOKEN(STR_DISPLAY_OUTPUT_AUTO), value = DISPLAY_OUTPUT_AUTO, flags = 0;
             option text = STRING_TOKEN(STR_DISPLAY_OUTPUT_HDMI), value = DISPLAY_OUTPUT_HDMI, flags = 0;
         endoneof;
 
@@ -257,14 +263,15 @@ formset
               minimum = DSI_PANEL_BRIGHTNESS_MIN,
               maximum = DSI_PANEL_BRIGHTNESS_MAX,
               step    = 1,
-              default = 128,
+              default = FixedPcdGet8 (PcdDsiPanelBrightnessDefault),
           endnumeric;
 
           oneof varid = DsiScreenMode.Value,
               prompt      = STRING_TOKEN(STR_DSI_SCREEN_MODE_PROMPT),
               help        = STRING_TOKEN(STR_DSI_SCREEN_MODE_HELP),
               flags       = NUMERIC_SIZE_1 | INTERACTIVE | RESET_REQUIRED,
-              option text = STRING_TOKEN(STR_DSI_SCREEN_MODE_LANDSCAPE), value = DSI_SCREEN_MODE_LANDSCAPE, flags = DEFAULT;
+              default     = FixedPcdGet8 (PcdDsiScreenModeDefault),
+              option text = STRING_TOKEN(STR_DSI_SCREEN_MODE_LANDSCAPE), value = DSI_SCREEN_MODE_LANDSCAPE, flags = 0;
               option text = STRING_TOKEN(STR_DSI_SCREEN_MODE_PORTRAIT),  value = DSI_SCREEN_MODE_PORTRAIT, flags = 0;
           endoneof;
         endif;
@@ -282,13 +289,11 @@ formset
             prompt      = STRING_TOKEN(STR_FDT_FORCE_GOP_PROMPT),
             help        = STRING_TOKEN(STR_FDT_FORCE_GOP_HELP),
             flags       = NUMERIC_SIZE_1 | INTERACTIVE | RESET_REQUIRED,
-#if FixedPcdGet8 (PcdDisplayPageEnabled) != 0
+            default     = FixedPcdGet8 (PcdFdtForceGopDefault),
             option text = STRING_TOKEN(STR_DISABLED), value = FDT_FORCE_GOP_OFF, flags = 0;
             option text = STRING_TOKEN(STR_ENABLED),  value = FDT_FORCE_GOP_ON, flags = 0;
-            option text = STRING_TOKEN(STR_FDT_FORCE_GOP_AUTO_DSI), value = FDT_FORCE_GOP_AUTO_DSI, flags = DEFAULT;
-#else
-            option text = STRING_TOKEN(STR_DISABLED), value = FDT_FORCE_GOP_OFF, flags = DEFAULT;
-            option text = STRING_TOKEN(STR_ENABLED),  value = FDT_FORCE_GOP_ON, flags = 0;
+#if FixedPcdGet8 (PcdDisplayPageEnabled) != 0
+            option text = STRING_TOKEN(STR_FDT_FORCE_GOP_AUTO_DSI), value = FDT_FORCE_GOP_AUTO_DSI, flags = 0;
 #endif
         endoneof;
 
@@ -297,8 +302,9 @@ formset
             prompt      = STRING_TOKEN(STR_FDT_DSI_TOUCH_PROMPT),
             help        = STRING_TOKEN(STR_FDT_DSI_TOUCH_HELP),
             flags       = NUMERIC_SIZE_1 | INTERACTIVE | RESET_REQUIRED,
+            default     = FixedPcdGet8 (PcdFdtDsiTouchDefault),
             option text = STRING_TOKEN(STR_FDT_DSI_TOUCH_OFF), value = FDT_DSI_TOUCH_OFF, flags = 0;
-            option text = STRING_TOKEN(STR_FDT_DSI_TOUCH_AUTO), value = FDT_DSI_TOUCH_AUTO, flags = DEFAULT;
+            option text = STRING_TOKEN(STR_FDT_DSI_TOUCH_AUTO), value = FDT_DSI_TOUCH_AUTO, flags = 0;
         endoneof;
 #endif
 
@@ -306,7 +312,8 @@ formset
             prompt      = STRING_TOKEN(STR_FDT_SUPPORT_OVERRIDES_PROMPT),
             help        = STRING_TOKEN(STR_FDT_SUPPORT_OVERRIDES_HELP),
             flags       = NUMERIC_SIZE_1 | INTERACTIVE | RESET_REQUIRED,
-            option text = STRING_TOKEN(STR_DISABLED), value = 0, flags = DEFAULT;
+            default     = FixedPcdGet8 (PcdFdtSupportOverridesDefault),
+            option text = STRING_TOKEN(STR_DISABLED), value = 0, flags = 0;
             option text = STRING_TOKEN(STR_ENABLED),  value = 1, flags = 0;
         endoneof;
 
@@ -318,8 +325,9 @@ formset
               prompt      = STRING_TOKEN(STR_FDT_OVERRIDE_FIXUP_PROMPT),
               help        = STRING_TOKEN(STR_FDT_OVERRIDE_FIXUP_HELP),
               flags       = NUMERIC_SIZE_1 | INTERACTIVE | RESET_REQUIRED,
+              default     = FixedPcdGet8 (PcdFdtOverrideFixupDefault),
               option text = STRING_TOKEN(STR_DISABLED), value = 0, flags = 0;
-              option text = STRING_TOKEN(STR_ENABLED),  value = 1, flags = DEFAULT;
+              option text = STRING_TOKEN(STR_ENABLED),  value = 1, flags = 0;
           endoneof;
 
           string varid = FdtOverrideBasePath.Path,
@@ -328,6 +336,7 @@ formset
               flags   = INTERACTIVE | RESET_REQUIRED,
               minsize = 0,
               maxsize = FDT_OVERRIDE_PATH_MAX_LEN,
+              default = STRING_TOKEN(STR_NULL_STRING),
           endstring;
 
           string varid = FdtOverrideOverlayPath.Path,
@@ -336,6 +345,7 @@ formset
               flags   = INTERACTIVE | RESET_REQUIRED,
               minsize = 0,
               maxsize = FDT_OVERRIDE_PATH_MAX_LEN,
+              default = STRING_TOKEN(STR_NULL_STRING),
           endstring;
         endif;
     endform;

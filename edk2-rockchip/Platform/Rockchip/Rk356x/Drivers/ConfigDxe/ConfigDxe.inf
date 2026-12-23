@@ -71,6 +71,20 @@
   gRk356xTokenSpaceGuid.PcdFanGpioActiveHigh
   gRk356xTokenSpaceGuid.PcdDisplayPageEnabled
   gRk356xTokenSpaceGuid.PcdArmbianOnceEnable
+  gRk356xTokenSpaceGuid.PcdSystemTableModeDefault
+  gRk356xTokenSpaceGuid.PcdCpuClockDefault
+  gRk356xTokenSpaceGuid.PcdCustomCpuClockDefault
+  gRk356xTokenSpaceGuid.PcdMultiPhy1ModeDefault
+  gRk356xTokenSpaceGuid.PcdFanModeDefault
+  gRk356xTokenSpaceGuid.PcdFdtForceGopDefault
+  gRk356xTokenSpaceGuid.PcdFdtSupportOverridesDefault
+  gRk356xTokenSpaceGuid.PcdFdtOverrideFixupDefault
+  gRk356xTokenSpaceGuid.PcdFdtDsiTouchDefault
+  gRk356xTokenSpaceGuid.PcdDisplayOutputDefault
+  gRk356xTokenSpaceGuid.PcdDsiPanelBrightnessDefault
+  gRk356xTokenSpaceGuid.PcdDsiScreenModeDefault
+  gRk356xTokenSpaceGuid.PcdDefaultBootDefault
+  gRk356xTokenSpaceGuid.PcdBootTimeoutDefault
 
 [Pcd]
   gRk356xTokenSpaceGuid.PcdSystemTableMode

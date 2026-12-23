@@ -1,0 +1,24 @@
+name: settings-guide
+
+# docs/settings-guide.md against the menu of the TaishanPi 1M: every option
+# explained, names and defaults as in the .vfr and .uni files. After a change
+# to the menu: edit scripts/settings-guide.toml, run
+# scripts/gen-settings-guide and commit the pages.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Settings guide
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/gen-settings-guide --check

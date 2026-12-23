@@ -17,6 +17,9 @@ The 3.1in screen shows the firmware in landscape, in English or Simplified
 Chinese. Touch works: tap to select, drag to move the cursor, a two-finger
 hold opens the on-screen keyboard.
 
+What each option does: [English](settings-guide.md),
+[简体中文](settings-guide.zh-CN.md).
+
 ![Setup front page](images/taishanpi-1m-setup.png)
 ![RK356x Platform Configuration](images/taishanpi-1m-platform.png)
 ![Boot Manager](images/taishanpi-1m-boot-manager.png)
@@ -27,8 +30,10 @@ hold opens the on-screen keyboard.
 23H2 (22631) and 24H2 install from the
 [woa-rockchip](https://github.com/gahingwoo/woa-rockchip/blob/main/docs/boards/tspi1m-windows.md)
 deploy stick. Touch, backlight, Ethernet, Wi-Fi, speaker, power key and the
-USB-A port work, and the GPU with wddm-mali. Set **CPU Clock** to 1416 MHz in setup first: Windows has no
-frequency scaling here.
+USB-A port work, and the GPU with wddm-mali. In setup, first set **System Table
+Selection** to **ACPI** (Windows does not start with the default,
+**Devicetree**) and **CPU Clock** to 1416 MHz (Windows has no frequency
+scaling here).
 
 ![Windows 11 on the TaishanPi 1M screen](images/taishanpi-1m-windows.png)
 
@@ -43,8 +48,8 @@ or later: it fixes security problems in the GPU driver of 0.7.0 and 0.8.0.
 
 ## Armbian
 
-Choose **Armbian (U-Boot)** in the Boot Manager, or set **Platform
-Configuration > Default boot** to it: the firmware then starts Armbian with
+Choose **Armbian (U-Boot)** in the Boot Manager, or set **RK356x
+Platform Configuration > Default Boot** to it: the firmware then starts Armbian with
 Armbian's own U-Boot, so the overlays in `armbianEnv.txt` apply (the
 expansion board's Ethernet, the 3.1in screen). Tested with Armbian edge
 7.3.8 on the eMMC next to the firmware. Where the firmware finds Armbian's

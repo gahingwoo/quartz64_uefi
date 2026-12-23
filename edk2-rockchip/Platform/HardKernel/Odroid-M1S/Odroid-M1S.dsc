@@ -92,11 +92,3 @@
   # XXX
   # Odroid M1S has a Silergy SYR838 regulator, might be similar to the OrangePi's 
   # SYR837.
-
-[PcdsDynamicHii.common.DEFAULT]
-  #
-  # ConfigDxe
-  #
-  gRk356xTokenSpaceGuid.PcdSystemTableMode|L"SystemTableMode"|gConfigDxeFormSetGuid|0x0|0
-  gRk356xTokenSpaceGuid.PcdCpuClock|L"CpuClock"|gConfigDxeFormSetGuid|0x0|2
-  gRk356xTokenSpaceGuid.PcdCustomCpuClock|L"CustomCpuClock"|gConfigDxeFormSetGuid|0x0|816

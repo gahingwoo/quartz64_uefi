@@ -390,6 +390,25 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdImageProtectionPolicy|0x3
 
 
+  #
+  # Defaults of the setup options, for the first start and for F9 (see
+  # Rk356x.dec). A board that wants another one sets it in its own .dsc.
+  #
+  gRk356xTokenSpaceGuid.PcdSystemTableModeDefault|0
+  gRk356xTokenSpaceGuid.PcdCpuClockDefault|2
+  gRk356xTokenSpaceGuid.PcdCustomCpuClockDefault|816
+  gRk356xTokenSpaceGuid.PcdMultiPhy1ModeDefault|0
+  gRk356xTokenSpaceGuid.PcdFanModeDefault|TRUE
+  gRk356xTokenSpaceGuid.PcdFdtForceGopDefault|0
+  gRk356xTokenSpaceGuid.PcdFdtSupportOverridesDefault|0
+  gRk356xTokenSpaceGuid.PcdFdtOverrideFixupDefault|1
+  gRk356xTokenSpaceGuid.PcdFdtDsiTouchDefault|0
+  gRk356xTokenSpaceGuid.PcdDisplayOutputDefault|0
+  gRk356xTokenSpaceGuid.PcdDsiPanelBrightnessDefault|128
+  gRk356xTokenSpaceGuid.PcdDsiScreenModeDefault|0
+  gRk356xTokenSpaceGuid.PcdDefaultBootDefault|0
+  gRk356xTokenSpaceGuid.PcdBootTimeoutDefault|5
+
 [PcdsDynamicHii.common.DEFAULT]
 
   #
@@ -400,23 +419,23 @@
   #
   # ConfigDxe
   #
-  gRk356xTokenSpaceGuid.PcdSystemTableMode|L"SystemTableMode"|gConfigDxeFormSetGuid|0x0|0
-  gRk356xTokenSpaceGuid.PcdCpuClock|L"CpuClock"|gConfigDxeFormSetGuid|0x0|2
-  gRk356xTokenSpaceGuid.PcdCustomCpuClock|L"CustomCpuClock"|gConfigDxeFormSetGuid|0x0|816
-  gRk356xTokenSpaceGuid.PcdFdtForceGop|L"FdtForceGop"|gConfigDxeFormSetGuid|0x0|0
-  gRk356xTokenSpaceGuid.PcdFdtSupportOverrides|L"FdtSupportOverrides"|gConfigDxeFormSetGuid|0x0|0
-  gRk356xTokenSpaceGuid.PcdFdtOverrideFixup|L"FdtOverrideFixup"|gConfigDxeFormSetGuid|0x0|1
-  gRk356xTokenSpaceGuid.PcdFdtDsiTouch|L"FdtDsiTouch"|gConfigDxeFormSetGuid|0x0|0
-  gRk356xTokenSpaceGuid.PcdDisplayOutput|L"DisplayOutput"|gConfigDxeFormSetGuid|0x0|0
-  gRk356xTokenSpaceGuid.PcdDsiPanelBrightness|L"DsiPanelBrightness"|gConfigDxeFormSetGuid|0x0|128
-  gRk356xTokenSpaceGuid.PcdDsiScreenMode|L"DsiScreenMode"|gConfigDxeFormSetGuid|0x0|0
-  gRk356xTokenSpaceGuid.PcdDefaultBoot|L"DefaultBoot"|gConfigDxeFormSetGuid|0x0|0
+  gRk356xTokenSpaceGuid.PcdSystemTableMode|L"SystemTableMode"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdSystemTableModeDefault
+  gRk356xTokenSpaceGuid.PcdCpuClock|L"CpuClock"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdCpuClockDefault
+  gRk356xTokenSpaceGuid.PcdCustomCpuClock|L"CustomCpuClock"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdCustomCpuClockDefault
+  gRk356xTokenSpaceGuid.PcdFdtForceGop|L"FdtForceGop"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdFdtForceGopDefault
+  gRk356xTokenSpaceGuid.PcdFdtSupportOverrides|L"FdtSupportOverrides"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdFdtSupportOverridesDefault
+  gRk356xTokenSpaceGuid.PcdFdtOverrideFixup|L"FdtOverrideFixup"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdFdtOverrideFixupDefault
+  gRk356xTokenSpaceGuid.PcdFdtDsiTouch|L"FdtDsiTouch"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdFdtDsiTouchDefault
+  gRk356xTokenSpaceGuid.PcdDisplayOutput|L"DisplayOutput"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdDisplayOutputDefault
+  gRk356xTokenSpaceGuid.PcdDsiPanelBrightness|L"DsiPanelBrightness"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdDsiPanelBrightnessDefault
+  gRk356xTokenSpaceGuid.PcdDsiScreenMode|L"DsiScreenMode"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdDsiScreenModeDefault
+  gRk356xTokenSpaceGuid.PcdDefaultBoot|L"DefaultBoot"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdDefaultBootDefault
 
   #
   # Common UEFI ones.
   #
 
-  gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut|L"Timeout"|gEfiGlobalVariableGuid|0x0|5
+  gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut|L"Timeout"|gEfiGlobalVariableGuid|0x0|gRk356xTokenSpaceGuid.PcdBootTimeoutDefault
 
 [PcdsDynamicDefault.common]
   gRk356xTokenSpaceGuid.PcdDisplayScanoutBase|0

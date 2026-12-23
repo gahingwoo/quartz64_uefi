@@ -1,0 +1,280 @@
+# The texts of the settings guide, and where scripts/gen-settings-guide reads the menu.
+#
+# [text.X]: X is the varid of the option in the .vfr file ("Name.Field", or
+# "Name" for all its fields), the key of a [[group]] or [[section.extra]], or
+# the English name of an item listed under [[section]].  what: one sentence.
+# when: when to change it.  Names, choices and defaults are not typed here,
+# they come from the menu; **bold** is kept for text the menu shows and is
+# checked.  No dashes other than the hyphen, as in all docs.
+
+root = ".."
+page_en = "docs/settings-guide.md"
+page_zh = "docs/settings-guide.zh-CN.md"
+dsc_roots = ["edk2-rockchip", "edk2-extras"]
+dec = ["edk2-rockchip/Silicon/Rockchip/Rk356x/*.dec", "edk2-rockchip/Platform/Rockchip/Rk356x/*.dec"]
+headers = ["edk2-rockchip/Platform/Rockchip/Rk356x/Include/*.h", "edk2-rockchip/Platform/Rockchip/Rk356x/Drivers/ConfigDxe/*.h", "edk2-rockchip/Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/*.h"]
+ui_patches = ["patches/*.patch"]
+edk2 = "edk2"
+[[board]]
+name = "TaishanPi 1M"
+dsc = "edk2-rockchip/Platform/LCKFB/TaishanPi-1M/TaishanPi-1M.dsc"
+[[section]]
+title = { en = "Front page", zh = "首页" }
+items = [
+  { en = "Select Language", zh = "选择语言", string = "MdeModulePkg/Application/UiApp/FrontPageStrings.uni#STR_LANGUAGE_SELECT" },
+  { en = "Boot Manager", zh = "启动管理器", string = "MdeModulePkg/Library/BootManagerUiLib/BootManagerStrings.uni#STR_BM_BANNER" },
+  { en = "Device Manager", zh = "设备管理器", string = "MdeModulePkg/Library/DeviceManagerUiLib/DeviceManagerStrings.uni#STR_EDKII_MENU_TITLE" },
+  { en = "Boot Maintenance Manager", zh = "启动维护管理器", string = "MdeModulePkg/Library/BootMaintenanceManagerUiLib/BootMaintenanceManagerStrings.uni#STR_FORM_MAIN_TITLE" },
+  { en = "Continue", zh = "继续", string = "MdeModulePkg/Application/UiApp/FrontPageStrings.uni#STR_CONTINUE_PROMPT" },
+  { en = "Reset", zh = "重启", string = "MdeModulePkg/Application/UiApp/FrontPageStrings.uni#STR_RESET_STRING" },
+  { en = "Shut Down", zh = "关机", string = "MdeModulePkg/Application/UiApp/FrontPageStrings.uni#STR_SHUTDOWN_STRING" },
+  { en = "Reset All Settings", zh = "重置所有设置", string = "MdeModulePkg/Application/UiApp/FrontPageStrings.uni#STR_FULL_RESET_STRING" },
+]
+[[section]]
+title = { en = "RK356x Platform Configuration", zh = "RK356x 平台配置" }
+vfr = "edk2-rockchip/Platform/Rockchip/Rk356x/Drivers/ConfigDxe/ConfigDxeHii.vfr"
+uni = ["edk2-rockchip/Platform/Rockchip/Rk356x/Drivers/ConfigDxe/ConfigDxeHii.uni"]
+driver = ["edk2-rockchip/Platform/Rockchip/Rk356x/Drivers/ConfigDxe/*.c"]
+[[section]]
+title = { en = "Boot Maintenance Manager", zh = "启动维护管理器" }
+items = [
+  { en = "Boot Options", zh = "启动选项", string = "MdeModulePkg/Library/BootMaintenanceManagerUiLib/BootMaintenanceManagerStrings.uni#STR_FORM_BOOT_SETUP_TITLE" },
+  { en = "Boot From File", zh = "从文件启动", string = "MdeModulePkg/Library/BootMaintenanceManagerUiLib/BootMaintenanceManagerStrings.uni#STR_BOOT_FROM_FILE" },
+  { en = "Set Boot Next Value", zh = "设置下次启动项", string = "MdeModulePkg/Library/BootMaintenanceManagerUiLib/BootMaintenanceManagerStrings.uni#STR_FORM_BOOT_NEXT_TITLE" },
+  { en = "Set Time Out Value", zh = "设置超时时间", string = "MdeModulePkg/Library/BootMaintenanceManagerUiLib/BootMaintenanceManagerStrings.uni#STR_FORM_TIME_OUT_TITLE" },
+  { en = "Boot Discovery Policy", zh = "启动设备发现策略", string = "MdeModulePkg/Library/BootDiscoveryPolicyUiLib/BootDiscoveryPolicyUiLibStrings.uni#STR_FORM_BDP_MAIN_TITLE" },
+  { en = "Driver Options", zh = "驱动程序选项", string = "MdeModulePkg/Library/BootMaintenanceManagerUiLib/BootMaintenanceManagerStrings.uni#STR_FORM_DRIVER_SETUP_TITLE" },
+  { en = "Console Options", zh = "控制台选项", string = "MdeModulePkg/Library/BootMaintenanceManagerUiLib/BootMaintenanceManagerStrings.uni#STR_FORM_CON_MAIN_TITLE" },
+]
+[[section]]
+title = { en = "Device Manager > Network Stack Configuration", zh = "设备管理器 > 网络协议栈配置" }
+vfr = "edk2-rockchip/Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/NetworkStackConfigDxeHii.vfr"
+uni = ["edk2-rockchip/Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/NetworkStackConfigDxeHii.uni"]
+driver = ["edk2-rockchip/Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/*.c"]
+[[section]]
+title = { en = "Device Manager, other pages", zh = "设备管理器，其他页面" }
+items = [
+  { en = "RAM Disk Configuration", zh = "RAM 盘配置", string = "MdeModulePkg/Universal/Disk/RamDiskDxe/RamDiskHiiStrings.uni#STR_FORM_SET_TITLE" },
+  { en = "Network Device List", zh = "网络设备列表", string = "MdeModulePkg/Library/DeviceManagerUiLib/DeviceManagerStrings.uni#STR_FORM_NETWORK_DEVICE_LIST_TITLE" },
+  { en = "TLS Auth Configuration", zh = "TLS 认证配置", string = "NetworkPkg/TlsAuthConfigDxe/TlsAuthConfigDxeStrings.uni#STR_TLS_AUTH_CONFIG_TITLE" },
+]
+
+[[group]]
+key = "FdtOverridePaths"
+options = ["FdtOverrideBasePath.Path", "FdtOverrideOverlayPath.Path"]
+
+[text."Select Language"]
+what_en = "The language of the menus, English or 简体中文."
+what_zh = "菜单的语言，English 或简体中文。"
+when_en = "Any time; it does not change the system you start."
+when_zh = "随时可以改，不影响启动的系统。"
+
+[text."Boot Manager"]
+what_en = "Lists everything the board can start and starts the one you choose, once."
+what_zh = "列出本板能启动的全部项目，选哪个就启动哪个，只这一次。"
+when_en = "To start a USB stick, a card or the other system once."
+when_zh = "想从 U 盘、存储卡或另一个系统启动一次时。"
+
+[text."Device Manager"]
+what_en = "Network, security and tool pages (below)."
+what_zh = "网络、安全和工具页面（见下面）。"
+when_en = "See the tables below."
+when_zh = "见下面的表。"
+
+[text."Boot Maintenance Manager"]
+what_en = "The boot order and console settings (below)."
+what_zh = "启动顺序和控制台设置（见下面）。"
+when_en = "See the table below."
+when_zh = "见下面的表。"
+
+[text.Continue]
+what_en = "Leaves the menu and starts the system."
+what_zh = "离开菜单，启动系统。"
+when_en = "When you are done."
+when_zh = "设置完以后。"
+
+[text.Reset]
+what_en = "Restarts the board."
+what_zh = "重启本板。"
+when_en = "After you saved a setting."
+when_zh = "保存设置以后。"
+
+[text."Shut Down"]
+what_en = "Turns the board off."
+what_zh = "关闭本板。"
+when_en = "Before you pull the plug."
+when_zh = "拔电源之前。"
+
+[text."Reset All Settings"]
+what_en = "Puts every setting back to its default and forgets boot entries and Secure Boot keys. Systems and files stay."
+what_zh = "把全部设置恢复成默认值，并清除启动项和安全启动密钥。系统和文件不动。"
+when_en = "The board does not start as it did and you do not know which setting it was."
+when_zh = "本板启动不正常，又不知道是哪个设置引起的。"
+
+[text.FdtForceGop]
+what_en = "Linux keeps the firmware's picture and does not drive the screen itself. **Auto (DSI screen)** does so only with the DSI screen."
+what_zh = "Linux 沿用固件的画面，不自己控制屏幕。**自动（DSI 屏幕）**只在使用 DSI 屏幕时这样做。"
+when_en = "Set **Disabled** when your Linux has a driver for the DSI screen. Set **Enabled** when Linux goes black on HDMI."
+when_zh = "Linux 有 DSI 屏幕驱动时选**禁用**。用 HDMI 时 Linux 黑屏则选**启用**。"
+
+[text.FdtSupportOverrides]
+what_en = "Loads a device tree and overlays from the disk instead of the built-in one."
+what_zh = "从磁盘加载设备树和 overlay，代替固件自带的。"
+when_en = "You need an overlay, or a device tree of your own, for Linux."
+when_zh = "Linux 需要 overlay 或自己的设备树时。"
+
+[text.FdtOverrideFixup]
+what_en = "Applies the firmware's corrections to the device tree you load. Shown only with the option above."
+what_zh = "对你加载的设备树也做固件的修正。启用上一项后才出现。"
+when_en = "Disable it if your device tree must stay exactly as it is."
+when_zh = "要让自己的设备树保持原样时禁用。"
+
+[text.FdtOverridePaths]
+what_en = "The folder or file to look for first. Shown only with the option two rows up."
+what_zh = "优先查找的目录或文件。启用上上项后才出现。"
+when_en = "Your files are not in `\\dtb` or `\\dtb\\overlays`."
+when_zh = "文件不在 `\\dtb` 或 `\\dtb\\overlays` 里时。"
+
+[text."NetworkStackConfigData.Enabled"]
+what_en = "The network inside the firmware. The network of Windows and Linux is not affected."
+what_zh = "固件自己的网络功能。不影响 Windows 和 Linux 的网络。"
+when_en = "Disable it for a faster start if you never start from the network."
+when_zh = "从不用网络启动、想快一点启动时关闭。"
+
+[text."NetworkStackConfigData.Ipv4Enabled"]
+what_en = "IPv4 for starting from the network."
+what_zh = "用 IPv4 从网络启动。"
+when_en = "Leave it."
+when_zh = "不要改。"
+
+[text."NetworkStackConfigData.Ipv6Enabled"]
+what_en = "IPv6 for starting from the network."
+what_zh = "用 IPv6 从网络启动。"
+when_en = "Your boot server uses IPv6."
+when_zh = "启动服务器使用 IPv6 时。"
+
+[text."NetworkStackConfigData.PxeBootEnabled"]
+what_en = "Starting from a PXE server in your network."
+what_zh = "从网络里的 PXE 服务器启动。"
+when_en = "Disable it if the board waits for the network before it starts."
+when_zh = "启动前总要等网络时关闭。"
+
+[text."NetworkStackConfigData.HttpBootEnabled"]
+what_en = "Starting from a web address."
+what_zh = "从网址启动。"
+when_en = "You have an HTTP boot server."
+when_zh = "有 HTTP 启动服务器时。"
+
+[text."Boot Options"]
+what_en = "Add, delete and reorder boot entries."
+what_zh = "添加、删除启动项，调整顺序。"
+when_en = "The wrong system starts by itself: put yours first."
+when_zh = "自动启动的不是你要的系统时，把它放到最前。"
+
+[text."Boot From File"]
+what_en = "Starts one EFI file from a disk, once."
+what_zh = "从磁盘启动一个 EFI 文件，只这一次。"
+when_en = "A system is on the disk but not in **Boot Manager**."
+when_zh = "磁盘上有系统，但**启动管理器**里没有时。"
+
+[text."Set Boot Next Value"]
+what_en = "The entry for the next start only."
+what_zh = "只用于下一次启动的启动项。"
+when_en = "You want another system once, after a restart."
+when_zh = "重启后想进一次另一个系统时。"
+
+[text."Set Time Out Value"]
+what_en = "How long the logo waits for a key. The default is 5 seconds."
+what_zh = "开机标志等待按键的时间，默认 5 秒。"
+when_en = "The same setting as **Boot Timeout (seconds)**."
+when_zh = "和**启动等待时间（秒）**是同一个设置。"
+
+[text."Boot Discovery Policy"]
+what_en = "Which devices the firmware looks for at start. The default is **Connect All Devices**."
+what_zh = "启动时查找哪些设备，默认是**连接所有设备**。"
+when_en = "Leave it. With less, a system or a USB keyboard may not be found."
+when_zh = "不要改。选得少了，可能找不到系统或 USB 键盘。"
+
+[text."Driver Options"]
+what_en = "Loads extra EFI drivers at start."
+what_zh = "启动时加载额外的 EFI 驱动程序。"
+when_en = "Leave it."
+when_zh = "不要改。"
+
+[text."Console Options"]
+what_en = "Where the menu is shown and which keyboards it reads."
+what_zh = "菜单显示在哪里、从哪些键盘读取。"
+when_en = "Leave it: a wrong value leaves you without a menu."
+when_zh = "不要改：设错了就看不到菜单。"
+
+[text."RAM Disk Configuration"]
+what_en = "Makes a disk in memory; it is gone after a restart."
+what_zh = "在内存里建一个磁盘，重启后消失。"
+when_en = "For tests only."
+when_zh = "只用于测试。"
+
+[text."Network Device List"]
+what_en = "Addresses, VLAN and HTTP boot address of each network port."
+what_zh = "每个网口的地址、VLAN 和 HTTP 启动地址。"
+when_en = "You start from the network and need a fixed address."
+when_zh = "从网络启动并需要固定地址时。"
+
+[text."TLS Auth Configuration"]
+what_en = "Certificates for starting from an https address."
+what_zh = "从 https 网址启动时使用的证书。"
+when_en = "You start over https."
+when_zh = "用 https 启动时。"
+
+[text."SystemTableMode.Mode"]
+what_en = "How the hardware is described to the system: Windows needs **ACPI** or **ACPI + Devicetree**, Linux uses **Devicetree**."
+what_zh = "用哪种方式向系统描述硬件：Windows 需要 **ACPI** 或 **ACPI + 设备树**，Linux 使用**设备树**。"
+when_en = "Before you install Windows: **ACPI**, or **ACPI + Devicetree** if you also start Linux."
+when_zh = "安装 Windows 之前改成 **ACPI**；还要用 Linux 时改成 **ACPI + 设备树**。"
+
+[text."CpuClock.Clock"]
+what_en = "The CPU clock the firmware sets. Windows keeps it, Linux sets its own."
+what_zh = "固件设定的 CPU 频率。Windows 一直用它，Linux 会自己设定。"
+when_en = "For Windows: **Custom**, and 1416 below. **Max** gets too hot without a fan."
+when_zh = "用 Windows 时选**自定义**，并在下一项选 1416。没有风扇时**最高**会太热。"
+
+[text."CustomCpuClock.Clock"]
+what_en = "The clock used by **Custom**."
+what_zh = "选**自定义**时使用的频率。"
+when_en = "1416 for Windows."
+when_zh = "用 Windows 时选 1416。"
+
+[text."Timeout.Seconds"]
+what_en = "How long the start screen waits for a key. 0 does not wait, 65535 waits for ever."
+what_zh = "启动画面等待按键的时间。0 不等待，65535 一直等待。"
+when_en = "You miss the moment to enter the menu, or want a faster start. With 0 you can hardly enter the menu."
+when_zh = "来不及进菜单，或想快一点启动时。设为 0 后很难再进入菜单。"
+
+[text."DefaultBoot.Value"]
+what_en = "What starts when you press nothing: the first boot entry, or Armbian with its own U-Boot."
+what_zh = "不按键时启动什么：第一个启动项，或用自己的 U-Boot 启动的 Armbian。"
+when_en = "You use Armbian and want its overlays (`armbianEnv.txt`) to work: **Armbian (U-Boot)**."
+when_zh = "使用 Armbian 并需要它的 overlay（`armbianEnv.txt`）时选 **Armbian (U-Boot)**。"
+
+[text."DisplayOutput.Value"]
+what_en = "Which screen the firmware uses. It drives one at a time."
+what_zh = "固件使用哪个屏幕，同一时间只用一个。"
+when_en = "The DSI screen is attached but you want the menu on HDMI: **HDMI**. The DSI screen then stays dark."
+when_zh = "接着 DSI 屏幕但想在 HDMI 上看菜单时选 **HDMI**，DSI 屏幕不会亮。"
+
+[text."DsiPanelBrightness.Value"]
+what_en = "The brightness of the DSI screen at start, 1 to 254."
+what_zh = "开机时 DSI 屏幕的亮度，1 到 254。"
+when_en = "The screen is too bright or too dark before the system starts."
+when_zh = "进系统前屏幕太亮或太暗时。"
+
+[text."DsiScreenMode.Value"]
+what_en = "How boot menus such as GRUB and Ventoy appear on the DSI screen. The firmware's menu does not change."
+what_zh = "GRUB、Ventoy 等启动菜单在 DSI 屏幕上的方向。固件菜单不变。"
+when_en = "You hold the board upright and want those menus upright: **Portrait (native)**."
+when_zh = "竖着用板子、想让这些菜单也竖着时选**原始方向 (480 x 800)**。"
+
+[text."FdtDsiTouch.State"]
+what_en = "Tells Linux about the touch panel of the DSI screen."
+what_zh = "把 DSI 屏幕的触摸控制器告诉 Linux。"
+when_en = "Set **Off** when your own overlay already does it."
+when_zh = "自己的 overlay 已经提供触摸时选**关闭**。"
