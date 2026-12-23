@@ -1,11 +1,17 @@
-#### Unreleased
+#### v2.3-tspi1m.5
 
-* TaishanPi 1M: Platform Configuration > 40-pin header, three experimental options for Windows applications, off by default: UART3, GPIO/I2C2/I2C3/SPI3, and PWM8/9/14/15. They need the drivers of woa-rockchip. Not run on a board yet.
-* Platform Configuration: the last sentence of the "Boot Timeout" help was part of the "Armbian (U-Boot)" option name; it is back in the help.
-* On-screen keyboard (edk2-extras 2532a35): it waits for a screen that has a frame buffer. The mistake stopped a TaishanPi 4M at boot; this board installs its screen only after the first mode is set, so it was not affected.
-* USB and eMMC: four missing memory barriers around DMA buffers. Found by reading the code; no failure is known.
-* TaishanPi 1M USB 1.1 (keyboards and mice straight on a USB 2.0 port): the OHCI fixes made for the TaishanPi 4M: start and stop as the standard asks, replies shorter than asked for, safe handling of failed or cancelled transfers. Not run on a 1M yet.
-* Ethernet: a sent frame no longer waits in the controller until the next one is queued, and the controller takes its whole MAC address after a reset, so packets sent to the board are received. Not run on a 1M yet.
+* TaishanPi 1M, MaskROM with the RECOVERY key: hold it while the board gets power, let go when the red LED stays on. The SPL looks at the key before anything else, so a broken UEFI firmware does not matter.
+* CPU Clock: "Limit for Max (MHz)" in Platform Configuration. The default is no limit, as before. 1416 is for Windows on a board without a heatsink; Maskrom Studio sets it when it installs Windows.
+* "Modern Standby" in Platform Configuration: Disabled takes the sleep state away from Windows. The default is Enabled, as before.
+* TaishanPi 1M: Platform Configuration > 40-pin header, three experimental options for Windows applications, off by default: UART3, GPIO/I2C2/I2C3/SPI3, and PWM8/9/14/15. They need drivers that woa-rockchip 0.8.1 does not have for this board yet.
+* F9 (load defaults) sets what a new board starts with. On the TaishanPi 1M it no longer changes System Table Selection to ACPI, which left Linux without a device tree. For Windows, set ACPI again after F9.
+* Clearer help texts, a settings guide in English and Chinese, and the name of the "Armbian (U-Boot)" option is right again.
+* The boot progress bar ends at the right edge of the screen. The on-screen keyboard's button is in the corner on every screen.
+* eMMC: a transfer that fails is recovered and tried again, instead of failing every command after it.
+* USB 1.1 (keyboards and mice straight on a USB 2.0 port): start and stop as the standard asks, replies shorter than asked for, safe handling of failed or cancelled transfers.
+* Ethernet: a sent frame no longer waits until the next one is queued, and packets sent to the board's own address arrive after a reset.
+* USB and eMMC: missing memory barriers around DMA buffers. Found by reading the code; no failure is known.
+* The release has FEATURES.json: what the TaishanPi 1M image supports and its settings, read from the build.
 
 #### v2.3-tspi1m.4
 

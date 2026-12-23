@@ -60,3 +60,32 @@ jobs:
           path: '*_EFI.img'
           retention-days: 14
           if-no-files-found: error
+
+      # A release: what the TaishanPi 1M image supports, checked against the
+      # image, next to it as FEATURES.json (docs/dev/releasing.md).
+      - name: FEATURES.json
+        if: env.FW_VERSION != '' && matrix.target == 'RELEASE'
+        run: scripts/features.py --tag "$FW_VERSION"
+
+      - uses: actions/upload-artifact@v4
+        if: env.FW_VERSION != '' && matrix.target == 'RELEASE'
+        with:
+          name: features
+          path: FEATURES.json
+          retention-days: 90
+          if-no-files-found: error
+
+      # What scripts/features.py reads, to look into a failure without a build
+      - uses: actions/upload-artifact@v4
+        if: failure() && matrix.target == 'RELEASE'
+        with:
+          name: features-inputs
+          retention-days: 3
+          path: |
+            Build/TaishanPi-1M/RELEASE_GCC/FV/FVMAIN.Fv
+            Build/TaishanPi-1M/RELEASE_GCC/FV/Guid.xref
+            Build/TaishanPi-1M/RELEASE_GCC/FV/RK356X_EFI.fd
+            Build/TaishanPi-1M/RELEASE_GCC/AARCH64/**/DEBUG/*.c
+            Build/TaishanPi-1M/RELEASE_GCC/AARCH64/**/DEBUG/AutoGen.h
+            Build/TaishanPi-1M/RELEASE_GCC/AARCH64/**/OUTPUT/*StrDefs.hpk
+            Build/spl-tspi1m/spl.config

@@ -8,8 +8,7 @@ Download `TAISHANPI-1M_EFI.img.gz` from the
 [releases](https://github.com/gahingwoo/quartz64_uefi/releases) and write it
 to the eMMC with [EDK2 Webflash](https://flash.gahingwoo.com) or
 [Maskrom Studio](https://github.com/gahingwoo/maskrom-studio), or to an SD
-card from sector 0. The board boots the eMMC first. Writing to the eMMC over
-USB needs a Linux or macOS computer for now.
+card from sector 0. The board boots the eMMC first.
 
 ## Setup
 
@@ -25,18 +24,18 @@ What each option does: [English](settings-guide.md),
 ![Boot Manager](images/taishanpi-1m-boot-manager.png)
 ![About](images/taishanpi-1m-about.png)
 
-## USB disk mode
+## MaskROM
 
-Device Manager > USB Disk Mode shows the eMMC or an SD card to a PC as a USB
-disk, for writing or copying an OS image with any tool, over the USB-C port
-at USB 2 speed. **Not run on a board yet.**
+For writing the firmware from a computer. The USB-C port goes to the computer;
+it powers the board too.
 
-The same port powers the board. Connect it to the PC before you switch on,
-and do not unplug it while the mode runs: the board goes off. A weak PC port
-may not power the board; then use the external power connector, and read
-LCKFB's warning about using both at once first. Eject the disk on the PC when
-you are done; the board restarts. Writing to the eMMC can erase everything on
-it, the firmware included.
+- **RECOVERY key** (firmware v2.3-tspi1m.5 or later): hold it, connect the
+  USB-C cable, let go when the red LED stops blinking and stays on, after about
+  one second. The key works without a working UEFI firmware, a screen or a
+  keyboard, as long as the board loader on the eMMC starts.
+- **F4** during the boot countdown, or **Reset to MaskROM** in the Boot Manager.
+- When none of these work: short the `MSK` pad to `GND`, below the micro HDMI
+  port, and connect the cable.
 
 ## Windows 11
 
