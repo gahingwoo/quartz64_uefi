@@ -208,6 +208,25 @@
   gRk356xTokenSpaceGuid.PcdNetworkStackPxeBootEnabledDefault|TRUE
   gRk356xTokenSpaceGuid.PcdNetworkStackHttpBootEnabledDefault|FALSE
 
+  #
+  # Setup defaults that differ from Rk356x.dsc.inc, for the first start and
+  # for F9.
+  #
+  # System Table Selection: Devicetree (2), for Linux. Windows needs ACPI
+  # or ACPI + Devicetree, set by hand before it is installed.
+  #
+  gRk356xTokenSpaceGuid.PcdSystemTableModeDefault|2
+  #
+  # Force UEFI GOP Display: Auto, on when the 3.1 inch DSI screen is in
+  # use, so that Linux started through UEFI keeps a picture on it
+  #
+  gRk356xTokenSpaceGuid.PcdFdtForceGopDefault|2
+  #
+  # Touch screen in the OS: Auto, the 3.1 inch screen's touch controller
+  # is added to the device tree when the screen is in use
+  #
+  gRk356xTokenSpaceGuid.PcdFdtDsiTouchDefault|1
+
 !if $(ZH_HANS_ENABLE) == TRUE
   #
   # Setup UI languages: English and Simplified Chinese, chosen with
@@ -218,24 +237,3 @@
   gEfiMdePkgTokenSpaceGuid.PcdUefiVariableDefaultPlatformLangCodes|"en-US;zh-Hans"
   gEfiMdePkgTokenSpaceGuid.PcdUefiVariableDefaultLangCodes|"engzho"
 !endif
-
-[PcdsDynamicHii.common.DEFAULT]
-  #
-  # ConfigDxe
-  #
-  # SystemTableMode defaults to Devicetree (2): ACPI is built but untested
-  # on this board.
-  #
-  gRk356xTokenSpaceGuid.PcdSystemTableMode|L"SystemTableMode"|gConfigDxeFormSetGuid|0x0|2
-  gRk356xTokenSpaceGuid.PcdCpuClock|L"CpuClock"|gConfigDxeFormSetGuid|0x0|2
-  gRk356xTokenSpaceGuid.PcdCustomCpuClock|L"CustomCpuClock"|gConfigDxeFormSetGuid|0x0|816
-  #
-  # Force UEFI GOP Display: Auto, on when the 3.1 inch DSI screen is in
-  # use, so that Linux started through UEFI keeps a picture on it
-  #
-  gRk356xTokenSpaceGuid.PcdFdtForceGop|L"FdtForceGop"|gConfigDxeFormSetGuid|0x0|2
-  #
-  # Touch screen in the OS: Auto, the 3.1 inch screen's touch controller
-  # is added to the device tree when the screen is in use
-  #
-  gRk356xTokenSpaceGuid.PcdFdtDsiTouch|L"FdtDsiTouch"|gConfigDxeFormSetGuid|0x0|1

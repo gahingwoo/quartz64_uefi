@@ -30,8 +30,10 @@ What each option does: [English](settings-guide.md),
 23H2 (22631) and 24H2 install from the
 [woa-rockchip](https://github.com/gahingwoo/woa-rockchip/blob/main/docs/boards/tspi1m-windows.md)
 deploy stick. Touch, backlight, Ethernet, Wi-Fi, speaker, power key and the
-USB-A port work, and the GPU with wddm-mali. Set **CPU Clock** to 1416 MHz in setup first: Windows has no
-frequency scaling here.
+USB-A port work, and the GPU with wddm-mali. In setup, first set **System Table
+Selection** to **ACPI** (Windows does not start with the default,
+**Devicetree**) and **CPU Clock** to 1416 MHz (Windows has no frequency
+scaling here).
 
 ![Windows 11 on the TaishanPi 1M screen](images/taishanpi-1m-windows.png)
 

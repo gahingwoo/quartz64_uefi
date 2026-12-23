@@ -10,7 +10,6 @@
 root = ".."
 page_en = "docs/settings-guide.md"
 page_zh = "docs/settings-guide.zh-CN.md"
-created_from_hii_pcds = true
 dsc_roots = ["edk2-rockchip", "edk2-extras"]
 dec = ["edk2-rockchip/Silicon/Rockchip/Rk356x/*.dec", "edk2-rockchip/Platform/Rockchip/Rk356x/*.dec"]
 headers = ["edk2-rockchip/Platform/Rockchip/Rk356x/Include/*.h", "edk2-rockchip/Platform/Rockchip/Rk356x/Drivers/ConfigDxe/*.h", "edk2-rockchip/Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/*.h"]
@@ -35,6 +34,7 @@ items = [
 title = { en = "RK356x Platform Configuration", zh = "RK356x 平台配置" }
 vfr = "edk2-rockchip/Platform/Rockchip/Rk356x/Drivers/ConfigDxe/ConfigDxeHii.vfr"
 uni = ["edk2-rockchip/Platform/Rockchip/Rk356x/Drivers/ConfigDxe/ConfigDxeHii.uni"]
+driver = ["edk2-rockchip/Platform/Rockchip/Rk356x/Drivers/ConfigDxe/*.c"]
 [[section]]
 title = { en = "Boot Maintenance Manager", zh = "启动维护管理器" }
 items = [
@@ -50,6 +50,7 @@ items = [
 title = { en = "Device Manager > Network Stack Configuration", zh = "设备管理器 > 网络协议栈配置" }
 vfr = "edk2-rockchip/Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/NetworkStackConfigDxeHii.vfr"
 uni = ["edk2-rockchip/Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/NetworkStackConfigDxeHii.uni"]
+driver = ["edk2-rockchip/Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/*.c"]
 [[section]]
 title = { en = "Device Manager, other pages", zh = "设备管理器，其他页面" }
 items = [
@@ -227,8 +228,8 @@ when_zh = "用 https 启动时。"
 [text."SystemTableMode.Mode"]
 what_en = "How the hardware is described to the system: Windows needs **ACPI** or **ACPI + Devicetree**, Linux uses **Devicetree**."
 what_zh = "用哪种方式向系统描述硬件：Windows 需要 **ACPI** 或 **ACPI + 设备树**，Linux 使用**设备树**。"
-when_en = "Before you install Windows: **ACPI + Devicetree**."
-when_zh = "安装 Windows 之前改成 **ACPI + 设备树**。"
+when_en = "Before you install Windows: **ACPI**, or **ACPI + Devicetree** if you also start Linux."
+when_zh = "安装 Windows 之前改成 **ACPI**；还要用 Linux 时改成 **ACPI + 设备树**。"
 
 [text."CpuClock.Clock"]
 what_en = "The CPU clock the firmware sets. Windows keeps it, Linux sets its own."

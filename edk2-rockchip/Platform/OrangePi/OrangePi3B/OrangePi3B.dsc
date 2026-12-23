@@ -101,11 +101,3 @@
   gRk356xTokenSpaceGuid.PcdCpuVoltageVselReg|0x0
   gRk356xTokenSpaceGuid.PcdCpuVoltageUVolBase|712500
   gRk356xTokenSpaceGuid.PcdCpuVoltageUVolStep|12500
-
-[PcdsDynamicHii.common.DEFAULT]
-  #
-  # ConfigDxe
-  #
-  gRk356xTokenSpaceGuid.PcdSystemTableMode|L"SystemTableMode"|gConfigDxeFormSetGuid|0x0|0
-  gRk356xTokenSpaceGuid.PcdCpuClock|L"CpuClock"|gConfigDxeFormSetGuid|0x0|2
-  gRk356xTokenSpaceGuid.PcdCustomCpuClock|L"CustomCpuClock"|gConfigDxeFormSetGuid|0x0|816

@@ -61,6 +61,27 @@
   # <name>.dtb in a DTB override directory. "" for boards that do not say.
   gRk356xTokenSpaceGuid.PcdDeviceTreeName|""|VOID*|0x00003010
 
+  #
+  # The defaults of the setup options (ConfigDxe). One value for both: the
+  # .dsc gives it to the variable on the first start, and F9 in the menu
+  # (ConfigDxeHii.vfr) sets it. A board changes only this PCD.
+  # scripts/gen-settings-guide --check compares the two.
+  #
+  gRk356xTokenSpaceGuid.PcdSystemTableModeDefault|0|UINT32|0x00003020
+  gRk356xTokenSpaceGuid.PcdCpuClockDefault|2|UINT32|0x00003021
+  gRk356xTokenSpaceGuid.PcdCustomCpuClockDefault|816|UINT32|0x00003022
+  gRk356xTokenSpaceGuid.PcdMultiPhy1ModeDefault|0|UINT32|0x00003023
+  gRk356xTokenSpaceGuid.PcdFanModeDefault|TRUE|BOOLEAN|0x00003024
+  gRk356xTokenSpaceGuid.PcdFdtForceGopDefault|0|UINT8|0x00003025
+  gRk356xTokenSpaceGuid.PcdFdtSupportOverridesDefault|0|UINT8|0x00003026
+  gRk356xTokenSpaceGuid.PcdFdtOverrideFixupDefault|1|UINT8|0x00003027
+  gRk356xTokenSpaceGuid.PcdFdtDsiTouchDefault|0|UINT8|0x00003028
+  gRk356xTokenSpaceGuid.PcdDisplayOutputDefault|0|UINT8|0x00003029
+  gRk356xTokenSpaceGuid.PcdDsiPanelBrightnessDefault|128|UINT8|0x0000302A
+  gRk356xTokenSpaceGuid.PcdDsiScreenModeDefault|0|UINT8|0x0000302B
+  gRk356xTokenSpaceGuid.PcdDefaultBootDefault|0|UINT8|0x0000302C
+  gRk356xTokenSpaceGuid.PcdBootTimeoutDefault|5|UINT16|0x0000302D
+
 [PcdsFeatureFlag.common]
   # In ACPI mode, power PD_GPU and set the GPU clock for Windows
   # (PlatformAcpiDxe/Gpu.c). Only for a board whose DSDT has GPU0 and whose

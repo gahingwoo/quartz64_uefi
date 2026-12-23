@@ -22,7 +22,7 @@ To change the language, open **Select Language** on the first page.
 
 - Save: F10, then Y. Restart the board: nearly every option works from the next start.
 - Undo what you just changed: leave the page with Esc and answer N when it asks to save.
-- Defaults for the open page: F9, then F10 to save. On the first page of **RK356x Platform Configuration** do not use it with Linux: it sets **System Table Selection** to **ACPI**, not to the value the board comes with.
+- Defaults for the open page: F9, then F10 to save.
 - Defaults for everything: **Reset All Settings** on the first page, or F9 while the logo is on the screen. It asks first. It also forgets boot entries you added; systems and files stay.
 
 ## No picture after a change
@@ -34,7 +34,7 @@ If the board shows the menu but Windows or Linux no longer starts, use **Reset A
 
 ## The options
 
-For Windows change two things first: **System Table Selection** to **ACPI + Devicetree**, and **CPU Clock** to **Custom** with 1416 MHz.
+For Windows change two things first: **System Table Selection** to **ACPI** (or **ACPI + Devicetree** if you also start Linux), and **CPU Clock** to **Custom** with 1416 MHz.
 
 Names and defaults in these tables come from the menu's source, and CI checks them. Your firmware may be older and lack some options.
 
@@ -57,7 +57,7 @@ Names and defaults in these tables come from the menu's source, and CI checks th
 
 | Option | What it does | Default | When to change it |
 |---|---|---|---|
-| **System Table Selection**<br>系统配置表模式 | How the hardware is described to the system: Windows needs **ACPI** or **ACPI + Devicetree**, Linux uses **Devicetree**. | Devicetree (F9 in this menu sets ACPI) | Before you install Windows: **ACPI + Devicetree**. |
+| **System Table Selection**<br>系统配置表模式 | How the hardware is described to the system: Windows needs **ACPI** or **ACPI + Devicetree**, Linux uses **Devicetree**. | Devicetree | Before you install Windows: **ACPI**, or **ACPI + Devicetree** if you also start Linux. |
 | **CPU Clock**<br>CPU 频率 | The CPU clock the firmware sets. Windows keeps it, Linux sets its own. | Max | For Windows: **Custom**, and 1416 below. **Max** gets too hot without a fan. |
 | **CPU Clock Rate (MHz)**<br>CPU 频率 (MHz) | The clock used by **Custom**. | 816 | 1416 for Windows. |
 | **Boot Timeout (seconds)**<br>启动等待时间（秒） | How long the start screen waits for a key. 0 does not wait, 65535 waits for ever. | 5 | You miss the moment to enter the menu, or want a faster start. With 0 you can hardly enter the menu. |
