@@ -41,3 +41,11 @@ jobs:
       - name: Build
         run: |
           make sdcard
+
+      # For whoever wants to try the change on a board (CONTRIBUTING.md).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-images
+          path: '*_EFI.img'
+          retention-days: 14
+          if-no-files-found: error
