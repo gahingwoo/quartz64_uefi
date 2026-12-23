@@ -1,0 +1,36 @@
+# Every _HID the tables of this repository's boards use, and who drives it in
+# Windows. acpi.py fails on an _HID that is not here: a new device without a
+# driver shows up in Device Manager as an unknown one.
+#
+#   inbox  Windows itself
+#   woa    the driver package of gahingwoo/woa-rockchip, and the driver's name;
+#          the board then needs a line in its tools/rk3576-drivers/board-ids.tsv
+#   none   nobody, and that is all right
+#
+ACPI0007  inbox: processor
+ARMH0330  woa pl330dma
+HISI0031  woa rk3576-null: debug UART, named only
+PNP0A08   inbox: PCIe root complex (pci.sys)
+PNP0C02   inbox: reserved registers, no driver needed
+PNP0D10   inbox: USB 3 host (USBXHCI)
+PNP0D20   inbox: USB 2.0 host (usbehci)
+PRP0001   none: for Linux, which goes by "compatible"
+RKCP0161  inbox: SATA (storahci, by its class code)
+RKCP0809  woa rk3576-null: RK809 PMIC, named only
+RKCP0D20  woa rkcp0d20-ehci
+RKCP0D40  woa dwcsdhc: eMMC
+RKCP1ED0  woa rkled
+RKCP3001  woa rk3xi2c
+RKCP3002  woa rk3xgpio
+RKCP4343  woa bcm4345bt
+RKCP5406  woa ft5x06
+RKCP6004  woa rk3xi2sbus
+RKCP6402  woa maliwddm
+RKCP6543  woa dwc_eqos
+RKCP6809  woa rk809codec
+RKCP6ADC  woa rk3xsaradc
+RKCP6D40  woa dwcsdhc: eMMC
+RKCP6E2C  woa dwcmshc: SD card
+RKCP6E2D  woa dwcmshc: SDIO
+RKCP7101  woa gp7101
+RKCP809B  woa rk806pwrkey

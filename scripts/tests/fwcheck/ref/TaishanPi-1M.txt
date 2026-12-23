@@ -1,0 +1,186 @@
+# TaishanPi-1M: what its ACPI tables say, as built from the source.
+# Made by "acpi.py update", compared by "acpi.py check". Do not edit by hand.
+
+[Dsdt.asl]
+_SB.CPU0 hid=ACPI0007 uid=0
+_SB.CPU1 hid=ACPI0007 uid=1
+_SB.CPU2 hid=ACPI0007 uid=2
+_SB.CPU3 hid=ACPI0007 uid=3
+_SB.THRM hid=PNP0C02
+  mem 0xfe710000 +0x100
+  irq 147 level exclusive
+_SB.URT2 hid=HISI0031 cid=8250dw uid=2 sta=15
+  mem 0xfe660000 +0x1000
+  irq 150 level exclusive
+_SB.URT3 hid=HISI0031 cid=8250dw uid=3 sta=0
+  mem 0xfe670000 +0x1000
+  irq 151 level exclusive
+_SB.URT4 hid=HISI0031 cid=8250dw uid=4 sta=0
+  mem 0xfe680000 +0x1000
+  irq 152 level exclusive
+_SB.OHC0 hid=PRP0001 uid=0 sta=15
+  mem 0xfd840000 +0x40000
+  irq 163 level exclusive
+_SB.OHC0.RHUB
+_SB.OHC0.RHUB.PRT1
+_SB.EHC0 hid=RKCP0D20 uid=0 sta=15
+  mem 0xfd800000 +0x40000
+  irq 162 level exclusive
+_SB.EHC0.RHUB
+_SB.EHC0.RHUB.PRT1
+_SB.OHC1 hid=PRP0001 uid=1 sta=15
+  mem 0xfd8c0000 +0x40000
+  irq 166 level exclusive
+_SB.OHC1.RHUB
+_SB.OHC1.RHUB.PRT1
+_SB.EHC1 hid=RKCP0D20 uid=1 sta=15
+  mem 0xfd880000 +0x40000
+  irq 165 level exclusive
+_SB.EHC1.RHUB
+_SB.EHC1.RHUB.PRT1
+_SB.XHC0 hid=PNP0D10 uid=0 sta=15
+  mem 0xfcc00000 +0x400000
+  irq 201 level exclusive
+_SB.XHC1 hid=PNP0D10 uid=1 sta=15
+  mem 0xfd000000 +0x400000
+  irq 202 level exclusive
+_SB.EMMC hid=RKCP6D40 uid=0
+  mem 0xfe310000 +0x10000
+  irq 51 level exclusive
+_SB.EMMC.SDMM
+_SB.GPI0 hid=RKCP3002 cid=PRP0001 uid=0
+  mem 0xfdd60000 +0x100
+  irq 65 level shared
+_SB.GPI1 hid=RKCP3002 cid=PRP0001 uid=1
+  mem 0xfe740000 +0x100
+  irq 66 level shared
+_SB.GPI2 hid=RKCP3002 cid=PRP0001 uid=2
+  mem 0xfe750000 +0x100
+  irq 67 level shared
+_SB.GPI3 hid=RKCP3002 cid=PRP0001 uid=3
+  mem 0xfe760000 +0x100
+  irq 68 level shared
+_SB.GPI4 hid=RKCP3002 cid=PRP0001 uid=4
+  mem 0xfe770000 +0x100
+  irq 69 level shared
+_SB.MSH0 hid=RKCP6E2C cid=PRP0001 uid=4
+  mem 0xfe2b0000 +0x4000
+  irq 130 level exclusive
+_SB.MSH0.SDMM
+_SB.SDIO hid=RKCP6E2D cid=PRP0001 uid=5
+  mem 0xfe2c0000 +0x4000
+  irq 131 level exclusive
+_SB.SDIO.WLAN
+_SB.I2C0 hid=RKCP3001 cid=PRP0001 uid=0
+  mem 0xfdd40000 +0x1000
+  irq 78 level exclusive
+_SB.I2C0.PMIC hid=RKCP0809 uid=0
+  i2c _SB.I2C0 at 0x20 100000 Hz
+  gpioint _SB.GPI0 pin 3 Level ActiveLow PullUp
+_SB.I2C0.PWRK hid=RKCP809B uid=0
+  i2c _SB.I2C0 at 0x20 100000 Hz
+  gpioint _SB.GPI0 pin 3 Level ActiveLow PullUp
+_SB.I2C0.CODC hid=RKCP6809 uid=0
+  i2c _SB.I2C0 at 0x20 100000 Hz
+_SB.I2C1 hid=RKCP3001 cid=PRP0001 uid=1
+  mem 0xfe5a0000 +0x1000
+  irq 79 level exclusive
+_SB.I2C1.TCH0 hid=RKCP5406 uid=0
+  i2c _SB.I2C1 at 0x38 400000 Hz
+  gpioint _SB.GPI1 pin 0 Edge ActiveLow PullUp
+  gpioio _SB.GPI1 pin 1 PullNone
+_SB.I2C1.BKL0 hid=RKCP7101 uid=0
+  i2c _SB.I2C1 at 0x58 400000 Hz
+  gpioio _SB.GPI0 pin 20 PullNone
+_SB.BTH0 hid=RKCP4343 uid=0
+  mem 0xfe650000 +0x100
+  irq 149 level exclusive
+  gpioio _SB.GPI2 pin 15 PullNone
+  gpioio _SB.GPI2 pin 17 PullNone
+_SB.LEDS hid=RKCP1ED0 uid=0
+  gpioio _SB.GPI1 pin 10 PullNone
+  gpioio _SB.GPI1 pin 9 PullNone
+  gpioio _SB.GPI1 pin 8 PullNone
+_SB.ADC0 hid=RKCP6ADC uid=0
+  mem 0xfe720000 +0x100
+  irq 125 level exclusive
+_SB.GPU0 hid=RKCP6402 uid=0
+  mem 0xfde60000 +0x4000
+  irq 72 level exclusive
+  irq 73 level exclusive
+  irq 71 level exclusive
+_SB.DMA1 hid=ARMH0330 uid=1
+  mem 0xfe550000 +0x4000
+  irq 48 level exclusive
+  irq 47 level exclusive
+_SB.I2S1 hid=RKCP6004 uid=1
+  mem 0xfe410000 +0x1000
+  irq 85 level exclusive
+_SB.MAC1 hid=RKCP6543 cid=PRP0001 uid=3
+  mem 0xfe010000 +0x10000
+  irq 64 level exclusive
+  irq 61 level exclusive
+
+[CpuIdleWfi.asl]
+
+[Wdat.aslc]
+  Revision=01  Header Length=00000020  PCI Segment=00FF  PCI Bus=FF  PCI Device=FF  PCI Function=FF  Timer Period=000003E8  Max Count=00000258  Min Count=0000003C  Flags (decoded below)=01  Watchdog Entry Count=00000011
+  Watchdog Action=01  Instruction=02
+  Bit Width=20  Encoded Access Width=03  Address=00000000FE60000C  Value=00000076  Register Mask=000000FF
+  Watchdog Action=08
+  Bit Width=20  Encoded Access Width=03  Address=00000000FE600000  Value=00000001  Register Mask=00000001
+  Watchdog Action=0A
+  Bit Width=20  Encoded Access Width=03  Address=00000000FE600000  Register Mask=00000001
+  Watchdog Action=09  Instruction=02
+  Bit Width=20  Encoded Access Width=03  Address=00000000FE600004  Value=0000000F  Register Mask=0000000F
+  Watchdog Action=09  Instruction=02
+  Bit Width=20  Encoded Access Width=03  Address=00000000FE600000  Value=0000000B  Register Mask=0000001F
+  Watchdog Action=09  Instruction=02
+  Bit Width=20  Encoded Access Width=03  Address=00000000FE60000C  Value=00000076  Register Mask=000000FF
+  Watchdog Action=0B  Instruction=02
+  Bit Width=20  Encoded Access Width=03  Address=00000000FDD20468  Value=00600060  Register Mask=FFFFFFFF
+  Watchdog Action=0B  Instruction=02
+  Bit Width=20  Encoded Access Width=03  Address=00000000FDD20468  Value=00600060  Register Mask=FFFFFFFF
+  Watchdog Action=0B  Instruction=02
+  Bit Width=20  Encoded Access Width=03  Address=00000000FDD20468  Value=00600060  Register Mask=FFFFFFFF
+  Watchdog Action=0B  Instruction=02
+  Bit Width=20  Encoded Access Width=03  Address=00000000FDD20468  Value=00600060  Register Mask=FFFFFFFF
+  Watchdog Action=0B  Instruction=02
+  Bit Width=20  Encoded Access Width=03  Address=00000000FDD20468  Value=00600000  Register Mask=FFFFFFFF
+  Watchdog Action=06  Instruction=03
+  Bit Width=20  Encoded Access Width=03  Address=FFFF574400000004  Register Mask=FFFFFFFF
+  Watchdog Action=05  Instruction=01
+  Bit Width=20  Encoded Access Width=03  Address=FFFF574400000004  Register Mask=FFFFFFFF
+  Watchdog Action=10
+  Bit Width=20  Encoded Access Width=03  Address=FFFF574400000008  Value=00000001  Register Mask=00000001
+  Watchdog Action=11  Instruction=02
+  Bit Width=20  Encoded Access Width=03  Address=FFFF574400000008  Value=00000001  Register Mask=00000001
+  Watchdog Action=20
+  Bit Width=20  Encoded Access Width=03  Address=FFFF574400000000  Value=00000001  Register Mask=00000001
+  Watchdog Action=21  Instruction=82
+  Bit Width=20  Encoded Access Width=03  Address=FFFF574400000000  Register Mask=00000001
+
+[Dbg2.aslc]
+  Info Offset=0000002C  Info Count=00000001  Length=0030  Register Count=01  Namepath Length=000A  Namepath Offset=0026  Port Type=8000  Port Subtype=0012  Base Address Offset=0016  Address Size Offset=0022
+  Bit Width=20  Encoded Access Width=03  Address=00000000FE660000  Address Size=00001000  Namepath="\_SB.URT2"
+
+[Fadt.aslc]
+  Revision=06  PM Profile=04  Flags (decoded below)=00300000
+  ARM Flags (decoded below)=0001
+
+[Gtdt.aslc]
+  Revision=03  Counter Block Address=FFFFFFFFFFFFFFFF  Secure EL1 Interrupt=0000001D  Non-Secure EL1 Interrupt=0000001E  Virtual Timer Interrupt=0000001B  Non-Secure EL2 Interrupt=0000001A  Counter Read Block Address=FFFFFFFFFFFFFFFF
+
+[Madt.aslc]
+  Revision=04
+  Subtable Type=0B [Generic Interrupt Controller]  Length=50  Flags (decoded below)=00000001  Performance Interrupt=00000104  Virtual GIC Interrupt=00000019
+  Subtable Type=0B [Generic Interrupt Controller]  Length=50  Processor UID=00000001  Flags (decoded below)=00000001  Performance Interrupt=00000105  Virtual GIC Interrupt=00000019  ARM MPIDR=0000000000000100
+  Subtable Type=0B [Generic Interrupt Controller]  Length=50  Processor UID=00000002  Flags (decoded below)=00000001  Performance Interrupt=00000106  Virtual GIC Interrupt=00000019  ARM MPIDR=0000000000000200
+  Subtable Type=0B [Generic Interrupt Controller]  Length=50  Processor UID=00000003  Flags (decoded below)=00000001  Performance Interrupt=00000107  Virtual GIC Interrupt=00000019  ARM MPIDR=0000000000000300
+  Subtable Type=0C [Generic Interrupt Distributor]  Length=18  Base Address=00000000FD400000  Version=03
+  Subtable Type=0E [Generic Interrupt Redistributor]  Length=10  Base Address=00000000FD460000  Length=00080000
+  Subtable Type=0D  Length=18  Base Address=00000000FD410000  Flags (decoded below)=00000001  SPI Count=0018  SPI Base=0128
+
+[Spcr.aslc]
+  Revision=02  Interface Type=01
+  Bit Width=20  Encoded Access Width=03  Address=00000000FE660000  Interrupt Type=08  Interrupt=00000096  Stop Bits=01  Terminal Type=02  PCI Device ID=FFFF  PCI Vendor ID=FFFF
