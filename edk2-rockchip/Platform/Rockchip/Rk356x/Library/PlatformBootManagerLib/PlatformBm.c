@@ -1342,6 +1342,13 @@ PlatformBootManagerAfterConsole (
   UINTN                         PosX;
   UINTN                         PosY;
 
+  //
+  // Before anything that asks or waits: an installer may want the disk.  The
+  // variable driver has connected the disk this firmware came from by now;
+  // if not, it is looked at again below.
+  //
+  PlatformUsbDiskAuto ();
+
   FirmwareVerLength = StrLen (PcdGetPtr (PcdFirmwareVersionString));
 
   //
@@ -1390,6 +1397,7 @@ PlatformBootManagerAfterConsole (
   // refresh Boot order for newly discovered boot devices
   //
   BootDiscoveryPolicyHandler ();
+  PlatformUsbDiskAuto ();
 
   //
   // On ARM, there is currently no reason to use the phased capsule

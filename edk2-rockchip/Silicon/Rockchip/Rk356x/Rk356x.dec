@@ -56,6 +56,12 @@
   gRk356xTokenSpaceGuid.PcdEhc1Status|0x0|UINT8|0x0000000a
   gRk356xTokenSpaceGuid.PcdXhc0Status|0x0|UINT8|0x0000000b
   gRk356xTokenSpaceGuid.PcdXhc1Status|0x0|UINT8|0x0000000c
+  # TRUE: the image has USB disk mode (ExtrasPkg UsbDiskModeDxe) and the OTG
+  # port (XHC0, USB 2 only on RK3566) is a USB-C port it can use.
+  gRk356xTokenSpaceGuid.PcdUsbDiskMode|FALSE|BOOLEAN|0x000000E0
+  # The board's ID in edk2-extras docs/USB-DISK-AUTO.md; 0: an installer on
+  # the PC cannot ask for the mode.
+  gRk356xTokenSpaceGuid.PcdUsbDiskBoardId|0|UINT32|0x000000E1
   # Pcds for GMAC
   gRk356xTokenSpaceGuid.PcdMac0Status|0x0|UINT8|0x0000000d
   gRk356xTokenSpaceGuid.PcdMac1Status|0x0|UINT8|0x0000000e

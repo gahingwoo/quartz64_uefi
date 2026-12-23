@@ -375,5 +375,9 @@ InitializeUsbHcd (
                   &EndOfDxeEvent
                   );
 
+  if (!EFI_ERROR (Status)) {
+    UsbDevicePortInstall ();
+  }
+
   return Status;
 }

@@ -20,6 +20,13 @@ INF ExtrasPkg/Drivers/OnScreenKeyboardDxe/OnScreenKeyboardDxe.inf
 !endif
 
 #
+# USB disk mode: the eMMC or an SD card as a USB disk for a PC
+#
+!if $(USB_DISK_ENABLE) == TRUE
+INF ExtrasPkg/Drivers/UsbDiskModeDxe/UsbDiskModeDxe.inf
+!endif
+
+#
 # Glyphs for the Simplified Chinese setup UI
 #
 !if $(ZH_HANS_ENABLE) == TRUE
