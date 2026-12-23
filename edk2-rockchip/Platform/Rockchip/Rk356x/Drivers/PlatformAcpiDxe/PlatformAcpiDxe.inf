@@ -54,6 +54,7 @@
 
 [Pcd]
   gRk356xTokenSpaceGuid.PcdSystemTableMode
+  gRk356xTokenSpaceGuid.PcdModernStandby
 
 [FeaturePcd]
   gRk356xTokenSpaceGuid.PcdGpuAcpiPowerOn
