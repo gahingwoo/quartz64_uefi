@@ -14,6 +14,9 @@ This repository contains a port of Tianocore EDK II to various Rockchip RK356x b
 If you want to build the image, checkout the repository and run:
 `$ make sdcard`
 
+The packages it needs, building one board only, testing a change and sending it
+to us: [CONTRIBUTING](CONTRIBUTING.md) ([简体中文](CONTRIBUTING.zh-CN.md)).
+
 Prebuild images are also provided for stable ports and are available in the [release section](https://github.com/jaredmcneill/quartz64_uefi/releases).
 
 **Note:** The ROCK3 Compute Module port is still work in progress: as such no prebuild images are released for those boards.

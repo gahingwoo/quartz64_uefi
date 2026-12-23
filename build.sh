@@ -17,10 +17,16 @@ TRUST_INI=RK3568TRUST.ini
 MINIALL_INI=RK3568MINIALL.ini
 
 RKBIN=edk2-rockchip-non-osi/rkbin
-FIRMWARE_VER="$(git describe --tags --dirty)"
+FIRMWARE_VER="$(git describe --tags --always --dirty)"
 
 fetch_deps() {
-	git submodule update --init --recursive
+	# The first time only the commits the build needs, not their history.
+	# Not --recursive: OpenSSL's and libspdm's own submodules are their test
+	# suites, about 1 GB that nothing here compiles.
+	depth=
+	[ -e edk2/.git ] || depth="--depth 1"
+	git submodule update --init ${depth}
+	git -C edk2 submodule update --init ${depth}
 	./patches/apply.sh edk2
 }
 
