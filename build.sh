@@ -17,7 +17,13 @@ TRUST_INI=RK3568TRUST.ini
 MINIALL_INI=RK3568MINIALL.ini
 
 RKBIN=edk2-rockchip-non-osi/rkbin
-FIRMWARE_VER="$(git describe --tags --always --dirty)"
+# FW_VERSION names a release before its tag is made, so that the files that
+# ran on the board are the ones published.
+FIRMWARE_VER="${FW_VERSION:-$(git describe --tags --always --dirty)}"
+# USB_DISK=1: Device Manager > USB Disk Mode on the TaishanPi 1M, not for a
+# release (USB_DISK_ENABLE in TaishanPi-1M.dsc).
+USB_DISK_FLAGS=
+[ "${USB_DISK:-}" != 1 ] || USB_DISK_FLAGS="-D USB_DISK_ENABLE=TRUE"
 
 fetch_deps() {
 	# The first time only the commits the build needs, not their history.
@@ -41,7 +47,7 @@ build_uefi() {
 	board=$2
 	echo " => Building UEFI"
 	build -n $(getconf _NPROCESSORS_ONLN) -b ${RKUEFIBUILDTYPE} -a AARCH64 -t GCC \
-	    -D FIRMWARE_VER="${FIRMWARE_VER}" \
+	    -D FIRMWARE_VER="${FIRMWARE_VER}" ${USB_DISK_FLAGS} \
 	    -p Platform/${vendor}/${board}/${board}.dsc
 }
 

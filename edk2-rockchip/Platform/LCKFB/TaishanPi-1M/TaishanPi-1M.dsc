@@ -38,9 +38,12 @@
   DEFINE OSK_ENABLE              = TRUE
 !endif
   # and Device Manager > USB Disk Mode, which shows the eMMC or an SD card to
-  # a PC as a USB disk over the USB-C port
+  # a PC as a USB disk over the USB-C port. Off in releases until it has a USB
+  # ID of its own (1209:ED2D is asked for in
+  # https://github.com/pidcodes/pidcodes.github.com/pull/1490): its test ID,
+  # 1209:0001, must not be given to others. USB_DISK=1 make sdcard turns it on.
 !ifndef USB_DISK_ENABLE
-  DEFINE USB_DISK_ENABLE         = TRUE
+  DEFINE USB_DISK_ENABLE         = FALSE
 !endif
 !ifndef ZH_HANS_ENABLE
   DEFINE ZH_HANS_ENABLE          = TRUE

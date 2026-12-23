@@ -25,8 +25,9 @@ sdcard: uefi
 		dd if=$${board}_EFI.itb of=$${board}_EFI.img	\
 		    seek=20480 conv=notrunc;					\
 	done
-	# For an installer on a PC: edk2-extras docs/USB-DISK-AUTO.md
-	if [ -f TAISHANPI-1M_EFI.img ]; then python3 edk2-extras/scripts/usb-disk-auto.py stamp --board tspi1m TAISHANPI-1M_EFI.img; fi
+	# Only with USB disk mode (USB_DISK=1): the card that tells an installer
+	# on a PC about it, edk2-extras docs/USB-DISK-AUTO.md
+	if [ "$${USB_DISK:-}" = 1 ] && [ -f TAISHANPI-1M_EFI.img ]; then python3 edk2-extras/scripts/usb-disk-auto.py stamp --board tspi1m TAISHANPI-1M_EFI.img; fi
 	rm -f sdcard.img
 
 .PHONY: release
