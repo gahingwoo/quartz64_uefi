@@ -408,6 +408,7 @@
   gRk356xTokenSpaceGuid.PcdDsiScreenModeDefault|0
   gRk356xTokenSpaceGuid.PcdDefaultBootDefault|0
   gRk356xTokenSpaceGuid.PcdBootTimeoutDefault|5
+  gRk356xTokenSpaceGuid.PcdAcpiGpuDefault|1
 
 [PcdsDynamicHii.common.DEFAULT]
 
@@ -420,6 +421,7 @@
   # ConfigDxe
   #
   gRk356xTokenSpaceGuid.PcdSystemTableMode|L"SystemTableMode"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdSystemTableModeDefault
+  gRk356xTokenSpaceGuid.PcdAcpiGpu|L"AcpiGpu"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdAcpiGpuDefault
   gRk356xTokenSpaceGuid.PcdCpuClock|L"CpuClock"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdCpuClockDefault
   gRk356xTokenSpaceGuid.PcdCustomCpuClock|L"CustomCpuClock"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdCustomCpuClockDefault
   gRk356xTokenSpaceGuid.PcdFdtForceGop|L"FdtForceGop"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdFdtForceGopDefault

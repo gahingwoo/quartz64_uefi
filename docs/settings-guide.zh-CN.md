@@ -58,6 +58,7 @@
 | 选项 | 作用 | 默认 | 什么时候改 |
 |---|---|---|---|
 | **系统配置表模式**<br>System Table Selection | 用哪种方式向系统描述硬件：Windows 需要 **ACPI** 或 **ACPI + 设备树**，Linux 使用**设备树**。 | 设备树 | 安装 Windows 之前改成 **ACPI**；还要用 Linux 时改成 **ACPI + 设备树**。 |
+| **Windows 使用显卡驱动**<br>Windows graphics driver | Windows 使用显卡驱动（wddm-mali），还是自带的基本显示驱动。不影响用设备树启动的系统。 | 开启 | 因为显卡驱动，Windows 停止响应或没有画面时：选**关闭**，进 Windows 更新或卸载驱动，再选**开启**。**仅下次启动关闭**会自动恢复为**开启**。关闭期间只有一个屏幕、一种分辨率，没有 3D，屏幕不会自动关闭。 |
 | **CPU 频率**<br>CPU Clock | 固件设定的 CPU 频率。Windows 一直用它，Linux 会自己设定。 | 最高 | 用 Windows 时选**自定义**，并在下一项选 1416。没有风扇时**最高**会太热。 |
 | **CPU 频率 (MHz)**<br>CPU Clock Rate (MHz) | 选**自定义**时使用的频率。 | 816 | 用 Windows 时选 1416。 |
 | **启动等待时间（秒）**<br>Boot Timeout (seconds) | 启动画面等待按键的时间。0 不等待，65535 一直等待。 | 5 | 来不及进菜单，或想快一点启动时。设为 0 后很难再进入菜单。 |

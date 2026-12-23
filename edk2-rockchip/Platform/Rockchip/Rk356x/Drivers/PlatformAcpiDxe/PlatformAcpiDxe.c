@@ -19,8 +19,10 @@
 #include <Library/PcdLib.h>
 #include <ConfigVars.h>
 
+#include <IndustryStandard/Acpi63.h>
 #include <IndustryStandard/WatchdogActionTable.h>
 
+#include "AcpiHideDevice.h"
 #include "Gpu.h"
 #include "Watchdog.h"
 
@@ -30,9 +32,14 @@ STATIC CONST EFI_GUID mAcpiTableFile = {
 
 /*
  * Called for each table in the board's ACPI table file before it is
- * installed. Only the WDAT needs work: the watchdog block prepared and the
- * table's scratch addresses filled in (Watchdog.c); it is dropped if that
- * fails. Boards whose table file has no WDAT never get here with one.
+ * installed. The WDAT: the watchdog block prepared and the table's scratch
+ * addresses filled in (Watchdog.c); it is dropped if that fails. Boards whose
+ * table file has no WDAT never get here with one.
+ *
+ * The DSDT, with "Windows graphics driver" off: GPU0 hidden. Windows then
+ * keeps the firmware's picture with its basic display driver: the framebuffer
+ * is EfiRuntimeServicesData, and DisplayDxe stops the VOP2 for Linux with a
+ * device tree only. The table's checksum is made when it is installed.
  */
 STATIC
 BOOLEAN
@@ -43,6 +50,14 @@ PlatformAcpiCheckTable (
 {
   if (AcpiHeader->Signature == EFI_ACPI_3_0_WATCHDOG_ACTION_TABLE_SIGNATURE) {
     return WatchdogPrepareWdat (AcpiHeader);
+  }
+
+  if (FeaturePcdGet (PcdGpuAcpiPowerOn) &&
+      (AcpiHeader->Signature == EFI_ACPI_6_3_DIFFERENTIATED_SYSTEM_DESCRIPTION_TABLE_SIGNATURE) &&
+      ((PcdGet8 (PcdAcpiGpu) == ACPI_GPU_OFF) || (PcdGet8 (PcdAcpiGpu) == ACPI_GPU_ONCE)))
+  {
+    DEBUG ((DEBUG_INFO, "Windows graphics driver off: GPU0 %a\n",
+            AcpiHideDevice ((UINT8 *)AcpiHeader, AcpiHeader->Length, "GPU0") ? "hidden" : "not found"));
   }
 
   return TRUE;
@@ -63,6 +78,23 @@ GpuEndOfDxe (
 {
   gBS->CloseEvent (Event);
   Rk356xGpuPowerOn ();
+}
+
+/*
+ * A system starts: "Off, next start only" has been used.
+ */
+STATIC
+VOID
+EFIAPI
+GpuReadyToBoot (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
+  )
+{
+  gBS->CloseEvent (Event);
+  if (PcdGet8 (PcdAcpiGpu) == ACPI_GPU_ONCE) {
+    PcdSet8S (PcdAcpiGpu, ACPI_GPU_ON);
+  }
 }
 
 EFI_STATUS
@@ -87,6 +119,8 @@ PlatformAcpiDriverEntryPoint (
   if (FeaturePcdGet (PcdGpuAcpiPowerOn)) {
     gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, GpuEndOfDxe, NULL,
                         &gEfiEndOfDxeEventGroupGuid, &Event);
+    gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, GpuReadyToBoot, NULL,
+                        &gEfiEventReadyToBootGuid, &Event);
   }
 
   return LocateAndInstallAcpiFromFvConditional (&mAcpiTableFile, PlatformAcpiCheckTable);

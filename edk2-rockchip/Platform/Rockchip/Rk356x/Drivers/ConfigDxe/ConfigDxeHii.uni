@@ -26,6 +26,14 @@
 #string STR_SYSCONFIG_SYSTAB_BOTH     #language en-US "ACPI + Devicetree"
 #string STR_SYSCONFIG_SYSTAB_DT       #language en-US "Devicetree"
 
+#string STR_ACPI_GPU_PROMPT  #language en-US "Windows graphics driver"
+#string STR_ACPI_GPU_HELP    #language en-US "On - Windows sees the GPU and uses the graphics driver (wddm-mali).\n\n"
+                                             "Off - the GPU is hidden from Windows, which shows the firmware's picture with its basic display driver: one resolution, no 3D, slower. For a Windows that hangs or shows nothing because of the graphics driver. Linux with a device tree is not affected.\n\n"
+                                             "Off, next start only - off for one start of any system, then On again."
+#string STR_ACPI_GPU_ON      #language en-US "On"
+#string STR_ACPI_GPU_OFF     #language en-US "Off"
+#string STR_ACPI_GPU_ONCE    #language en-US "Off, next start only"
+
 #string STR_SYSCONFIG_CPUCLOCK_PROMPT   #language en-US "CPU Clock"
 #string STR_SYSCONFIG_CPUCLOCK_HELP     #language en-US "The CPU clock the firmware sets at boot. Windows keeps it, Linux sets its own.\n\n"
                                                         "Low, Max - the lowest or highest rate of the chip.\n\n"
@@ -147,6 +155,14 @@
 #string STR_SYSCONFIG_SYSTAB_ACPI     #language zh-Hans "ACPI"
 #string STR_SYSCONFIG_SYSTAB_BOTH     #language zh-Hans "ACPI + \wide设备树\narrow"
 #string STR_SYSCONFIG_SYSTAB_DT       #language zh-Hans "\wide设备树\narrow"
+
+#string STR_ACPI_GPU_PROMPT  #language zh-Hans "Windows \wide使用显卡驱动\narrow"
+#string STR_ACPI_GPU_HELP    #language zh-Hans "\wide开启\narrow - Windows \wide可以看到\narrow GPU\wide，使用显卡驱动（\narrowwddm-mali\wide）。\narrow\n\n"
+                                               "\wide关闭\narrow - \wide对\narrow Windows \wide隐藏\narrow GPU\wide，\narrowWindows \wide用自带的基本显示驱动显示固件的画面：只有一种分辨率，没有\narrow 3D\wide，速度慢。用于因显卡驱动停止响应或没有画面的\narrow Windows\wide。不影响使用设备树的\narrow Linux\wide。\narrow\n\n"
+                                               "\wide仅下次启动关闭\narrow - \wide只在下一次启动系统时关闭，之后恢复为开启。\narrow"
+#string STR_ACPI_GPU_ON      #language zh-Hans "\wide开启\narrow"
+#string STR_ACPI_GPU_OFF     #language zh-Hans "\wide关闭\narrow"
+#string STR_ACPI_GPU_ONCE    #language zh-Hans "\wide仅下次启动关闭\narrow"
 
 #string STR_SYSCONFIG_CPUCLOCK_PROMPT   #language zh-Hans "CPU \wide频率\narrow"
 #string STR_SYSCONFIG_CPUCLOCK_HELP     #language zh-Hans "\wide固件启动时设定的\narrow CPU \wide频率。\narrowWindows \wide会保持它，\narrowLinux \wide会自行设定。\narrow\n\n"

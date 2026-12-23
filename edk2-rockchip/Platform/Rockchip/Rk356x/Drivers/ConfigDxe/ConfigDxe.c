@@ -365,6 +365,10 @@ SetupVariables (
   }
 #endif
 
+  if (FeaturePcdGet (PcdGpuAcpiPowerOn)) {
+    SetupUint8Variable (L"AcpiGpu", PcdAcpiGpu);
+  }
+
   SetupUint8Variable (L"FdtForceGop", PcdFdtForceGop);
   SetupUint8Variable (L"FdtSupportOverrides", PcdFdtSupportOverrides);
   SetupUint8Variable (L"FdtOverrideFixup", PcdFdtOverrideFixup);

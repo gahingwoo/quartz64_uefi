@@ -44,6 +44,12 @@ screen and HDMI work as two displays (firmware v2.3-tspi1m.4 or later). Use
 [woa-rockchip](https://github.com/gahingwoo/woa-rockchip/releases/latest) 0.8.1
 or later: it fixes security problems in the GPU driver of 0.7.0 and 0.8.0.
 
+Windows hangs or shows nothing because of the graphics driver: set **RK356x
+Platform Configuration > Windows graphics driver** to **Off** (firmware after
+v2.3-tspi1m.4). Windows then shows the firmware's picture with its basic
+display driver: one screen, one resolution, no 3D, and the screen goes black
+but does not switch off. **Off, next start only** does it for one start.
+
 ![Task Manager with the Mali-G52](images/taishanpi-1m-windows-gpu.png)
 
 ## Armbian

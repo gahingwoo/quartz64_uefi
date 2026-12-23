@@ -39,6 +39,13 @@ formset
       name  = SystemTableMode,
       guid  = CONFIGDXE_FORM_SET_GUID;
 
+#if FeaturePcdGet (PcdGpuAcpiPowerOn)
+    efivarstore ACPI_GPU_VARSTORE_DATA,
+      attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
+      name  = AcpiGpu,
+      guid  = CONFIGDXE_FORM_SET_GUID;
+#endif
+
     efivarstore CPUCLOCK_VARSTORE_DATA,
       attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
       name  = CpuClock,
@@ -148,6 +155,20 @@ formset
             option text = STRING_TOKEN(STR_SYSCONFIG_SYSTAB_BOTH), value = SYSTEM_TABLE_MODE_BOTH, flags = 0;
             option text = STRING_TOKEN(STR_SYSCONFIG_SYSTAB_DT), value = SYSTEM_TABLE_MODE_DT, flags = 0;
         endoneof;
+
+#if FeaturePcdGet (PcdGpuAcpiPowerOn)
+        grayoutif ideqval SystemTableMode.Mode == SYSTEM_TABLE_MODE_DT;
+          oneof varid = AcpiGpu.State,
+            prompt      = STRING_TOKEN(STR_ACPI_GPU_PROMPT),
+            help        = STRING_TOKEN(STR_ACPI_GPU_HELP),
+            flags       = NUMERIC_SIZE_1 | INTERACTIVE | RESET_REQUIRED,
+            default     = FixedPcdGet8 (PcdAcpiGpuDefault),
+            option text = STRING_TOKEN(STR_ACPI_GPU_ON), value = ACPI_GPU_ON, flags = 0;
+            option text = STRING_TOKEN(STR_ACPI_GPU_OFF), value = ACPI_GPU_OFF, flags = 0;
+            option text = STRING_TOKEN(STR_ACPI_GPU_ONCE), value = ACPI_GPU_ONCE, flags = 0;
+          endoneof;
+        endif;
+#endif
 
         oneof varid = CpuClock.Clock,
             prompt      = STRING_TOKEN(STR_SYSCONFIG_CPUCLOCK_PROMPT),

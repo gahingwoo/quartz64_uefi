@@ -58,6 +58,7 @@ Names and defaults in these tables come from the menu's source, and CI checks th
 | Option | What it does | Default | When to change it |
 |---|---|---|---|
 | **System Table Selection**<br>系统配置表模式 | How the hardware is described to the system: Windows needs **ACPI** or **ACPI + Devicetree**, Linux uses **Devicetree**. | Devicetree | Before you install Windows: **ACPI**, or **ACPI + Devicetree** if you also start Linux. |
+| **Windows graphics driver**<br>Windows 使用显卡驱动 | Whether Windows uses the graphics driver (wddm-mali) or its own basic display driver. Not for a system started with the device tree. | On | Windows hangs or shows nothing because of the graphics driver: **Off**, start Windows, update or remove the driver, then **On**. **Off, next start only** goes back to **On** by itself. While it is off there is one screen, one resolution and no 3D, and the screen does not switch off. |
 | **CPU Clock**<br>CPU 频率 | The CPU clock the firmware sets. Windows keeps it, Linux sets its own. | Max | For Windows: **Custom**, and 1416 below. **Max** gets too hot without a fan. |
 | **CPU Clock Rate (MHz)**<br>CPU 频率 (MHz) | The clock used by **Custom**. | 816 | 1416 for Windows. |
 | **Boot Timeout (seconds)**<br>启动等待时间（秒） | How long the start screen waits for a key. 0 does not wait, 65535 waits for ever. | 5 | You miss the moment to enter the menu, or want a faster start. With 0 you can hardly enter the menu. |

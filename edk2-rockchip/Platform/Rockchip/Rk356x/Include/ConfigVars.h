@@ -18,6 +18,18 @@ typedef struct {
   UINT32 Mode;
 } SYSTEM_TABLE_MODE_VARSTORE_DATA;
 
+/*
+ * "Windows graphics driver": whether an ACPI system sees the GPU. ONCE is off
+ * for one start; it is set back to on when a system starts. The values are
+ * the RK3588's and RK3576's.
+ */
+typedef struct {
+#define ACPI_GPU_OFF   0
+#define ACPI_GPU_ON    1
+#define ACPI_GPU_ONCE  2
+  UINT8 State;
+} ACPI_GPU_VARSTORE_DATA;
+
 typedef struct {
 #define CPUCLOCK_LOW     0
 #define CPUCLOCK_DEFAULT 1
