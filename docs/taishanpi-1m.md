@@ -8,7 +8,8 @@ Download `TAISHANPI-1M_EFI.img.gz` from the
 [releases](https://github.com/gahingwoo/quartz64_uefi/releases) and write it
 to the eMMC with [EDK2 Webflash](https://flash.gahingwoo.com) or
 [Maskrom Studio](https://github.com/gahingwoo/maskrom-studio), or to an SD
-card from sector 0. The board boots the eMMC first.
+card from sector 0. The board boots the eMMC first. Writing to the eMMC over
+USB needs a Linux or macOS computer for now.
 
 ## Setup
 
@@ -34,7 +35,9 @@ frequency scaling here.
 The Mali-G52 runs under Windows with the
 [wddm-mali](https://github.com/gahingwoo/wddm-mali) driver (D3D feature
 level 10.1). Turn the desktop to landscape in Display settings. The 3.1in
-screen and HDMI work as two displays (woa-rockchip 0.7.0).
+screen and HDMI work as two displays (firmware v2.3-tspi1m.4 or later). Use
+[woa-rockchip](https://github.com/gahingwoo/woa-rockchip/releases/latest) 0.8.1
+or later: it fixes security problems in the GPU driver of 0.7.0 and 0.8.0.
 
 ![Task Manager with the Mali-G52](images/taishanpi-1m-windows-gpu.png)
 
