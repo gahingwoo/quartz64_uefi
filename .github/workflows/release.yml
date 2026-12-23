@@ -56,3 +56,5 @@ jobs:
             ./ROC-RK3566-PC_EFI.img.gz
             ./ROC-RK3568-PC_EFI.img.gz
             ./TAISHANPI-1M_EFI.img.gz
+            ./LICENSES.txt
+            ./THIRD_PARTY.md

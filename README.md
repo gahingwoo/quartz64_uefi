@@ -62,3 +62,9 @@ The _DSM control method parameters for the Set Card Clock function are as follow
 #### Return
 
 The actual card clock rate in Hz. Will be less than or equal to the target clock rate. Returns 0 if the target clock rate could not be set.
+
+## Licences
+
+Most of the code is BSD-2-Clause-Patent, like EDK II.
+[THIRD_PARTY.md](THIRD_PARTY.md) lists what an image contains, and
+[LICENSES.txt](LICENSES.txt) has the texts.
