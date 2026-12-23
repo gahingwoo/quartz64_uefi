@@ -430,6 +430,9 @@
   gRk356xTokenSpaceGuid.PcdDsiPanelBrightness|L"DsiPanelBrightness"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdDsiPanelBrightnessDefault
   gRk356xTokenSpaceGuid.PcdDsiScreenMode|L"DsiScreenMode"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdDsiScreenModeDefault
   gRk356xTokenSpaceGuid.PcdDefaultBoot|L"DefaultBoot"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdDefaultBootDefault
+  gRk356xTokenSpaceGuid.PcdPin40Uart|L"Pin40Uart"|gConfigDxeFormSetGuid|0x0|0
+  gRk356xTokenSpaceGuid.PcdPin40RhProxy|L"Pin40RhProxy"|gConfigDxeFormSetGuid|0x0|0
+  gRk356xTokenSpaceGuid.PcdPin40Pwm|L"Pin40Pwm"|gConfigDxeFormSetGuid|0x0|0
 
   #
   # Common UEFI ones.

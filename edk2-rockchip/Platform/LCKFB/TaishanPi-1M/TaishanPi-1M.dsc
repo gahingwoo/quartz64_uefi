@@ -177,6 +177,12 @@
   gRk356xTokenSpaceGuid.PcdFdtSize|0x20000
 
   #
+  # Platform Configuration > 40-pin header: UART, GPIO/I2C/SPI and PWM for
+  # Windows applications (PlatformAcpiDxe/Pin40.c), all off by default.
+  #
+  gRk356xTokenSpaceGuid.PcdPin40Supported|TRUE
+
+  #
   # The DSI screen is a 480 x 800 portrait panel; the firmware's console
   # needs at least 640 x 475, so the picture is turned on its side.
   # 270: the top of the picture is at the panel's left edge (as on the

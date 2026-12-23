@@ -133,6 +133,9 @@
   # TRUE: the boot manager lists "Armbian (U-Boot)" (Applications/ArmbianOnce,
   # docs/ARMBIAN-ONCE.md). Needs the SPL from scripts/build-spl.sh.
   gRk356xTokenSpaceGuid.PcdArmbianOnceEnable|FALSE|BOOLEAN|0x000000D0
+  # TRUE: the board has the "40-pin header" setup page and its ACPI tables
+  # (PlatformAcpiDxe/Pin40.c, AcpiTables/TaishanPi-1M/Pin40*.asl).
+  gRk356xTokenSpaceGuid.PcdPin40Supported|FALSE|BOOLEAN|0x000000D1
 
 [PcdsFixedAtBuild, PcdsPatchableInModule, PcdsDynamic, PcdsDynamicEx]
   # ScreenshotDxe: where screenshots go. 0 USB stick, then SD card, then

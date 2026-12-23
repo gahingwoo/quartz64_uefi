@@ -5,14 +5,26 @@ on:
     branches: [ main, taishanpi-1m, tspi1m-v2 ]
   pull_request:
     branches: [ main, taishanpi-1m, tspi1m-v2 ]
-  workflow_dispatch: # Allows you to manually trigger the build from the GitHub Actions UI
+  workflow_dispatch: # by hand: also the TaishanPi 1M's DEBUG image
+    inputs:
+      version:
+        description: Version the firmware shows, for a release (before the tag is made)
+        required: false
+        default: ''
 
 permissions:
   contents: read
 
 jobs:
   build:
+    name: build${{ matrix.target == 'DEBUG' && ' (TaishanPi 1M, DEBUG)' || '' }}
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["RELEASE","DEBUG"]' || '["RELEASE"]') }}
+    env:
+      FW_VERSION: ${{ inputs.version }}
 
     steps:
       - name: Checkout repository
@@ -39,13 +51,12 @@ jobs:
             swig
 
       - name: Build
-        run: |
-          make sdcard
+        run: make sdcard ${{ matrix.target == 'DEBUG' && 'TARGET=DEBUG BOARDS=TAISHANPI-1M' || '' }}
 
       # For whoever wants to try the change on a board (CONTRIBUTING.md).
       - uses: actions/upload-artifact@v4
         with:
-          name: firmware-images
+          name: ${{ matrix.target == 'DEBUG' && 'TAISHANPI-1M-DEBUG' || 'firmware-images' }}
           path: '*_EFI.img'
           retention-days: 14
           if-no-files-found: error

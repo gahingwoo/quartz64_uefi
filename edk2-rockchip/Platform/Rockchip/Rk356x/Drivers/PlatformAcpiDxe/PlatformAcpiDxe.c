@@ -22,6 +22,7 @@
 #include <IndustryStandard/WatchdogActionTable.h>
 
 #include "Gpu.h"
+#include "Pin40.h"
 #include "Watchdog.h"
 
 STATIC CONST EFI_GUID mAcpiTableFile = {
@@ -30,9 +31,10 @@ STATIC CONST EFI_GUID mAcpiTableFile = {
 
 /*
  * Called for each table in the board's ACPI table file before it is
- * installed. Only the WDAT needs work: the watchdog block prepared and the
+ * installed. The WDAT needs work: the watchdog block prepared and the
  * table's scratch addresses filled in (Watchdog.c); it is dropped if that
- * fails. Boards whose table file has no WDAT never get here with one.
+ * fails. Boards whose table file has no WDAT never get here with one. The
+ * 40-pin header's SSDTs follow their setup options (Pin40.c).
  */
 STATIC
 BOOLEAN
@@ -45,7 +47,7 @@ PlatformAcpiCheckTable (
     return WatchdogPrepareWdat (AcpiHeader);
   }
 
-  return TRUE;
+  return Pin40CheckTable (AcpiHeader);
 }
 
 /*
@@ -88,6 +90,8 @@ PlatformAcpiDriverEntryPoint (
     gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, GpuEndOfDxe, NULL,
                         &gEfiEndOfDxeEventGroupGuid, &Event);
   }
+
+  Pin40Init ();
 
   return LocateAndInstallAcpiFromFvConditional (&mAcpiTableFile, PlatformAcpiCheckTable);
 }

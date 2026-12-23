@@ -85,6 +85,7 @@
   gRk356xTokenSpaceGuid.PcdDsiScreenModeDefault
   gRk356xTokenSpaceGuid.PcdDefaultBootDefault
   gRk356xTokenSpaceGuid.PcdBootTimeoutDefault
+  gRk356xTokenSpaceGuid.PcdPin40Supported
 
 [Pcd]
   gRk356xTokenSpaceGuid.PcdSystemTableMode
@@ -100,6 +101,9 @@
   gRk356xTokenSpaceGuid.PcdDsiPanelBrightness
   gRk356xTokenSpaceGuid.PcdDsiScreenMode
   gRk356xTokenSpaceGuid.PcdDefaultBoot
+  gRk356xTokenSpaceGuid.PcdPin40Pwm
+  gRk356xTokenSpaceGuid.PcdPin40RhProxy
+  gRk356xTokenSpaceGuid.PcdPin40Uart
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut
 
 [Depex]

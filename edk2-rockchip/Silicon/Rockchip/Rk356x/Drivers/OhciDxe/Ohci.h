@@ -80,6 +80,11 @@ struct _USB_OHCI_HC_DEV {
   EFI_EVENT                  ExitBootServiceEvent;
 
   EFI_UNICODE_STRING_TABLE  *ControllerNameTable;
+
+  //
+  // Failed interrupt transfers reported on the debug console (DEBUG builds).
+  //
+  UINT32                      DbgIntErrors;
 };
 
 #define USB_OHCI_HC_DEV_FROM_THIS(a)    CR(a, USB_OHCI_HC_DEV, UsbHc, USB_OHCI_HC_DEV_SIGNATURE)

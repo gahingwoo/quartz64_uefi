@@ -1,3 +1,12 @@
+#### Unreleased
+
+* TaishanPi 1M: Platform Configuration > 40-pin header, three experimental options for Windows applications, off by default: UART3, GPIO/I2C2/I2C3/SPI3, and PWM8/9/14/15. They need the drivers of woa-rockchip. Not run on a board yet.
+* Platform Configuration: the last sentence of the "Boot Timeout" help was part of the "Armbian (U-Boot)" option name; it is back in the help.
+* On-screen keyboard (edk2-extras 2532a35): it waits for a screen that has a frame buffer. The mistake stopped a TaishanPi 4M at boot; this board installs its screen only after the first mode is set, so it was not affected.
+* USB and eMMC: four missing memory barriers around DMA buffers. Found by reading the code; no failure is known.
+* TaishanPi 1M USB 1.1 (keyboards and mice straight on a USB 2.0 port): the OHCI fixes made for the TaishanPi 4M: start and stop as the standard asks, replies shorter than asked for, safe handling of failed or cancelled transfers. Not run on a 1M yet.
+* Ethernet: a sent frame no longer waits in the controller until the next one is queued, and the controller takes its whole MAC address after a reset, so packets sent to the board are received. Not run on a 1M yet.
+
 #### v2.3-tspi1m.4
 
 * Windows: HDMI next to the 3.1in screen. With the DSI screen as the firmware's screen, the firmware now leaves the HDMI controller ready for the OS (clocks, DDC, hot-plug sensing; nothing is driven on the connector), so the GPU driver of woa-rockchip 0.7.0 drives both displays.
