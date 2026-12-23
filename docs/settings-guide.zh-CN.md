@@ -34,7 +34,7 @@
 
 ## 全部选项
 
-用 Windows 之前先改两项：**系统配置表模式**改成 **ACPI**（还要用 Linux 时改成 **ACPI + 设备树**）；**CPU 频率**改成**自定义**，并选 1416 MHz。
+用 Windows 之前先改两项：**系统配置表模式**改成 **ACPI**（还要用 Linux 时改成 **ACPI + 设备树**）；没有散热片时把**选最高时的频率 (MHz)**改成 1416。用 Maskrom Studio 安装 Windows 时它会自动设置这两项。
 
 表里的名称和默认值来自菜单的源代码，CI 会核对。你的固件可能较旧，没有其中一些选项。
 
@@ -58,8 +58,10 @@
 | 选项 | 作用 | 默认 | 什么时候改 |
 |---|---|---|---|
 | **系统配置表模式**<br>System Table Selection | 用哪种方式向系统描述硬件：Windows 需要 **ACPI** 或 **ACPI + 设备树**，Linux 使用**设备树**。 | 设备树 | 安装 Windows 之前改成 **ACPI**；还要用 Linux 时改成 **ACPI + 设备树**。 |
-| **CPU 频率**<br>CPU Clock | 固件设定的 CPU 频率。Windows 一直用它，Linux 会自己设定。 | 最高 | 用 Windows 时选**自定义**，并在下一项选 1416。没有风扇时**最高**会太热。 |
-| **CPU 频率 (MHz)**<br>CPU Clock Rate (MHz) | 选**自定义**时使用的频率。 | 816 | 用 Windows 时选 1416。 |
+| **现代待机**<br>Modern Standby | 告诉 Windows 这块板子可以关屏空闲，Windows 因此使用现代待机。 | 启用 | Windows 空闲后板子没有恢复时，改成**禁用**。 |
+| **CPU 频率**<br>CPU Clock | 固件设定的 CPU 频率。Windows 一直用它，Linux 会自己设定。 | 最高 | 用 Windows 时保持**最高**，并设置下一项**选最高时的频率 (MHz)**。 |
+| **选最高时的频率 (MHz)**<br>Limit for Max (MHz) | 选**最高**时使用的频率，对其他几项没有影响。 | 芯片最高频率 | 没有散热片的板子用 Windows 时选 1416。频率更高时可能过热重启。 |
+| **CPU 频率 (MHz)**<br>CPU Clock Rate (MHz) | 选**自定义**时使用的频率。 | 816 | 想固定一个频率时。 |
 | **启动等待时间（秒）**<br>Boot Timeout (seconds) | 启动画面等待按键的时间。0 不等待，65535 一直等待。 | 5 | 来不及进菜单，或想快一点启动时。设为 0 后很难再进入菜单。 |
 | **默认启动**<br>Default Boot | 不按键时启动什么：第一个启动项，或用自己的 U-Boot 启动的 Armbian。 | UEFI 启动顺序 | 使用 Armbian 并需要它的 overlay（`armbianEnv.txt`）时选 **Armbian (U-Boot)**。 |
 
@@ -80,6 +82,14 @@
 | **输出**<br>Output | 固件使用哪个屏幕，同一时间只用一个。 | 自动（DSI，然后 HDMI） | 接着 DSI 屏幕但想在 HDMI 上看菜单时选 **HDMI**，DSI 屏幕不会亮。 |
 | **DSI 屏幕亮度**<br>DSI Screen Brightness | 开机时 DSI 屏幕的亮度，1 到 254。 | 128 | 进系统前屏幕太亮或太暗时。 |
 | **屏幕方向**<br>Screen Mode | GRUB、Ventoy 等启动菜单在 DSI 屏幕上的方向。固件菜单不变。 | 旋转 (800 x 480) | 竖着用板子、想让这些菜单也竖着时选**原始方向 (480 x 800)**。 |
+
+### RK356x 平台配置 > 40针排针
+
+| 选项 | 作用 | 默认 | 什么时候改 |
+|---|---|---|---|
+| **40针 UART（实验性）**<br>40-pin UART (experimental) | 40 针排针的 8、10 脚在 Windows 中成为串口。 | 禁用 | Windows 程序要用这个串口时。需要 ACPI 和 rk3xuart 驱动。 |
+| **40针 GPIO/I2C/SPI 供应用使用（实验性）**<br>40-pin GPIO/I2C/SPI for apps (experimental) | Windows 程序可以使用 40 针排针上的 GPIO、I2C 和 SPI。 | 禁用 | Windows 程序要用这些引脚时。需要 ACPI。 |
+| **40针 PWM（实验性）**<br>40-pin PWM (experimental) | 40 针排针的 12、32、33、35 脚在 Windows 中成为 PWM 输出。 | 禁用 | Windows 程序要用 PWM 时。需要 ACPI 和 rkpwm 驱动。 |
 
 ### 启动维护管理器
 

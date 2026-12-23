@@ -91,6 +91,8 @@
 [PcdsFixedAtBuild, PcdsPatchableInModule, PcdsDynamic, PcdsDynamicEx]
   gRk356xTokenSpaceGuid.PcdPlatformResetDelay|0|UINT32|0x00004000
   gRk356xTokenSpaceGuid.PcdSystemTableMode|0|UINT32|0x00004001
+  # Modern Standby: LOW_POWER_S0_IDLE_CAPABLE in the FADT (PlatformAcpiDxe)
+  gRk356xTokenSpaceGuid.PcdModernStandby|1|UINT8|0x00004021
   gRk356xTokenSpaceGuid.PcdCpuClock|2|UINT32|0x00004002
   gRk356xTokenSpaceGuid.PcdCustomCpuClock|816|UINT32|0x00004003
   # The highest CPU rate in MHz that CpuClock = Max uses, 0 for no limit.

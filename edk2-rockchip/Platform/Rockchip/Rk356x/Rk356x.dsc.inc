@@ -420,6 +420,7 @@
   # ConfigDxe
   #
   gRk356xTokenSpaceGuid.PcdSystemTableMode|L"SystemTableMode"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdSystemTableModeDefault
+  gRk356xTokenSpaceGuid.PcdModernStandby|L"ModernStandby"|gConfigDxeFormSetGuid|0x0|1
   gRk356xTokenSpaceGuid.PcdCpuClock|L"CpuClock"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdCpuClockDefault
   gRk356xTokenSpaceGuid.PcdCustomCpuClock|L"CustomCpuClock"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdCustomCpuClockDefault
   gRk356xTokenSpaceGuid.PcdFdtForceGop|L"FdtForceGop"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdFdtForceGopDefault

@@ -31,10 +31,11 @@ STATIC CONST EFI_GUID mAcpiTableFile = {
 
 /*
  * Called for each table in the board's ACPI table file before it is
- * installed. The WDAT needs work: the watchdog block prepared and the
- * table's scratch addresses filled in (Watchdog.c); it is dropped if that
- * fails. Boards whose table file has no WDAT never get here with one. The
- * 40-pin header's SSDTs follow their setup options (Pin40.c).
+ * installed. The WDAT: the watchdog block prepared and the table's scratch
+ * addresses filled in (Watchdog.c); it is dropped if that fails. Boards whose
+ * table file has no WDAT never get here with one. The FADT: without the S0
+ * idle flag when Modern Standby is off in setup; AcpiTableDxe makes the
+ * checksum. The 40-pin header's SSDTs follow their setup options (Pin40.c).
  */
 STATIC
 BOOLEAN
@@ -45,6 +46,13 @@ PlatformAcpiCheckTable (
 {
   if (AcpiHeader->Signature == EFI_ACPI_3_0_WATCHDOG_ACTION_TABLE_SIGNATURE) {
     return WatchdogPrepareWdat (AcpiHeader);
+  }
+
+  if ((AcpiHeader->Signature == EFI_ACPI_6_0_FIXED_ACPI_DESCRIPTION_TABLE_SIGNATURE) &&
+      (AcpiHeader->Length >= sizeof (EFI_ACPI_6_0_FIXED_ACPI_DESCRIPTION_TABLE)) &&
+      (PcdGet8 (PcdModernStandby) == 0)) {
+    ((EFI_ACPI_6_0_FIXED_ACPI_DESCRIPTION_TABLE *)AcpiHeader)->Flags &=
+      ~(UINT32)EFI_ACPI_6_0_LOW_POWER_S0_IDLE_CAPABLE;
   }
 
   return Pin40CheckTable (AcpiHeader);

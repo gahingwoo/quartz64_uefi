@@ -34,7 +34,7 @@ If the board shows the menu but Windows or Linux no longer starts, use **Reset A
 
 ## The options
 
-For Windows change two things first: **System Table Selection** to **ACPI** (or **ACPI + Devicetree** if you also start Linux), and **CPU Clock** to **Custom** with 1416 MHz.
+For Windows change two things first: **System Table Selection** to **ACPI** (or **ACPI + Devicetree** if you also start Linux), and **Limit for Max (MHz)** to 1416 if the board has no heatsink. Maskrom Studio sets both when it installs Windows.
 
 Names and defaults in these tables come from the menu's source, and CI checks them. Your firmware may be older and lack some options.
 
@@ -58,8 +58,10 @@ Names and defaults in these tables come from the menu's source, and CI checks th
 | Option | What it does | Default | When to change it |
 |---|---|---|---|
 | **System Table Selection**<br>系统配置表模式 | How the hardware is described to the system: Windows needs **ACPI** or **ACPI + Devicetree**, Linux uses **Devicetree**. | Devicetree | Before you install Windows: **ACPI**, or **ACPI + Devicetree** if you also start Linux. |
-| **CPU Clock**<br>CPU 频率 | The CPU clock the firmware sets. Windows keeps it, Linux sets its own. | Max | For Windows: **Custom**, and 1416 below. **Max** gets too hot without a fan. |
-| **CPU Clock Rate (MHz)**<br>CPU 频率 (MHz) | The clock used by **Custom**. | 816 | 1416 for Windows. |
+| **Modern Standby**<br>现代待机 | Tells Windows that the board can idle with the screen off, so Windows offers Modern Standby. | Enabled | **Disabled** if the board does not come back after Windows was idle. |
+| **CPU Clock**<br>CPU 频率 | The CPU clock the firmware sets. Windows keeps it, Linux sets its own. | Max | For Windows leave it at **Max** and set **Limit for Max (MHz)** below. |
+| **Limit for Max (MHz)**<br>选最高时的频率 (MHz) | The highest clock that **Max** uses. Low, Default and Custom are not affected. | No limit | For Windows on a board without a heatsink: 1416. At a higher clock it can get too hot and restart. |
+| **CPU Clock Rate (MHz)**<br>CPU 频率 (MHz) | The clock used by **Custom**. | 816 | You want one fixed clock. |
 | **Boot Timeout (seconds)**<br>启动等待时间（秒） | How long the start screen waits for a key. 0 does not wait, 65535 waits for ever. | 5 | You miss the moment to enter the menu, or want a faster start. With 0 you can hardly enter the menu. |
 | **Default Boot**<br>默认启动 | What starts when you press nothing: the first boot entry, or Armbian with its own U-Boot. | UEFI Boot Order | You use Armbian and want its overlays (`armbianEnv.txt`) to work: **Armbian (U-Boot)**. |
 
@@ -80,6 +82,14 @@ Names and defaults in these tables come from the menu's source, and CI checks th
 | **Output**<br>输出 | Which screen the firmware uses. It drives one at a time. | Auto (DSI, then HDMI) | The DSI screen is attached but you want the menu on HDMI: **HDMI**. The DSI screen then stays dark. |
 | **DSI Screen Brightness**<br>DSI 屏幕亮度 | The brightness of the DSI screen at start, 1 to 254. | 128 | The screen is too bright or too dark before the system starts. |
 | **Screen Mode**<br>屏幕方向 | How boot menus such as GRUB and Ventoy appear on the DSI screen. The firmware's menu does not change. | Landscape (turned) | You hold the board upright and want those menus upright: **Portrait (native)**. |
+
+### RK356x Platform Configuration > 40-pin header
+
+| Option | What it does | Default | When to change it |
+|---|---|---|---|
+| **40-pin UART (experimental)**<br>40针 UART（实验性） | Pins 8 and 10 of the 40-pin header become a serial port in Windows. | Disabled | Your Windows program needs that port. It needs ACPI and the rk3xuart driver. |
+| **40-pin GPIO/I2C/SPI for apps (experimental)**<br>40针 GPIO/I2C/SPI 供应用使用（实验性） | Windows programs can use the GPIO, I2C and SPI pins of the 40-pin header. | Disabled | Your Windows program needs those pins. It needs ACPI. |
+| **40-pin PWM (experimental)**<br>40针 PWM（实验性） | Pins 12, 32, 33 and 35 of the 40-pin header become PWM outputs in Windows. | Disabled | Your Windows program needs PWM. It needs ACPI and the rkpwm driver. |
 
 ### Boot Maintenance Manager
 

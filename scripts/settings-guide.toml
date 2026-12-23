@@ -234,14 +234,44 @@ when_zh = "安装 Windows 之前改成 **ACPI**；还要用 Linux 时改成 **AC
 [text."CpuClock.Clock"]
 what_en = "The CPU clock the firmware sets. Windows keeps it, Linux sets its own."
 what_zh = "固件设定的 CPU 频率。Windows 一直用它，Linux 会自己设定。"
-when_en = "For Windows: **Custom**, and 1416 below. **Max** gets too hot without a fan."
-when_zh = "用 Windows 时选**自定义**，并在下一项选 1416。没有风扇时**最高**会太热。"
+when_en = "For Windows leave it at **Max** and set **Limit for Max (MHz)** below."
+when_zh = "用 Windows 时保持**最高**，并设置下一项**选最高时的频率 (MHz)**。"
+
+[text."CpuClockLimit.Clock"]
+what_en = "The highest clock that **Max** uses. Low, Default and Custom are not affected."
+what_zh = "选**最高**时使用的频率，对其他几项没有影响。"
+when_en = "For Windows on a board without a heatsink: 1416. At a higher clock it can get too hot and restart."
+when_zh = "没有散热片的板子用 Windows 时选 1416。频率更高时可能过热重启。"
+
+[text."ModernStandby.State"]
+what_en = "Tells Windows that the board can idle with the screen off, so Windows offers Modern Standby."
+what_zh = "告诉 Windows 这块板子可以关屏空闲，Windows 因此使用现代待机。"
+when_en = "**Disabled** if the board does not come back after Windows was idle."
+when_zh = "Windows 空闲后板子没有恢复时，改成**禁用**。"
+
+[text."Pin40Uart.State"]
+what_en = "Pins 8 and 10 of the 40-pin header become a serial port in Windows."
+what_zh = "40 针排针的 8、10 脚在 Windows 中成为串口。"
+when_en = "Your Windows program needs that port. It needs ACPI and the rk3xuart driver."
+when_zh = "Windows 程序要用这个串口时。需要 ACPI 和 rk3xuart 驱动。"
+
+[text."Pin40RhProxy.State"]
+what_en = "Windows programs can use the GPIO, I2C and SPI pins of the 40-pin header."
+what_zh = "Windows 程序可以使用 40 针排针上的 GPIO、I2C 和 SPI。"
+when_en = "Your Windows program needs those pins. It needs ACPI."
+when_zh = "Windows 程序要用这些引脚时。需要 ACPI。"
+
+[text."Pin40Pwm.State"]
+what_en = "Pins 12, 32, 33 and 35 of the 40-pin header become PWM outputs in Windows."
+what_zh = "40 针排针的 12、32、33、35 脚在 Windows 中成为 PWM 输出。"
+when_en = "Your Windows program needs PWM. It needs ACPI and the rkpwm driver."
+when_zh = "Windows 程序要用 PWM 时。需要 ACPI 和 rkpwm 驱动。"
 
 [text."CustomCpuClock.Clock"]
 what_en = "The clock used by **Custom**."
 what_zh = "选**自定义**时使用的频率。"
-when_en = "1416 for Windows."
-when_zh = "用 Windows 时选 1416。"
+when_en = "You want one fixed clock."
+when_zh = "想固定一个频率时。"
 
 [text."Timeout.Seconds"]
 what_en = "How long the start screen waits for a key. 0 does not wait, 65535 waits for ever."

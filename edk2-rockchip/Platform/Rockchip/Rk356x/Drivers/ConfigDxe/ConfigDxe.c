@@ -376,6 +376,7 @@ SetupVariables (
   }
 #endif
 
+  SetupUint8Variable (L"ModernStandby", PcdModernStandby);
   SetupUint8Variable (L"FdtForceGop", PcdFdtForceGop);
   SetupUint8Variable (L"FdtSupportOverrides", PcdFdtSupportOverrides);
   SetupUint8Variable (L"FdtOverrideFixup", PcdFdtOverrideFixup);

@@ -62,6 +62,8 @@
 #string STR_SYSCONFIG_FAN_PROMPT   #language en-US "Enable FAN Power"
 #string STR_SYSCONFIG_FAN_HELP     #language en-US "Turn on the power of the fan connector."
 
+#string STR_MODERN_STANDBY_PROMPT     #language en-US "Modern Standby"
+#string STR_MODERN_STANDBY_HELP       #language en-US "Enabled - Windows is told that the board can idle in S0 with the screen off, and uses Modern Standby.\n\nDisabled - Windows is not offered any sleep state; when idle it only turns the screen off. Only in ACPI mode."
 #string STR_ENABLED      #language en-US "Enabled"
 #string STR_DISABLED     #language en-US "Disabled"
 
@@ -197,6 +199,8 @@
 #string STR_SYSCONFIG_FAN_PROMPT   #language zh-Hans "\wide打开风扇电源\narrow"
 #string STR_SYSCONFIG_FAN_HELP     #language zh-Hans "\wide打开风扇接口的电源。\narrow"
 
+#string STR_MODERN_STANDBY_PROMPT     #language zh-Hans "\wide现代待机\narrow"
+#string STR_MODERN_STANDBY_HELP       #language zh-Hans "\wide启用\narrow - \wide固件表示支持\narrow S0 \wide空闲，\narrowWindows \wide使用现代待机。\narrow\n\n\wide禁用\narrow - \wide不向\narrow Windows \wide提供任何待机状态，空闲时只关闭屏幕。仅在\narrow ACPI \wide模式下生效。\narrow"
 #string STR_ENABLED      #language zh-Hans "\wide启用\narrow"
 #string STR_DISABLED     #language zh-Hans "\wide禁用\narrow"
 
