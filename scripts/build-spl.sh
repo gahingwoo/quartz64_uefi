@@ -74,6 +74,12 @@ make "${MAKE_ARGS[@]}" -j"$(nproc)" spl/u-boot-spl.bin tools >> "$LOG" 2>&1 \
 
 SPL="$WORK/build/spl/u-boot-spl.bin"
 grep -qa 'ArmbianOnce/1' "$SPL" || die "the SPL has no ArmbianOnce/1 tag"
+# The Recovery key: the way back to the boot ROM is in the SPL, and what calls
+# it. Without ROCKCHIP_BROM_HELPER it would build and do nothing.
+grep -qa 'RecoveryKey/1' "$SPL" || die "the SPL has no RecoveryKey/1 text"
+for sym in rockchip_spl_dnl_key longjmp; do
+	grep -qw "$sym" "$WORK/build/spl/u-boot-spl.sym" || die "$sym is not in the SPL"
+done
 cp "$SPL" "$OUTDIR/u-boot-spl.bin"
 cp "$WORK/build/tools/mkimage" "$OUTDIR/mkimage"
 cp "$WORK/build/.config" "$OUTDIR/spl.config"
