@@ -76,12 +76,19 @@ PlatformShowOverheatNotice (
   );
 
 /**
-  Start the USB disk mode when an installer has left a request for it
-  (UsbDiskAuto.c).  Does not return then; otherwise nothing has changed.
+  What the start list (SystemPickerLib) has to know about this board
+  (Systems.c).  In BeforeConsole.
 **/
 VOID
-PlatformUsbDiskAuto (
+PlatformSystemsInit (
   VOID
   );
 
-
+/**
+  SystemPickerFindSystems, after "Default Boot" of an older firmware is taken
+  over (Systems.c).  Once the disks are connected.
+**/
+VOID
+PlatformSystemsFind (
+  VOID
+  );

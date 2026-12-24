@@ -33,6 +33,7 @@
   ArmPkg/ArmPkg.dec
   ArmPlatformPkg/ArmPlatformPkg.dec
   EmbeddedPkg/EmbeddedPkg.dec
+  ExtrasPkg/ExtrasPkg.dec
   MdeModulePkg/MdeModulePkg.dec
   MdePkg/MdePkg.dec
   Platform/Rockchip/Rk356x/Rk356x.dec
@@ -66,11 +67,11 @@
 [Protocols]
 
 [FixedPcd]
+  gExtrasPkgTokenSpaceGuid.PcdSystemPickerTimeout
   gRk356xTokenSpaceGuid.PcdFanGpioBank
   gRk356xTokenSpaceGuid.PcdFanGpioPin
   gRk356xTokenSpaceGuid.PcdFanGpioActiveHigh
   gRk356xTokenSpaceGuid.PcdDisplayPageEnabled
-  gRk356xTokenSpaceGuid.PcdArmbianOnceEnable
   gRk356xTokenSpaceGuid.PcdSystemTableModeDefault
   gRk356xTokenSpaceGuid.PcdCpuClockDefault
   gRk356xTokenSpaceGuid.PcdCustomCpuClockDefault
@@ -83,7 +84,6 @@
   gRk356xTokenSpaceGuid.PcdDisplayOutputDefault
   gRk356xTokenSpaceGuid.PcdDsiPanelBrightnessDefault
   gRk356xTokenSpaceGuid.PcdDsiScreenModeDefault
-  gRk356xTokenSpaceGuid.PcdDefaultBootDefault
   gRk356xTokenSpaceGuid.PcdBootTimeoutDefault
   gRk356xTokenSpaceGuid.PcdPin40Supported
   gRk356xTokenSpaceGuid.PcdCpuClockLimitEnabled
@@ -91,6 +91,7 @@
 
 [FeaturePcd]
   gRk356xTokenSpaceGuid.PcdGpuAcpiPowerOn
+  gRk356xTokenSpaceGuid.PcdSystemPickerEnable
 
 [Pcd]
   gRk356xTokenSpaceGuid.PcdSystemTableMode
@@ -108,7 +109,6 @@
   gRk356xTokenSpaceGuid.PcdDisplayOutput
   gRk356xTokenSpaceGuid.PcdDsiPanelBrightness
   gRk356xTokenSpaceGuid.PcdDsiScreenMode
-  gRk356xTokenSpaceGuid.PcdDefaultBoot
   gRk356xTokenSpaceGuid.PcdPin40Pwm
   gRk356xTokenSpaceGuid.PcdPin40RhProxy
   gRk356xTokenSpaceGuid.PcdPin40Uart

@@ -127,7 +127,7 @@ DiskWriteVerify (
 /**
   TRUE if the SPL left the failure record: the last request was taken but
   its U-Boot did not load.  The record is cleared, so asking again works.
-  Without this, Default Boot = Armbian (U-Boot) with a broken slot would
+  Without this, Default System = Armbian (U-Boot) with a broken slot would
   restart the board for ever.
 **/
 STATIC

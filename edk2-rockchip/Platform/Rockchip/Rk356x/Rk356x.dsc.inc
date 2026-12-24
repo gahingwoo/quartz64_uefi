@@ -322,7 +322,10 @@
   UefiBootManagerLib|MdeModulePkg/Library/UefiBootManagerLib/UefiBootManagerLib.inf
   BootLogoLib|MdeModulePkg/Library/BootLogoLib/BootLogoLib.inf
   PlatformBootManagerLib|Platform/Rockchip/Rk356x/Library/PlatformBootManagerLib/PlatformBootManagerLib.inf
-  BootEntryLib|Silicon/Rockchip/Rk356x/Library/BootEntryLib/BootEntryLib.inf
+  ArmbianOnceLib|Silicon/Rockchip/Rk356x/Library/ArmbianOnceLib/ArmbianOnceLib.inf
+  BootEntryLib|ExtrasPkg/Library/BootEntryLib/BootEntryLib.inf
+  SystemListLib|ExtrasPkg/Library/SystemListLib/SystemListLib.inf
+  SystemPickerLib|ExtrasPkg/Library/SystemPickerLib/SystemPickerLib.inf
   CustomizedDisplayLib|MdeModulePkg/Library/CustomizedDisplayLib/CustomizedDisplayLib.inf
   FileExplorerLib|MdeModulePkg/Library/FileExplorerLib/FileExplorerLib.inf
   AcpiLib|EmbeddedPkg/Library/AcpiLib/AcpiLib.inf
@@ -407,7 +410,6 @@
   gRk356xTokenSpaceGuid.PcdDisplayOutputDefault|0
   gRk356xTokenSpaceGuid.PcdDsiPanelBrightnessDefault|128
   gRk356xTokenSpaceGuid.PcdDsiScreenModeDefault|0
-  gRk356xTokenSpaceGuid.PcdDefaultBootDefault|0
   gRk356xTokenSpaceGuid.PcdBootTimeoutDefault|5
   gRk356xTokenSpaceGuid.PcdAcpiGpuDefault|1
 
@@ -433,7 +435,6 @@
   gRk356xTokenSpaceGuid.PcdDisplayOutput|L"DisplayOutput"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdDisplayOutputDefault
   gRk356xTokenSpaceGuid.PcdDsiPanelBrightness|L"DsiPanelBrightness"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdDsiPanelBrightnessDefault
   gRk356xTokenSpaceGuid.PcdDsiScreenMode|L"DsiScreenMode"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdDsiScreenModeDefault
-  gRk356xTokenSpaceGuid.PcdDefaultBoot|L"DefaultBoot"|gConfigDxeFormSetGuid|0x0|gRk356xTokenSpaceGuid.PcdDefaultBootDefault
   gRk356xTokenSpaceGuid.PcdPin40Uart|L"Pin40Uart"|gConfigDxeFormSetGuid|0x0|0
   gRk356xTokenSpaceGuid.PcdPin40RhProxy|L"Pin40RhProxy"|gConfigDxeFormSetGuid|0x0|0
   gRk356xTokenSpaceGuid.PcdPin40Pwm|L"Pin40Pwm"|gConfigDxeFormSetGuid|0x0|0
@@ -446,6 +447,7 @@
 
 [PcdsDynamicDefault.common]
   gRk356xTokenSpaceGuid.PcdDisplayScanoutBase|0
+  gRk356xTokenSpaceGuid.PcdAcpiGpuHideOnce|FALSE
   gRk356xTokenSpaceGuid.PcdDisplayScanoutWidth|0
   gRk356xTokenSpaceGuid.PcdDisplayScanoutHeight|0
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageVariableBase64|0

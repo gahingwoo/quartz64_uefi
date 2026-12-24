@@ -10,6 +10,7 @@
 
 #include <Uefi.h>
 
+#include <Guid/BootSettingsFormSet.h>
 #include <Library/AcpiLib.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/DebugLib.h>
@@ -294,6 +295,27 @@ SetupPathVariable (
   }
 }
 
+/*
+ * A setting of the page Boot Settings, which has no PCD.
+ */
+STATIC VOID
+SetupBootSetting (
+  IN CHAR16  *Name,
+  IN UINT8   Default
+  )
+{
+  UINTN  Size;
+  UINT8  Var8;
+
+  Size = sizeof (Var8);
+  if (gRT->GetVariable (Name, &gConfigDxeFormSetGuid, NULL, &Size, &Var8) == EFI_NOT_FOUND) {
+    gRT->SetVariable (Name, &gConfigDxeFormSetGuid,
+           EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS |
+           EFI_VARIABLE_RUNTIME_ACCESS,
+           sizeof (Default), &Default);
+  }
+}
+
 STATIC EFI_STATUS
 SetupVariables (
   VOID
@@ -420,13 +442,15 @@ SetupVariables (
   SetupUint8Variable (L"FdtDsiTouch", PcdFdtDsiTouch);
 #endif
 
-#if FixedPcdGetBool (PcdArmbianOnceEnable)
-  //
-  // Not in the NV store of an older image: created with the default, the
-  // UEFI boot order.
-  //
-  SetupUint8Variable (L"DefaultBoot", PcdDefaultBoot);
-#endif
+  if (FeaturePcdGet (PcdSystemPickerEnable)) {
+    //
+    // For the page Boot Settings.  Not DefaultBootOs: that it is not there
+    // tells the boot manager to take over "Default Boot" of an older firmware
+    // (PlatformBootManagerLib, Systems.c), and it creates it.
+    //
+    SetupBootSetting (L"OsPickerTimeout", FixedPcdGet8 (PcdSystemPickerTimeout));
+    SetupBootSetting (BOOT_STYLE_VARIABLE, BOOT_STYLE_QUICK);
+  }
 
 #if FixedPcdGetBool (PcdPin40Supported)
   SetupUint8Variable (L"Pin40Uart", PcdPin40Uart);

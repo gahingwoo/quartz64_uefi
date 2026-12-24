@@ -10,6 +10,7 @@
  **/
 
 #include <Guid/HiiPlatformSetupFormset.h>
+#include <Guid/BootSettingsFormSet.h>
 #include <Guid/GlobalVariable.h>
 #include "ConfigDxeFormSetGuid.h"
 #include <ConfigVars.h>
@@ -124,13 +125,24 @@ formset
       name  = Timeout,
       guid  = EFI_GLOBAL_VARIABLE;
 
-#if FixedPcdGetBool (PcdArmbianOnceEnable)
+#if FeaturePcdGet (PcdSystemPickerEnable)
     //
-    // Default Boot: PlatformBootManagerLib reads it
+    // Set on the page Boot Settings (SystemPickerLib), here for tools that
+    // write settings (scripts/features.py)
     //
-    efivarstore DEFAULT_BOOT_VARSTORE_DATA,
+    efivarstore UINT8,
       attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
-      name  = DefaultBoot,
+      name  = DefaultBootOs,
+      guid  = CONFIGDXE_FORM_SET_GUID;
+
+    efivarstore UINT8,
+      attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
+      name  = OsPickerTimeout,
+      guid  = CONFIGDXE_FORM_SET_GUID;
+
+    efivarstore UINT8,
+      attribute = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,
+      name  = BootStyle,
       guid  = CONFIGDXE_FORM_SET_GUID;
 #endif
 
@@ -312,15 +324,15 @@ formset
             default = FixedPcdGet16 (PcdBootTimeoutDefault),
         endnumeric;
 
-#if FixedPcdGetBool (PcdArmbianOnceEnable)
-        oneof varid = DefaultBoot.Value,
-            prompt      = STRING_TOKEN(STR_DEFAULT_BOOT_PROMPT),
-            help        = STRING_TOKEN(STR_DEFAULT_BOOT_HELP),
-            flags       = NUMERIC_SIZE_1,
-            default     = FixedPcdGet8 (PcdDefaultBootDefault),
-            option text = STRING_TOKEN(STR_DEFAULT_BOOT_UEFI), value = DEFAULT_BOOT_UEFI, flags = 0;
-            option text = STRING_TOKEN(STR_DEFAULT_BOOT_ARMBIAN), value = DEFAULT_BOOT_ARMBIAN, flags = 0;
-        endoneof;
+#if FeaturePcdGet (PcdSystemPickerEnable)
+        //
+        // The default system and the start list (SystemPickerLib)
+        //
+        goto formsetguid = BOOT_SETTINGS_FORMSET_GUID,
+            formid   = BOOT_SETTINGS_FORM_ID,
+            question = 0x0,
+            prompt   = STRING_TOKEN(STR_BOOT_SETTINGS_PROMPT),
+            help     = STRING_TOKEN(STR_BOOT_SETTINGS_HELP);
 #endif
     endform;
 

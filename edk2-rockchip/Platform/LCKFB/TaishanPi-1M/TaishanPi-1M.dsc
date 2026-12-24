@@ -96,6 +96,11 @@
   #
   gRk356xTokenSpaceGuid.PcdGpuAcpiPowerOn|TRUE
 
+  #
+  # The start list, and Boot Settings with the default system
+  #
+  gRk356xTokenSpaceGuid.PcdSystemPickerEnable|TRUE
+
 [PcdsFixedAtBuild.common]
   #
   # Platform identification

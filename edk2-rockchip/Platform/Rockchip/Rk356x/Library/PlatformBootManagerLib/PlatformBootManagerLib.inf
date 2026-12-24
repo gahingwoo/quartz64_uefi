@@ -30,7 +30,8 @@
   BootProgress.h
   PlatformBmStrings.uni
   OverheatNotice.c
-  UsbDiskAuto.c
+  ProjectLink.h
+  Systems.c
 
 [Packages]
   ArmPkg/ArmPkg.dec
@@ -43,6 +44,7 @@
   ExtrasPkg/ExtrasPkg.dec
 
 [LibraryClasses]
+  ArmbianOnceLib
   BaseLib
   BaseMemoryLib
   BootEntryLib
@@ -58,6 +60,7 @@
   PcdLib
   PrintLib
   SerialPortLib
+  SystemPickerLib
   UefiBootManagerLib
   UefiBootServicesTableLib
   UefiLib
@@ -73,9 +76,17 @@
   gEfiMdePkgTokenSpaceGuid.PcdDefaultTerminalType
   gRk356xTokenSpaceGuid.PcdTsadcTshutTemp
   gRk356xTokenSpaceGuid.PcdArmbianOnceEnable
+  gRk356xTokenSpaceGuid.PcdMshcDxeBaseAddress
+  gRk356xTokenSpaceGuid.PcdPlatformName
+
+[FeaturePcd]
+  gRk356xTokenSpaceGuid.PcdGpuAcpiPowerOn
+  gRk356xTokenSpaceGuid.PcdSystemPickerEnable
 
 [Pcd]
-  gRk356xTokenSpaceGuid.PcdDefaultBoot
+  gRk356xTokenSpaceGuid.PcdAcpiGpu
+  gRk356xTokenSpaceGuid.PcdAcpiGpuHideOnce
+  gRk356xTokenSpaceGuid.PcdSystemTableMode
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut
   gEfiMdeModulePkgTokenSpaceGuid.PcdBootDiscoveryPolicy
   gEfiMdeModulePkgTokenSpaceGuid.PcdEmuVariableNvModeEnable
@@ -96,12 +107,11 @@
   gRockchipMaskromResetFileGuid
   gRockchipFullResetFileGuid
   gRockchipArmbianOnceFileGuid
+  gConfigDxeFormSetGuid
   gRk356xTokenSpaceGuid
   gEfiGlobalVariableGuid
 
 [Protocols]
-  gEfiBlockIoProtocolGuid
-  gExtrasUsbDiskAutoProtocolGuid
   gEfiAbsolutePointerProtocolGuid
   gEfiSimpleTextInProtocolGuid
   gEfiSimpleTextOutProtocolGuid

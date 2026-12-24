@@ -54,6 +54,8 @@
 
 [Guids]
   gEfiEndOfDxeEventGroupGuid
+  gEfiAcpi20TableGuid
+  gEfiEventExitBootServicesGuid
   gEfiEventReadyToBootGuid
 
 [Protocols]
@@ -66,6 +68,7 @@
   gRk356xTokenSpaceGuid.PcdPin40RhProxy
   gRk356xTokenSpaceGuid.PcdPin40Uart
   gRk356xTokenSpaceGuid.PcdAcpiGpu
+  gRk356xTokenSpaceGuid.PcdAcpiGpuHideOnce
   gRk356xTokenSpaceGuid.PcdSystemTableMode
   gRk356xTokenSpaceGuid.PcdModernStandby
 

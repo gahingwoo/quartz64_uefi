@@ -22,16 +22,17 @@
   ArmbianOnce.c
 
 [Packages]
+  ExtrasPkg/ExtrasPkg.dec
   MdeModulePkg/MdeModulePkg.dec
   MdePkg/MdePkg.dec
   Silicon/Rockchip/Rk356x/Rk356x.dec
 
 [LibraryClasses]
+  ArmbianOnceLib
   BaseLib
   BaseMemoryLib
   BootEntryLib
   DevicePathLib
-  FdtLib
   MemoryAllocationLib
   PrintLib
   UefiApplicationEntryPoint
@@ -45,9 +46,5 @@
 [Protocols]
   gEfiBlockIoProtocolGuid
   gEfiDiskIoProtocolGuid
-  gEdkiiNonDiscoverableDeviceProtocolGuid
   gEfiPartitionInfoProtocolGuid
   gEfiSimpleFileSystemProtocolGuid
-
-[FixedPcd]
-  gRk356xTokenSpaceGuid.PcdEmmcDxeBaseAddress

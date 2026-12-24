@@ -664,6 +664,10 @@ PlatformShowOverheatNotice (
   UINTN                            Tick;
   EFI_INPUT_KEY                    Key;
 
+  if (FixedPcdGet32 (PcdTsadcTshutTemp) == 0) {
+    return;                              // never armed on this board
+  }
+
   RstSt = OverheatReadResetCause ();
   Test  = OverheatTestRequested ();
   if (((RstSt & GLB_RST_ST_TSADC) == 0) && !Test) {

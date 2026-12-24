@@ -16,6 +16,7 @@
 #include <Library/UefiBootServicesTableLib.h>
 #include <Library/UefiLib.h>
 #include <Library/AcpiLib.h>
+#include <Library/BaseMemoryLib.h>
 #include <Library/PcdLib.h>
 #include <ConfigVars.h>
 
@@ -107,6 +108,58 @@ GpuReadyToBoot (
   }
 }
 
+/*
+ * "Windows ..., no graphics driver, once" in the start list
+ * (PcdAcpiGpuHideOnce): the same, in the table that is installed, when the
+ * system takes over. Not earlier: a start that fails has changed nothing.
+ */
+STATIC
+VOID
+EFIAPI
+GpuExitBootServices (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
+  )
+{
+  EFI_ACPI_6_3_ROOT_SYSTEM_DESCRIPTION_POINTER  *Rsdp;
+  EFI_ACPI_6_3_FIXED_ACPI_DESCRIPTION_TABLE     *Fadt;
+  EFI_ACPI_DESCRIPTION_HEADER                   *Xsdt;
+  EFI_ACPI_DESCRIPTION_HEADER                   *Dsdt;
+  UINTN                                         Index;
+  UINTN                                         Count;
+
+  if (!PcdGetBool (PcdAcpiGpuHideOnce)) {
+    return;
+  }
+
+  Rsdp = NULL;
+  for (Index = 0; Index < gST->NumberOfTableEntries; Index++) {
+    if (CompareGuid (&gST->ConfigurationTable[Index].VendorGuid, &gEfiAcpi20TableGuid)) {
+      Rsdp = gST->ConfigurationTable[Index].VendorTable;
+    }
+  }
+
+  if ((Rsdp == NULL) || (Rsdp->XsdtAddress == 0)) {
+    return;
+  }
+
+  Dsdt  = NULL;
+  Xsdt  = (EFI_ACPI_DESCRIPTION_HEADER *)(UINTN)Rsdp->XsdtAddress;
+  Count = (Xsdt->Length - sizeof (*Xsdt)) / sizeof (UINT64);
+  for (Index = 0; Index < Count; Index++) {
+    Fadt = (VOID *)(UINTN)ReadUnaligned64 ((UINT64 *)(Xsdt + 1) + Index);
+    if (Fadt->Header.Signature == EFI_ACPI_6_3_FIXED_ACPI_DESCRIPTION_TABLE_SIGNATURE) {
+      Dsdt = (EFI_ACPI_DESCRIPTION_HEADER *)(UINTN)((ReadUnaligned64 (&Fadt->XDsdt) != 0) ? ReadUnaligned64 (&Fadt->XDsdt) : Fadt->Dsdt);
+    }
+  }
+
+  if ((Dsdt != NULL) && AcpiHideDevice ((UINT8 *)Dsdt, Dsdt->Length, "GPU0")) {
+    Dsdt->Checksum = 0;
+    Dsdt->Checksum = CalculateCheckSum8 ((UINT8 *)Dsdt, Dsdt->Length);
+    DEBUG ((DEBUG_INFO, "Windows graphics driver off for this start: GPU0 hidden\n"));
+  }
+}
+
 EFI_STATUS
 EFIAPI
 PlatformAcpiDriverEntryPoint (
@@ -131,6 +184,8 @@ PlatformAcpiDriverEntryPoint (
                         &gEfiEndOfDxeEventGroupGuid, &Event);
     gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, GpuReadyToBoot, NULL,
                         &gEfiEventReadyToBootGuid, &Event);
+    gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, GpuExitBootServices, NULL,
+                        &gEfiEventExitBootServicesGuid, &Event);
   }
 
   Pin40Init ();

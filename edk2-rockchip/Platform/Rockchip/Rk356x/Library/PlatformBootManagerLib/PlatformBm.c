@@ -14,13 +14,14 @@
 **/
 
 #include <IndustryStandard/Pci22.h>
+#include <Library/BootEntryLib.h>
 #include <Library/BootLogoLib.h>
 #include <Library/CapsuleLib.h>
 #include <Library/DevicePathLib.h>
 #include <Library/HiiLib.h>
 #include <Library/HobLib.h>
 #include <Library/PcdLib.h>
-#include <Library/BootEntryLib.h>
+#include <Library/SystemPickerLib.h>
 #include <Library/UefiBootManagerLib.h>
 #include <Library/UefiLib.h>
 #include <Library/UefiRuntimeServicesTableLib.h>
@@ -814,229 +815,6 @@ GetPlatformOptions (
 }
 
 STATIC
-BOOLEAN
-IsFvFileOption (
-  IN EFI_BOOT_MANAGER_LOAD_OPTION  *Option,
-  IN CONST EFI_GUID                *FileGuid
-  )
-{
-  EFI_DEVICE_PATH_PROTOCOL  *Node;
-  CONST EFI_GUID            *Guid;
-
-  for (Node = Option->FilePath; !IsDevicePathEnd (Node); Node = NextDevicePathNode (Node)) {
-    Guid = EfiGetNameGuidFromFwVolDevicePathNode ((CONST MEDIA_FW_VOL_FILEPATH_DEVICE_PATH *)Node);
-    if ((Guid != NULL) && CompareGuid (Guid, FileGuid)) {
-      return TRUE;
-    }
-  }
-
-  return FALSE;
-}
-
-//
-// Set while PlatformRegisterArmbianOnce has put "Armbian (U-Boot)" first in
-// BootOrder for Default Boot = Armbian (U-Boot).
-//
-#define ARMBIAN_ONCE_FIRST_VARIABLE  L"ArmbianOnceFirst"
-
-//
-// How long PlatformHasUBootSystem () waits for a slow disk: 3 s.
-//
-#define ARMBIAN_WAIT_STEP   (100 * 1000)
-#define ARMBIAN_WAIT_TRIES  30
-
-/**
-  How many disks and partitions there are.
-**/
-STATIC
-UINTN
-PlatformBlockIoCount (
-  VOID
-  )
-{
-  EFI_HANDLE  *Handles;
-  UINTN       Count;
-
-  if (EFI_ERROR (gBS->LocateHandleBuffer (ByProtocol, &gEfiBlockIoProtocolGuid, NULL, &Count, &Handles))) {
-    return 0;
-  }
-
-  FreePool (Handles);
-  return Count;
-}
-
-/**
-  Is there a system Armbian's U-Boot can start on any disk?  With a second
-  look when not all disks were connected, and, with Armbian as the default,
-  for a USB disk that needs some time after power on.
-**/
-STATIC
-BOOLEAN
-PlatformHasUBootSystem (
-  VOID
-  )
-{
-  UINTN  Tries;
-  UINTN  Count;
-  UINTN  Before;
-
-  if (BootEntryUBootSystemIsHere ()) {
-    return TRUE;
-  }
-
-  if (PcdGet32 (PcdBootDiscoveryPolicy) != BDP_CONNECT_ALL) {
-    EfiBootManagerConnectAll ();
-    if (BootEntryUBootSystemIsHere ()) {
-      return TRUE;
-    }
-  }
-
-  if (PcdGet8 (PcdDefaultBoot) != DEFAULT_BOOT_ARMBIAN) {
-    return FALSE;
-  }
-
-  DEBUG ((DEBUG_INFO, "%a: no system for U-Boot, waiting for a slow disk\n", __func__));
-  Before = PlatformBlockIoCount ();
-  for (Tries = 0; Tries < ARMBIAN_WAIT_TRIES; Tries++) {
-    gBS->Stall (ARMBIAN_WAIT_STEP);
-    Count = PlatformBlockIoCount ();
-    if ((Count != Before) && BootEntryUBootSystemIsHere ()) {
-      return TRUE;
-    }
-
-    Before = Count;
-  }
-
-  return FALSE;
-}
-
-/**
-  "Armbian (U-Boot)" (Applications/ArmbianOnce): the next boot runs
-  Armbian's own U-Boot, once.  An active option, so it can be moved in
-  Change Boot Order; added at the end of BootOrder.  With Platform
-  Configuration > Default Boot = Armbian (U-Boot) it is kept first, so it
-  starts when the boot timeout runs out (Esc still opens the menu); set back
-  to the UEFI boot order, it goes back to the end once.
-
-  Only while a connected disk has a system for that U-Boot: one that finds
-  nothing stops at its prompt.  Else the option is deleted, and comes back,
-  to the front if it is the default, with the disk.  After the disks are
-  connected.
-**/
-STATIC
-VOID
-PlatformRegisterArmbianOnce (
-  VOID
-  )
-{
-  EFI_BOOT_MANAGER_LOAD_OPTION  *BootOptions;
-  UINTN                         Count;
-  UINTN                         Index;
-  INTN                          Number = -1;
-  UINT16                        *BootOrder;
-  UINTN                         OrderSize;
-  UINTN                         OrderCount;
-  UINTN                         Pos;
-  UINT8                         First;
-  UINTN                         FirstSize;
-  BOOLEAN                       WasFirst;
-  BOOLEAN                       Changed = FALSE;
-  BOOLEAN                       HasSystem;
-
-  HasSystem = PlatformHasUBootSystem ();
-
-  //
-  // An earlier build registered it inactive. EfiBootManagerFindLoadOption
-  // compares the attributes too, so that one would stay next to the new one.
-  //
-  BootOptions = EfiBootManagerGetLoadOptions (&Count, LoadOptionTypeBoot);
-  for (Index = 0; Index < Count; Index++) {
-    if (  (!HasSystem || ((BootOptions[Index].Attributes & LOAD_OPTION_ACTIVE) == 0))
-       && IsFvFileOption (&BootOptions[Index], &gRockchipArmbianOnceFileGuid))
-    {
-      EfiBootManagerDeleteLoadOptionVariable (BootOptions[Index].OptionNumber, LoadOptionTypeBoot);
-    }
-  }
-
-  EfiBootManagerFreeLoadOptions (BootOptions, Count);
-
-  if (!HasSystem) {
-    DEBUG ((DEBUG_INFO, "%a: not listed, no system for it on any disk\n", __func__));
-    return;
-  }
-
-  PlatformRegisterFvBootOption (&gRockchipArmbianOnceFileGuid, L"Armbian (U-Boot)", LOAD_OPTION_ACTIVE, NULL);
-
-  BootOptions = EfiBootManagerGetLoadOptions (&Count, LoadOptionTypeBoot);
-  for (Index = 0; Index < Count && Number < 0; Index++) {
-    if (  ((BootOptions[Index].Attributes & LOAD_OPTION_ACTIVE) != 0)
-       && IsFvFileOption (&BootOptions[Index], &gRockchipArmbianOnceFileGuid))
-    {
-      Number = (INTN)BootOptions[Index].OptionNumber;
-    }
-  }
-
-  EfiBootManagerFreeLoadOptions (BootOptions, Count);
-
-  GetEfiGlobalVariable2 (EFI_BOOT_ORDER_VARIABLE_NAME, (VOID **)&BootOrder, &OrderSize);
-  if ((Number < 0) || (BootOrder == NULL)) {
-    if (BootOrder != NULL) {
-      FreePool (BootOrder);
-    }
-
-    return;
-  }
-
-  OrderCount = OrderSize / sizeof (UINT16);
-  for (Pos = 0; Pos < OrderCount && BootOrder[Pos] != (UINT16)Number; Pos++) {
-  }
-
-  FirstSize = sizeof (First);
-  WasFirst  = !EFI_ERROR (gRT->GetVariable (ARMBIAN_ONCE_FIRST_VARIABLE, &gRk356xTokenSpaceGuid, NULL, &FirstSize, &First));
-
-  if (Pos < OrderCount) {
-    if (PcdGet8 (PcdDefaultBoot) == DEFAULT_BOOT_ARMBIAN) {
-      if (Pos != 0) {
-        CopyMem (&BootOrder[1], &BootOrder[0], Pos * sizeof (UINT16));
-        BootOrder[0] = (UINT16)Number;
-        Changed      = TRUE;
-      }
-
-      if (!WasFirst) {
-        First = 1;
-        gRT->SetVariable (
-               ARMBIAN_ONCE_FIRST_VARIABLE,
-               &gRk356xTokenSpaceGuid,
-               EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS,
-               sizeof (First),
-               &First
-               );
-      }
-    } else if (WasFirst) {
-      if ((Pos == 0) && (OrderCount > 1)) {
-        CopyMem (&BootOrder[0], &BootOrder[1], (OrderCount - 1) * sizeof (UINT16));
-        BootOrder[OrderCount - 1] = (UINT16)Number;
-        Changed                   = TRUE;
-      }
-
-      gRT->SetVariable (ARMBIAN_ONCE_FIRST_VARIABLE, &gRk356xTokenSpaceGuid, 0, 0, NULL);
-    }
-  }
-
-  if (Changed) {
-    gRT->SetVariable (
-           EFI_BOOT_ORDER_VARIABLE_NAME,
-           &gEfiGlobalVariableGuid,
-           EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS,
-           OrderSize,
-           BootOrder
-           );
-  }
-
-  FreePool (BootOrder);
-}
-
-STATIC
 VOID
 PlatformRegisterOptionsAndKeys (
   VOID
@@ -1116,7 +894,7 @@ PlatformRegisterOptionsAndKeys (
 
   //
   // "Armbian (U-Boot)" is not registered here: it depends on the disks, which
-  // are connected later (PlatformBootManagerAfterConsole).
+  // are connected later (SystemPickerFindSystems).
   //
 }
 
@@ -1222,6 +1000,8 @@ PlatformBootManagerBeforeConsole (
     (EFI_DEVICE_PATH_PROTOCOL *)&mSerialConsole,
     NULL
     );
+
+  PlatformSystemsInit ();
 
   //
   // Register platform-specific boot options and keyboard shortcuts.
@@ -1433,7 +1213,7 @@ PlatformBootManagerAfterConsole (
   // variable driver has connected the disk this firmware came from by now;
   // if not, it is looked at again below.
   //
-  PlatformUsbDiskAuto ();
+  SystemPickerUsbDiskAuto ();
 
   FirmwareVerLength = StrLen (PcdGetPtr (PcdFirmwareVersionString));
 
@@ -1483,16 +1263,17 @@ PlatformBootManagerAfterConsole (
   // refresh Boot order for newly discovered boot devices
   //
   BootDiscoveryPolicyHandler ();
-  PlatformUsbDiskAuto ();
+  SystemPickerUsbDiskAuto ();
 
   //
   // The disks are connected and the boot manager has not read the options yet:
-  // what is left over from a system that was replaced goes, and "Armbian
-  // (U-Boot)" is listed when it has something to start.
+  // what is left over from a system that was replaced goes.  With the start
+  // list, also: an option for each system, the default one first.
   //
-  BootEntryDeleteGone (NULL);
-  if (FixedPcdGetBool (PcdArmbianOnceEnable)) {
-    PlatformRegisterArmbianOnce ();
+  if (FeaturePcdGet (PcdSystemPickerEnable)) {
+    PlatformSystemsFind ();
+  } else {
+    BootEntryDeleteGone (NULL);
   }
 
   //
@@ -1508,6 +1289,14 @@ PlatformBootManagerAfterConsole (
   // The UEFI Shell is registered in PlatformRegisterOptionsAndKeys (), with
   // F1 instead of 's'.
   //
+
+  //
+  // With two systems or more, the start list takes the place of the
+  // countdown: it starts the choice, or the default, from here.
+  //
+  if (FeaturePcdGet (PcdSystemPickerEnable)) {
+    SystemPickerRun ();
+  }
 }
 
 /**
@@ -1637,6 +1426,10 @@ PlatformBootManagerWaitCallback (
 
   Timeout = PcdGet16 (PcdPlatformBootTimeOut);
 
+  if (FeaturePcdGet (PcdSystemPickerEnable) && SystemPickerCountdownKey ()) {
+    BootLogoEnableLogo ();
+  }
+
   Black.Raw = 0x00000000;
   White.Raw = 0x00FFFFFF;
 
@@ -1650,6 +1443,10 @@ PlatformBootManagerWaitCallback (
              );
   if (EFI_ERROR (Status)) {
     Print (L".");
+  }
+
+  if (FeaturePcdGet (PcdSystemPickerEnable)) {
+    SystemPickerDrawNotice ();
   }
 }
 

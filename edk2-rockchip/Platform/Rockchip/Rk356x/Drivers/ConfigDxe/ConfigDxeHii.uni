@@ -145,12 +145,8 @@
 #string STR_BOOT_TIMEOUT_PROMPT  #language en-US "Boot Timeout (seconds)"
 #string STR_BOOT_TIMEOUT_HELP    #language en-US "How long the firmware waits on the boot screen before it starts the first boot option. 0 starts it at once; 65535 waits for a key.\n\n"
                                                  "The same setting as Boot Maintenance Manager > Set Time Out Value."
-#string STR_DEFAULT_BOOT_PROMPT  #language en-US "Default Boot"
-#string STR_DEFAULT_BOOT_HELP    #language en-US "What starts when the boot timeout runs out.\n\n"
-                                                 "UEFI Boot Order - the first entry of Boot Maintenance Manager's boot order.\n\n"
-                                                 "Armbian (U-Boot) - Armbian's own U-Boot starts Armbian from its boot.scr. Esc on the boot screen still opens setup, and every restart comes back here first."
-#string STR_DEFAULT_BOOT_UEFI    #language en-US "UEFI Boot Order"
-#string STR_DEFAULT_BOOT_ARMBIAN #language en-US "Armbian (U-Boot)"
+#string STR_BOOT_SETTINGS_PROMPT  #language en-US "Boot Settings"
+#string STR_BOOT_SETTINGS_HELP    #language en-US "The default system, and whether the list of systems is shown at boot."
 
 /*
  * Simplified Chinese.  Every string above needs one: the setup browser
@@ -290,9 +286,5 @@
 #string STR_BOOT_TIMEOUT_PROMPT  #language zh-Hans "\wide启动等待时间（秒）\narrow"
 #string STR_BOOT_TIMEOUT_HELP    #language zh-Hans "\wide固件在启动画面等待的秒数，之后启动第一个启动项。\narrow0 \wide立即启动；\narrow65535 \wide一直等待按键。\narrow\n\n"
                                                    "\wide与启动维护管理器\narrow > \wide设置超时时间是同一个设置。\narrow"
-#string STR_DEFAULT_BOOT_PROMPT  #language zh-Hans "\wide默认启动\narrow"
-#string STR_DEFAULT_BOOT_HELP    #language zh-Hans "\wide启动等待时间结束后启动的系统。\narrow\n\n"
-                                                   "UEFI \wide启动顺序\narrow - \wide启动维护管理器里启动顺序的第一项。\narrow\n\n"
-                                                   "Armbian (U-Boot) - \wide由\narrow Armbian \wide自带的\narrow U-Boot \wide通过\narrow boot.scr \wide启动\narrow Armbian\wide。在启动画面按\narrow Esc \wide仍可进入设置，每次重启都会先回到这里。\narrow"
-#string STR_DEFAULT_BOOT_UEFI    #language zh-Hans "UEFI \wide启动顺序\narrow"
-#string STR_DEFAULT_BOOT_ARMBIAN #language zh-Hans "Armbian (U-Boot)"
+#string STR_BOOT_SETTINGS_PROMPT  #language zh-Hans "\wide启动设置\narrow"
+#string STR_BOOT_SETTINGS_HELP    #language zh-Hans "\wide默认系统，以及开机时是否列出系统。\narrow"

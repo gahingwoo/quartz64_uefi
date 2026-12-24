@@ -79,11 +79,14 @@
   gRk356xTokenSpaceGuid.PcdDisplayOutputDefault|0|UINT8|0x00003029
   gRk356xTokenSpaceGuid.PcdDsiPanelBrightnessDefault|128|UINT8|0x0000302A
   gRk356xTokenSpaceGuid.PcdDsiScreenModeDefault|0|UINT8|0x0000302B
-  gRk356xTokenSpaceGuid.PcdDefaultBootDefault|0|UINT8|0x0000302C
   gRk356xTokenSpaceGuid.PcdBootTimeoutDefault|5|UINT16|0x0000302D
   gRk356xTokenSpaceGuid.PcdAcpiGpuDefault|1|UINT8|0x0000302E
 
 [PcdsFeatureFlag.common]
+  # The start list and the page "Boot Settings" (ExtrasPkg SystemPickerLib):
+  # without it, the boot order after the countdown.
+  gRk356xTokenSpaceGuid.PcdSystemPickerEnable|FALSE|BOOLEAN|0x00005001
+
   # In ACPI mode, power PD_GPU and set the GPU clock for Windows
   # (PlatformAcpiDxe/Gpu.c), and offer "Windows graphics driver". Only for a board whose DSDT has GPU0 and whose
   # vdd_gpu is RK809/RK817 DCDC2 on I2C0.
@@ -103,14 +106,14 @@
   gRk356xTokenSpaceGuid.PcdFanMode|FALSE|BOOLEAN|0x00040005
   # "Windows graphics driver" (ConfigVars.h ACPI_GPU_*), read by PlatformAcpiDxe
   gRk356xTokenSpaceGuid.PcdAcpiGpu|1|UINT8|0x00004025
+  # The start list hides the GPU for one start (PlatformBootManagerLib), read
+  # by PlatformAcpiDxe when the system takes over
+  gRk356xTokenSpaceGuid.PcdAcpiGpuHideOnce|FALSE|BOOLEAN|0x00004026
   # Device Tree page (ConfigDxe), read by FdtDxe
   gRk356xTokenSpaceGuid.PcdFdtForceGop|0|UINT8|0x00004010
   gRk356xTokenSpaceGuid.PcdFdtSupportOverrides|0|UINT8|0x00004011
   gRk356xTokenSpaceGuid.PcdFdtOverrideFixup|1|UINT8|0x00004012
   gRk356xTokenSpaceGuid.PcdFdtDsiTouch|0|UINT8|0x00004013
-  # Platform Configuration > Default Boot (ConfigVars.h DEFAULT_BOOT_*),
-  # read by PlatformBootManagerLib
-  gRk356xTokenSpaceGuid.PcdDefaultBoot|0|UINT8|0x00004020
   # Platform Configuration > 40-pin header (0 off, 1 on), read by
   # PlatformAcpiDxe/Pin40.c. Only on boards with PcdPin40Supported.
   gRk356xTokenSpaceGuid.PcdPin40Uart|0|UINT8|0x00004021
