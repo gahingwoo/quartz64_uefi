@@ -80,10 +80,25 @@ save and restart. ACPI mode only; Linux is not affected.
 The pins are 3.3 V. Drivers, pin numbers and examples:
 [woa-rockchip docs/pin40.md](https://github.com/gahingwoo/woa-rockchip/blob/main/docs/pin40.md).
 
+## Two systems: the start list
+
+With two or more systems the board asks at power-on which one to start, on the
+screen and on the serial console: each Windows, and the Armbian that its own
+U-Boot starts, with the drive it is on. Choose with a tap, the arrow keys and
+Enter, or a number. After 3 seconds the default starts; any key or touch stops
+the countdown. **Setup** is in the list too.
+
+**Boot Settings** on the front page has the default system, the time, and
+**Boot Style** to turn the list off. A choice in the list does not change the
+default.
+
+**Windows ..., no graphics driver, once** starts Windows without wddm-mali, this
+time only.
+
 ## Armbian
 
-Choose **Armbian (U-Boot)** in the Boot Manager, or set **RK356x
-Platform Configuration > Default Boot** to it: the firmware then starts Armbian with
+Choose **Armbian (eMMC)** in the start list (or **Armbian (U-Boot)** in the Boot
+Manager), or make it the **Default System** in **Boot Settings**: the firmware then starts Armbian with
 Armbian's own U-Boot, so the overlays in `armbianEnv.txt` apply (the
 expansion board's Ethernet, the 3.1in screen). Tested with Armbian edge
 7.3.8 on the eMMC next to the firmware. Where the firmware finds Armbian's

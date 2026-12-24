@@ -45,6 +45,7 @@ Names and defaults in these tables come from the menu's source, and CI checks th
 | Option | What it does | When to use it |
 |---|---|---|
 | **Select Language**<br>选择语言 | The language of the menus, English or 简体中文. | Any time; it does not change the system you start. |
+| **Boot Settings**<br>启动设置 | Which system starts, and whether you are asked (below). | You have two systems. |
 | **Boot Manager**<br>启动管理器 | Lists everything the board can start and starts the one you choose, once. | To start a USB stick, a card or the other system once. |
 | **Device Manager**<br>设备管理器 | Network, security and tool pages (below). | See the tables below. |
 | **Boot Maintenance Manager**<br>启动维护管理器 | The boot order and console settings (below). | See the table below. |
@@ -52,6 +53,14 @@ Names and defaults in these tables come from the menu's source, and CI checks th
 | **Reset**<br>重启 | Restarts the board. | After you saved a setting. |
 | **Shut Down**<br>关机 | Turns the board off. | Before you pull the plug. |
 | **Reset All Settings**<br>重置所有设置 | Puts every setting back to its default and forgets boot entries and Secure Boot keys. Systems and files stay. | The board does not start as it did and you do not know which setting it was. |
+
+### Boot Settings
+
+| Option | What it does | Default | When to change it |
+|---|---|---|---|
+| **Boot Style**<br>开机方式 | **Quick start (system picker)** lists the systems at power-on when there are two or more. **Normal boot** starts the default without asking. | Quick start (system picker) | Set **Normal boot** if you never want the list. |
+| **Default System**<br>默认系统 | The system that starts when you choose nothing. | the first system in the boot order | The wrong system starts by itself. |
+| **OS Selection Timeout**<br>选择菜单等待时间 | How many seconds the list waits, 1 to 30. | 3 | You need more time to choose. |
 
 ### RK356x Platform Configuration
 
@@ -64,7 +73,6 @@ Names and defaults in these tables come from the menu's source, and CI checks th
 | **Limit for Max (MHz)**<br>选最高时的频率 (MHz) | The highest clock that **Max** uses. Low, Default and Custom are not affected. | No limit | For Windows on a board without a heatsink: 1416. At a higher clock it can get too hot and restart. |
 | **CPU Clock Rate (MHz)**<br>CPU 频率 (MHz) | The clock used by **Custom**. | 816 | You want one fixed clock. |
 | **Boot Timeout (seconds)**<br>启动等待时间（秒） | How long the start screen waits for a key. 0 does not wait, 65535 waits for ever. | 5 | You miss the moment to enter the menu, or want a faster start. With 0 you can hardly enter the menu. |
-| **Default Boot**<br>默认启动 | What starts when you press nothing: the first boot entry, or Armbian with its own U-Boot. | UEFI Boot Order | You use Armbian and want its overlays (`armbianEnv.txt`) to work: **Armbian (U-Boot)**. |
 
 ### RK356x Platform Configuration > Device Tree
 
@@ -96,7 +104,7 @@ Names and defaults in these tables come from the menu's source, and CI checks th
 
 | Option | What it does | When to use it |
 |---|---|---|
-| **Boot Options**<br>启动选项 | Add, delete and reorder boot entries. | The wrong system starts by itself: put yours first. |
+| **Advanced Boot Options**<br>高级启动选项 | Add, delete and reorder boot entries. | The wrong system starts by itself: put yours first. |
 | **Boot From File**<br>从文件启动 | Starts one EFI file from a disk, once. | A system is on the disk but not in **Boot Manager**. |
 | **Set Boot Next Value**<br>设置下次启动项 | The entry for the next start only. | You want another system once, after a restart. |
 | **Set Time Out Value**<br>设置超时时间 | How long the logo waits for a key. The default is 5 seconds. | The same setting as **Boot Timeout (seconds)**. |

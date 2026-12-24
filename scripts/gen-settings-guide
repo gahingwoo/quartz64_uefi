@@ -425,6 +425,10 @@ class Driver:
             for m in re.finditer(r"\bSetVariable\s*\(\s*([^,]+?)\s*,([^;]*)\)\s*;", text):
                 if name in self.names(text, m.start(), m[1]):
                     out.append(self.argument(board, text, m.start(), m[2].split(",")[-1], member))
+            # Not stored until it is changed: Get...Setting (name, value to use)
+            for m in re.finditer(r"\b\w*GetSetting\s*\(\s*(\w+)\s*,([^;]*)\)\s*;", text):
+                if self.const.text(m[1]) == name:
+                    out.append(self.argument(board, text, m.start(), m[2], member))
         out = [v for v in out if v is not None]
         if not out and pcd:
             v = self.pcd(board, pcd)

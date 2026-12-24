@@ -36,6 +36,7 @@ FRONT_PAGE_CLASS = 'e58809f8-fbc1-48e2-883a-a30fdc4b441e'       # gEfiIfrFrontPa
 
 FEATURES = [
     ('windows', 'Windows (ACPI tables)'),
+    ('windowsGpuSwitch', 'Windows graphics driver switch'),
     ('armbianOnce', 'Armbian (U-Boot)'),
     ('hdmi', 'HDMI output'),
     ('dsi', 'MIPI DSI screen'),
@@ -51,9 +52,35 @@ FEATURES = [
 
 # Used by edk2-rk3576 for pages this firmware does not have.
 DEFAULT_FROM_PCD = {}
-FORM_LIBRARIES = {'PlatformBootManagerLib': 'BdsDxe'}
-BUFFER_VARIABLES = {}
-RUNTIME_VARIABLES = []
+FORM_LIBRARIES = {'PlatformBootManagerLib': 'BdsDxe', 'SystemPickerLib': 'BdsDxe'}
+
+# The Boot Settings page (edk2-extras SystemPickerLib) keeps its questions in a
+# buffer, BootSettings, and writes them to variables that ConfigDxeHii.vfr
+# declares.  A tool writes those, so each is listed as an option of its
+# variable.  (buffer, field offset) -> the variable, and where it accepts more
+# than the page offers.
+BUFFER_VARIABLES = {
+    ('BootSettings', 2): {'variable': 'BootStyle'},
+    ('BootSettings', 3): {'variable': 'OsPickerTimeout', 'min': 0},     # 0: no list
+}
+
+# "Default System" on that page is made at run time, so it is not in the build.
+# A tool sets DefaultBootOs, whose values are WBP_DEFAULT_* of SystemPickerLib's
+# WindowsBootPlan.h; this board has no NVMe (2).
+RUNTIME_VARIABLES = [{
+    'variable': 'DefaultBootOs',
+    'page': ('BootSettings', 2),
+    'prompt': {'en-US': 'Default System', 'zh-Hans': '默认系统'},
+    'default': 0,
+    'values': [
+        (0, 'Remembered', '记住的'),
+        (1, 'Windows on eMMC', 'eMMC 上的 Windows'),
+        (3, 'Windows on SD card', 'SD 卡上的 Windows'),
+        (4, 'Windows on USB', 'USB 上的 Windows'),
+        (5, 'Armbian (U-Boot)', 'Armbian (U-Boot)'),
+        (255, 'Off', '关'),
+    ],
+}]
 
 SIZES = {0: 1, 1: 2, 2: 4, 3: 8}    # IFR number types
 
@@ -544,8 +571,6 @@ def efivar(efivars, name, width, module, field):
 
 def runtime_option(r, efivars, pcds, menu, module, field):
     vs = efivar(efivars, r['variable'], 1, module, field)
-    if r['defaultPcd'] not in pcds:
-        die(f'{r["variable"]}: {r["defaultPcd"]} is not in the build')
     return {
         'id': vs['name'],
         'prompt': r['prompt'],
@@ -557,8 +582,8 @@ def runtime_option(r, efivars, pcds, menu, module, field):
         'width': 1,
         'type': 'oneof',
         'resetRequired': False,
-        'default': pcds[r['defaultPcd']],
-        'defaultSource': r['defaultPcd'],
+        'default': r['default'],
+        'defaultSource': 'SystemPickerLib',
         'values': [{'value': v, 'label': {'en-US': en, 'zh-Hans': zh}} for v, en, zh in r['values']],
         'module': vs['module'],
         'formset': vs['formset'],
@@ -706,6 +731,7 @@ def board(tag):
         # On once "System Table Selection" is ACPI or ACPI + Devicetree.
         'windows': {'built': acpi, 'default': on_off(pcd('PcdSystemTableModeDefault') != 2),
                     'configTableDefault': {0: 'acpi', 1: 'acpi+fdt', 2: 'fdt'}.get(pcd('PcdSystemTableModeDefault'))},
+        'windowsGpuSwitch': {'built': acpi and bool(pcd('PcdGpuAcpiPowerOn'))},
         'armbianOnce': {'built': has('ArmbianOnce') and once, 'uefiApp': has('ArmbianOnce'),
                         'splBuilt': once, 'splTagInImage': once, 'requestOn': 'emmc', 'splSdRequest': False},
         'hdmi': {'built': has('DisplayDxe')},

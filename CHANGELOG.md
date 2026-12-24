@@ -1,3 +1,11 @@
+#### Next
+
+* TaishanPi 1M: with two or more systems the firmware lists them at power-on, for 3 seconds: each Windows, and the Armbian its own U-Boot starts, with the drive it is on. Choose with a tap, the arrow keys, a number or a mouse. English and Simplified Chinese.
+* "Boot Settings" on the front page: the default system, the time of the list, and Boot Style to turn it off. It replaces "Default Boot" in Platform Configuration; that setting is taken over.
+* The boot order: each Windows has an entry with its name, the network comes last, and entries of a system that was replaced go.
+* "Armbian (U-Boot)" is listed only when there is a U-Boot and an Armbian for it.
+* "Windows graphics driver" in Platform Configuration, and "no graphics driver, once" in the list, for a Windows that hangs because of the graphics driver.
+
 #### v2.3-tspi1m.5
 
 * TaishanPi 1M, MaskROM with the RECOVERY key: hold it while the board gets power, let go when the red LED stays on. The SPL looks at the key before anything else, so a broken UEFI firmware does not matter.

@@ -11,8 +11,8 @@ root = ".."
 page_en = "docs/settings-guide.md"
 page_zh = "docs/settings-guide.zh-CN.md"
 dsc_roots = ["edk2-rockchip", "edk2-extras"]
-dec = ["edk2-rockchip/Silicon/Rockchip/Rk356x/*.dec", "edk2-rockchip/Platform/Rockchip/Rk356x/*.dec"]
-headers = ["edk2-rockchip/Platform/Rockchip/Rk356x/Include/*.h", "edk2-rockchip/Platform/Rockchip/Rk356x/Drivers/ConfigDxe/*.h", "edk2-rockchip/Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/*.h"]
+dec = ["edk2-extras/ExtrasPkg/*.dec", "edk2-rockchip/Silicon/Rockchip/Rk356x/*.dec", "edk2-rockchip/Platform/Rockchip/Rk356x/*.dec"]
+headers = ["edk2-extras/ExtrasPkg/Include/Guid/*.h", "edk2-extras/ExtrasPkg/Library/SystemPickerLib/SystemPicker.h", "edk2-rockchip/Platform/Rockchip/Rk356x/Include/*.h", "edk2-rockchip/Platform/Rockchip/Rk356x/Drivers/ConfigDxe/*.h", "edk2-rockchip/Silicon/Rockchip/Rk356x/Drivers/NetworkStackConfigDxe/*.h"]
 ui_patches = ["patches/*.patch"]
 edk2 = "edk2"
 [[board]]
@@ -22,6 +22,7 @@ dsc = "edk2-rockchip/Platform/LCKFB/TaishanPi-1M/TaishanPi-1M.dsc"
 title = { en = "Front page", zh = "首页" }
 items = [
   { en = "Select Language", zh = "选择语言", string = "MdeModulePkg/Application/UiApp/FrontPageStrings.uni#STR_LANGUAGE_SELECT" },
+  { en = "Boot Settings", zh = "启动设置" },
   { en = "Boot Manager", zh = "启动管理器", string = "MdeModulePkg/Library/BootManagerUiLib/BootManagerStrings.uni#STR_BM_BANNER" },
   { en = "Device Manager", zh = "设备管理器", string = "MdeModulePkg/Library/DeviceManagerUiLib/DeviceManagerStrings.uni#STR_EDKII_MENU_TITLE" },
   { en = "Boot Maintenance Manager", zh = "启动维护管理器", string = "MdeModulePkg/Library/BootMaintenanceManagerUiLib/BootMaintenanceManagerStrings.uni#STR_FORM_MAIN_TITLE" },
@@ -31,6 +32,17 @@ items = [
   { en = "Reset All Settings", zh = "重置所有设置", string = "MdeModulePkg/Application/UiApp/FrontPageStrings.uni#STR_FULL_RESET_STRING" },
 ]
 [[section]]
+title = { en = "Boot Settings", zh = "启动设置" }
+vfr = "edk2-extras/ExtrasPkg/Library/SystemPickerLib/BootSettingsVfr.vfr"
+uni = ["edk2-extras/ExtrasPkg/Library/SystemPickerLib/SystemPickerStrings.uni"]
+driver = ["edk2-extras/ExtrasPkg/Library/SystemPickerLib/*.c"]
+variables = { "BootSettings.BootStyle" = "BootStyle", "BootSettings.PickerTimeout" = "OsPickerTimeout" }
+[[section.extra]]
+after = "BootSettings.BootStyle"
+key = "DefaultSystem"
+token = "STR_DEFAULT_SYSTEM_PROMPT"
+help = "STR_DEFAULT_SYSTEM_HELP"
+[[section]]
 title = { en = "RK356x Platform Configuration", zh = "RK356x 平台配置" }
 vfr = "edk2-rockchip/Platform/Rockchip/Rk356x/Drivers/ConfigDxe/ConfigDxeHii.vfr"
 uni = ["edk2-rockchip/Platform/Rockchip/Rk356x/Drivers/ConfigDxe/ConfigDxeHii.uni"]
@@ -38,7 +50,7 @@ driver = ["edk2-rockchip/Platform/Rockchip/Rk356x/Drivers/ConfigDxe/*.c"]
 [[section]]
 title = { en = "Boot Maintenance Manager", zh = "启动维护管理器" }
 items = [
-  { en = "Boot Options", zh = "启动选项", string = "MdeModulePkg/Library/BootMaintenanceManagerUiLib/BootMaintenanceManagerStrings.uni#STR_FORM_BOOT_SETUP_TITLE" },
+  { en = "Advanced Boot Options", zh = "高级启动选项", string = "MdeModulePkg/Library/BootMaintenanceManagerUiLib/BootMaintenanceManagerStrings.uni#STR_FORM_BOOT_SETUP_TITLE" },
   { en = "Boot From File", zh = "从文件启动", string = "MdeModulePkg/Library/BootMaintenanceManagerUiLib/BootMaintenanceManagerStrings.uni#STR_BOOT_FROM_FILE" },
   { en = "Set Boot Next Value", zh = "设置下次启动项", string = "MdeModulePkg/Library/BootMaintenanceManagerUiLib/BootMaintenanceManagerStrings.uni#STR_FORM_BOOT_NEXT_TITLE" },
   { en = "Set Time Out Value", zh = "设置超时时间", string = "MdeModulePkg/Library/BootMaintenanceManagerUiLib/BootMaintenanceManagerStrings.uni#STR_FORM_TIME_OUT_TITLE" },
@@ -68,6 +80,32 @@ what_en = "The language of the menus, English or 简体中文."
 what_zh = "菜单的语言，English 或简体中文。"
 when_en = "Any time; it does not change the system you start."
 when_zh = "随时可以改，不影响启动的系统。"
+
+[text."Boot Settings"]
+what_en = "Which system starts, and whether you are asked (below)."
+what_zh = "启动哪个系统、开机时是否询问（见下面）。"
+when_en = "You have two systems."
+when_zh = "装了两个系统时。"
+
+[text."BootSettings.BootStyle"]
+what_en = "**Quick start (system picker)** lists the systems at power-on when there are two or more. **Normal boot** starts the default without asking."
+what_zh = "**快速启动（选择系统）**：有两个或更多系统时开机列出来让你选。**常规启动**：不询问，直接启动默认系统。"
+when_en = "Set **Normal boot** if you never want the list."
+when_zh = "不想看到列表时改成**常规启动**。"
+
+[text.DefaultSystem]
+what_en = "The system that starts when you choose nothing."
+what_zh = "不选择时启动的系统。"
+when_en = "The wrong system starts by itself."
+when_zh = "自动启动的不是你要的系统时。"
+default_en = "the first system in the boot order"
+default_zh = "启动顺序里的第一个系统"
+
+[text."BootSettings.PickerTimeout"]
+what_en = "How many seconds the list waits, 1 to 30."
+what_zh = "列表等待的秒数，1 到 30。"
+when_en = "You need more time to choose."
+when_zh = "来不及选择时。"
 
 [text."Boot Manager"]
 what_en = "Lists everything the board can start and starts the one you choose, once."
@@ -165,7 +203,7 @@ what_zh = "从网址启动。"
 when_en = "You have an HTTP boot server."
 when_zh = "有 HTTP 启动服务器时。"
 
-[text."Boot Options"]
+[text."Advanced Boot Options"]
 what_en = "Add, delete and reorder boot entries."
 what_zh = "添加、删除启动项，调整顺序。"
 when_en = "The wrong system starts by itself: put yours first."
@@ -284,12 +322,6 @@ what_en = "How long the start screen waits for a key. 0 does not wait, 65535 wai
 what_zh = "启动画面等待按键的时间。0 不等待，65535 一直等待。"
 when_en = "You miss the moment to enter the menu, or want a faster start. With 0 you can hardly enter the menu."
 when_zh = "来不及进菜单，或想快一点启动时。设为 0 后很难再进入菜单。"
-
-[text."DefaultBoot.Value"]
-what_en = "What starts when you press nothing: the first boot entry, or Armbian with its own U-Boot."
-what_zh = "不按键时启动什么：第一个启动项，或用自己的 U-Boot 启动的 Armbian。"
-when_en = "You use Armbian and want its overlays (`armbianEnv.txt`) to work: **Armbian (U-Boot)**."
-when_zh = "使用 Armbian 并需要它的 overlay（`armbianEnv.txt`）时选 **Armbian (U-Boot)**。"
 
 [text."DisplayOutput.Value"]
 what_en = "Which screen the firmware uses. It drives one at a time."

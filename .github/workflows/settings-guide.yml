@@ -21,4 +21,6 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Boot Settings is in edk2-extras
+        run: git submodule update --init --depth=1 edk2-extras
       - run: scripts/gen-settings-guide --check

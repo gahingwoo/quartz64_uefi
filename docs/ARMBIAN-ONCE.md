@@ -26,15 +26,20 @@ board-tested on the TaishanPi 3M). Not tested on a 1M yet.
    2025.04 counts the GPT ESP as bootable and then scans only bootable
    partitions, never the root partition. Neither path starts an EFI loader.
 
-## Default boot
+## In the start list, and as the default
 
-"Armbian (U-Boot)" is an active boot option, added at the end of the boot
-order, so it can be moved in Change Boot Order. **Platform Configuration >
-Default Boot = Armbian (U-Boot)** keeps it first: when the boot timeout runs
-out the board boots Armbian through its own U-Boot, and a `reboot` from
-Armbian lands in Armbian again (through this firmware and its countdown,
-where Esc still opens the menu). Back to **UEFI Boot Order**, it goes back to
-the end once.
+The start list and Boot Settings call it after the drive of the system that
+U-Boot starts: **Armbian (eMMC)**, **Armbian (SD card)**, or **Linux (USB)** when
+nothing on the drive says Armbian. The eMMC comes before the SD card, as in the
+boot command above. When the firmware cannot tell, the name stays **Armbian
+(U-Boot)**. It is listed only when there is a U-Boot to start (see below) and a
+system for it.
+
+**Boot Settings > Default System** makes it the default: when the time runs out
+the board boots Armbian, and a `reboot` from Armbian lands in Armbian again,
+through this firmware, where a key or a touch stops the countdown. Otherwise the
+boot order does not start it, unless there is no other system. **Default Boot**
+of an older firmware is taken over.
 
 If the SPL takes a request but cannot load the U-Boot in the slot, it boots
 the firmware and leaves the record `ARMBFAIL` at sector 30719
