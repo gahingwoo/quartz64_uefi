@@ -7,7 +7,8 @@
 # menus, the front page entries Shut Down and Reset All Settings, the
 # display engine following the language, touch key help, mouse clicks
 # in the menus, Yes/No popups that start on No, warning popups in red,
-# UTF-8 on the serial console. What each one does is described in
+# UTF-8 on the serial console, Boot Settings first on the front page and in
+# Boot Maintenance Manager. What each one does is described in
 # edk2-rk3576 patches/README.md.
 #
 # 0026 makes the Boot Manager say that an entry did not start.
