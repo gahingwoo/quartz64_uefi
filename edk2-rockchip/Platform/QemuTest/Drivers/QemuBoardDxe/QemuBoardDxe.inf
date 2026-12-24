@@ -1,0 +1,50 @@
+## @file
+#  The TaishanPi 1M in QEMU, below the boot manager: a screen and the eMMC.
+#
+#  Copyright (c) 2026, Jiaxing Hu <gahing@gahingwoo.com>
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = QemuBoardDxe
+  FILE_GUID                      = 8b2d3c70-54a1-4c9f-a0e6-91d7f3b52c08
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = QemuBoardEntry
+
+[Sources]
+  QemuBoardDxe.c
+
+[Packages]
+  MdeModulePkg/MdeModulePkg.dec
+  MdePkg/MdePkg.dec
+  OvmfPkg/OvmfPkg.dec
+  Silicon/Rockchip/Rk356x/Rk356x.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  DevicePathLib
+  FrameBufferBltLib
+  MemoryAllocationLib
+  PcdLib
+  QemuFwCfgLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiLib
+
+[Protocols]
+  gEdkiiNonDiscoverableDeviceProtocolGuid
+  gEfiDevicePathProtocolGuid
+  gEfiGraphicsOutputProtocolGuid
+  gVirtioDeviceProtocolGuid
+
+[FixedPcd]
+  gRk356xTokenSpaceGuid.PcdEmmcDxeBaseAddress
+  gRk356xTokenSpaceGuid.PcdMshcDxeBaseAddress
+
+[Depex]
+  gEfiVariableArchProtocolGuid

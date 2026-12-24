@@ -1,0 +1,30 @@
+## @file
+#  The 3.1 inch screen's touch controller, for TouchKeysDxe in QEMU.
+#
+#  Copyright (c) 2026, Jiaxing Hu <gahing@gahingwoo.com>
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = I2cLibTouch
+  FILE_GUID                      = d2a61f0b-8c47-4e35-b1f9-06e8a7c3594d
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = I2cLib|DXE_DRIVER
+
+[Sources]
+  I2cLibTouch.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  QemuTestPkg/QemuTestPkg.dec
+  Silicon/Rockchip/Rk356x/Rk356x.dec
+
+[LibraryClasses]
+  BaseMemoryLib
+  UefiBootServicesTableLib
+
+[Protocols]
+  gQemuTestMailboxProtocolGuid
