@@ -97,7 +97,7 @@
   gRk356xTokenSpaceGuid.PcdMultiPhy1Mode|0|UINT32|0x00004004
   gRk356xTokenSpaceGuid.PcdFanMode|FALSE|BOOLEAN|0x00040005
   # "Windows graphics driver" (ConfigVars.h ACPI_GPU_*), read by PlatformAcpiDxe
-  gRk356xTokenSpaceGuid.PcdAcpiGpu|1|UINT8|0x00004006
+  gRk356xTokenSpaceGuid.PcdAcpiGpu|1|UINT8|0x00004025
   # Device Tree page (ConfigDxe), read by FdtDxe
   gRk356xTokenSpaceGuid.PcdFdtForceGop|0|UINT8|0x00004010
   gRk356xTokenSpaceGuid.PcdFdtSupportOverrides|0|UINT8|0x00004011
