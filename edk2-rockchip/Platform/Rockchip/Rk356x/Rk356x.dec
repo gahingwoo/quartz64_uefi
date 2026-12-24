@@ -81,10 +81,11 @@
   gRk356xTokenSpaceGuid.PcdDsiScreenModeDefault|0|UINT8|0x0000302B
   gRk356xTokenSpaceGuid.PcdDefaultBootDefault|0|UINT8|0x0000302C
   gRk356xTokenSpaceGuid.PcdBootTimeoutDefault|5|UINT16|0x0000302D
+  gRk356xTokenSpaceGuid.PcdAcpiGpuDefault|1|UINT8|0x0000302E
 
 [PcdsFeatureFlag.common]
   # In ACPI mode, power PD_GPU and set the GPU clock for Windows
-  # (PlatformAcpiDxe/Gpu.c). Only for a board whose DSDT has GPU0 and whose
+  # (PlatformAcpiDxe/Gpu.c), and offer "Windows graphics driver". Only for a board whose DSDT has GPU0 and whose
   # vdd_gpu is RK809/RK817 DCDC2 on I2C0.
   gRk356xTokenSpaceGuid.PcdGpuAcpiPowerOn|FALSE|BOOLEAN|0x00005000
 
@@ -100,6 +101,8 @@
   gRk356xTokenSpaceGuid.PcdCpuClockLimit|0|UINT32|0x00004006
   gRk356xTokenSpaceGuid.PcdMultiPhy1Mode|0|UINT32|0x00004004
   gRk356xTokenSpaceGuid.PcdFanMode|FALSE|BOOLEAN|0x00040005
+  # "Windows graphics driver" (ConfigVars.h ACPI_GPU_*), read by PlatformAcpiDxe
+  gRk356xTokenSpaceGuid.PcdAcpiGpu|1|UINT8|0x00004025
   # Device Tree page (ConfigDxe), read by FdtDxe
   gRk356xTokenSpaceGuid.PcdFdtForceGop|0|UINT8|0x00004010
   gRk356xTokenSpaceGuid.PcdFdtSupportOverrides|0|UINT8|0x00004011

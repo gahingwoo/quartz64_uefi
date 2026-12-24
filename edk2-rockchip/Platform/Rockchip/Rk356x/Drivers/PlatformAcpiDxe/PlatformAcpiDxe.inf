@@ -19,6 +19,7 @@
   ENTRY_POINT                    = PlatformAcpiDriverEntryPoint
 
 [Sources]
+  AcpiHideDevice.h
   PlatformAcpiDxe.c
   Gpu.c
   Gpu.h
@@ -53,6 +54,7 @@
 
 [Guids]
   gEfiEndOfDxeEventGroupGuid
+  gEfiEventReadyToBootGuid
 
 [Protocols]
 
@@ -63,6 +65,7 @@
   gRk356xTokenSpaceGuid.PcdPin40Pwm
   gRk356xTokenSpaceGuid.PcdPin40RhProxy
   gRk356xTokenSpaceGuid.PcdPin40Uart
+  gRk356xTokenSpaceGuid.PcdAcpiGpu
   gRk356xTokenSpaceGuid.PcdSystemTableMode
   gRk356xTokenSpaceGuid.PcdModernStandby
 

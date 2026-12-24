@@ -87,9 +87,14 @@
   gRk356xTokenSpaceGuid.PcdBootTimeoutDefault
   gRk356xTokenSpaceGuid.PcdPin40Supported
   gRk356xTokenSpaceGuid.PcdCpuClockLimitEnabled
+  gRk356xTokenSpaceGuid.PcdAcpiGpuDefault
+
+[FeaturePcd]
+  gRk356xTokenSpaceGuid.PcdGpuAcpiPowerOn
 
 [Pcd]
   gRk356xTokenSpaceGuid.PcdSystemTableMode
+  gRk356xTokenSpaceGuid.PcdAcpiGpu
   gRk356xTokenSpaceGuid.PcdCpuClock
   gRk356xTokenSpaceGuid.PcdCustomCpuClock
   gRk356xTokenSpaceGuid.PcdCpuClockLimit

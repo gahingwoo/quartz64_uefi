@@ -59,6 +59,7 @@
 |---|---|---|---|
 | **系统配置表模式**<br>System Table Selection | 用哪种方式向系统描述硬件：Windows 需要 **ACPI** 或 **ACPI + 设备树**，Linux 使用**设备树**。 | 设备树 | 安装 Windows 之前改成 **ACPI**；还要用 Linux 时改成 **ACPI + 设备树**。 |
 | **现代待机**<br>Modern Standby | 告诉 Windows 这块板子可以关屏空闲，Windows 因此使用现代待机。 | 启用 | Windows 空闲后板子没有恢复时，改成**禁用**。 |
+| **Windows 使用显卡驱动**<br>Windows graphics driver | Windows 使用显卡驱动（wddm-mali），还是自带的基本显示驱动。不影响用设备树启动的系统。 | 开启 | 因为显卡驱动，Windows 停止响应或没有画面时：选**关闭**，进 Windows 更新或卸载驱动，再选**开启**。**仅下次启动关闭**会自动恢复为**开启**。关闭期间只有一个屏幕、一种分辨率，没有 3D，屏幕不会自动关闭。 |
 | **CPU 频率**<br>CPU Clock | 固件设定的 CPU 频率。Windows 一直用它，Linux 会自己设定。 | 最高 | 用 Windows 时保持**最高**，并设置下一项**选最高时的频率 (MHz)**。 |
 | **选最高时的频率 (MHz)**<br>Limit for Max (MHz) | 选**最高**时使用的频率，对其他几项没有影响。 | 芯片最高频率 | 没有散热片的板子用 Windows 时选 1416。频率更高时可能过热重启。 |
 | **CPU 频率 (MHz)**<br>CPU Clock Rate (MHz) | 选**自定义**时使用的频率。 | 816 | 想固定一个频率时。 |
