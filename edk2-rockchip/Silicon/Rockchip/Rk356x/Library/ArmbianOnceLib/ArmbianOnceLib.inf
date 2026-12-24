@@ -1,0 +1,46 @@
+## @file
+#  Armbian's own U-Boot on a TaishanPi 1M: see Include/Library/ArmbianOnceLib.h.
+#
+#  Copyright (c) 2026, gahingwoo <gahing@gahingwoo.com>
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = ArmbianOnceLib
+  FILE_GUID                      = 2f9a7c14-5d0e-4b63-9e1a-7b84c0d6e2f5
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = ArmbianOnceLib|DXE_DRIVER UEFI_APPLICATION
+
+[Sources]
+  ArmbianOnceLib.c
+
+[Packages]
+  EmbeddedPkg/EmbeddedPkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  MdePkg/MdePkg.dec
+  Silicon/Rockchip/Rk356x/Rk356x.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  DevicePathLib
+  FdtLib
+  MemoryAllocationLib
+  PcdLib
+  UefiBootServicesTableLib
+
+[FixedPcd]
+  gRk356xTokenSpaceGuid.PcdEmmcDxeBaseAddress
+
+[Guids]
+  gEfiFileInfoGuid
+
+[Protocols]
+  gEdkiiNonDiscoverableDeviceProtocolGuid
+  gEfiBlockIoProtocolGuid
+  gEfiDiskIoProtocolGuid
+  gEfiSimpleFileSystemProtocolGuid

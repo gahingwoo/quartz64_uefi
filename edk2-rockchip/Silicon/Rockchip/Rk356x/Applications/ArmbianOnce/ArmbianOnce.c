@@ -32,11 +32,11 @@
 #include <Uefi.h>
 #include <ArmbianOnce.h>
 #include <Guid/FileInfo.h>
+#include <Library/ArmbianOnceLib.h>
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/BootEntryLib.h>
 #include <Library/DevicePathLib.h>
-#include <Library/FdtLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/PrintLib.h>
 #include <Library/UefiApplicationEntryPoint.h>
@@ -45,12 +45,10 @@
 #include <Library/UefiRuntimeServicesTableLib.h>
 #include <Protocol/BlockIo.h>
 #include <Protocol/DiskIo.h>
-#include <Protocol/NonDiscoverableDevice.h>
 #include <Protocol/PartitionInfo.h>
 #include <Protocol/SimpleFileSystem.h>
 
 #define SECTOR          512
-#define FIT_HEADER_MAX  SIZE_64KB
 #define COPY_CHUNK      SIZE_256KB
 #define SLOT_BYTES      (ARMBIAN_ONCE_SLOT_SECTORS * SECTOR)
 
@@ -61,13 +59,6 @@ STATIC_ASSERT (sizeof (ARMBIAN_ONCE_REQUEST) == SECTOR, "the request is one sect
 // which lands on sector 0x4000, starts this far into the file.
 //
 #define UBOOT_ROCKCHIP_BIN_FIT_OFFSET  ((ARMBIAN_ONCE_UBOOT_FIT_LBA - 64) * SECTOR)
-
-typedef struct {
-  EFI_HANDLE                  Handle;
-  EFI_DEVICE_PATH_PROTOCOL    *DevicePath;
-  EFI_BLOCK_IO_PROTOCOL       *BlockIo;
-  EFI_DISK_IO_PROTOCOL        *DiskIo;
-} AO_DISK;
 
 /**
   Wait for a key, or 10 seconds: this may run as the default boot with
@@ -99,135 +90,10 @@ WaitForKey (
   gST->ConIn->ReadKeyStroke (gST->ConIn, &Key);
 }
 
-/**
-  TRUE if Handle is on the MMC controller at BaseAddress: the eMMC (SDHCI,
-  a NonDiscoverable device, see EmmcDxe) or the SD card (MshcDxe, whose
-  device path starts with a memory-mapped node at its base).
-**/
-STATIC
-BOOLEAN
-IsOnController (
-  IN EFI_HANDLE  Handle,
-  IN UINT64      BaseAddress
-  )
-{
-  EFI_DEVICE_PATH_PROTOCOL           *DevicePath;
-  EFI_HANDLE                         DeviceHandle;
-  NON_DISCOVERABLE_DEVICE            *Device;
-  EFI_ACPI_ADDRESS_SPACE_DESCRIPTOR  *Descriptor;
-
-  DevicePath = DevicePathFromHandle (Handle);
-  if ((DevicePath == NULL) || (DevicePathType (DevicePath) != HARDWARE_DEVICE_PATH)) {
-    return FALSE;
-  }
-
-  if (DevicePathSubType (DevicePath) == HW_MEMMAP_DP) {
-    return ((MEMMAP_DEVICE_PATH *)DevicePath)->StartingAddress == BaseAddress;
-  }
-
-  if (  (DevicePathSubType (DevicePath) != HW_VENDOR_DP)
-     || EFI_ERROR (gBS->LocateDevicePath (&gEdkiiNonDiscoverableDeviceProtocolGuid, &DevicePath, &DeviceHandle))
-     || EFI_ERROR (gBS->HandleProtocol (DeviceHandle, &gEdkiiNonDiscoverableDeviceProtocolGuid, (VOID **)&Device)))
-  {
-    return FALSE;
-  }
-
-  Descriptor = &Device->Resources[0];
-  return (Descriptor->Desc == ACPI_ADDRESS_SPACE_DESCRIPTOR) &&
-         (Descriptor->ResType == ACPI_ADDRESS_SPACE_TYPE_MEM) &&
-         (Descriptor->AddrRangeMin == BaseAddress);
-}
-
-/**
-  TRUE if the device path ends in an eMMC hardware partition other than the
-  user data area (boot1, boot2, general purpose ones): EmmcDxe ends those
-  in Ctrl(n) with n > 0.
-**/
-STATIC
-BOOLEAN
-IsEmmcHwPartition (
-  IN EFI_DEVICE_PATH_PROTOCOL  *DevicePath
-  )
-{
-  EFI_DEVICE_PATH_PROTOCOL  *Last = NULL;
-
-  for ( ; !IsDevicePathEnd (DevicePath); DevicePath = NextDevicePathNode (DevicePath)) {
-    Last = DevicePath;
-  }
-
-  return (Last != NULL) &&
-         (DevicePathType (Last) == HARDWARE_DEVICE_PATH) &&
-         (DevicePathSubType (Last) == HW_CONTROLLER_DP) &&
-         (((CONTROLLER_DEVICE_PATH *)Last)->ControllerNumber != 0);
-}
-
-/**
-  Open Handle as a whole disk with media: not a partition, not an eMMC boot
-  or general purpose hardware partition.
-**/
-STATIC
-BOOLEAN
-OpenDisk (
-  IN  EFI_HANDLE  Handle,
-  OUT AO_DISK     *Disk
-  )
-{
-  ZeroMem (Disk, sizeof (*Disk));
-  Disk->Handle     = Handle;
-  Disk->DevicePath = DevicePathFromHandle (Handle);
-
-  if (  (Disk->DevicePath == NULL)
-     || EFI_ERROR (gBS->HandleProtocol (Handle, &gEfiBlockIoProtocolGuid, (VOID **)&Disk->BlockIo))
-     || EFI_ERROR (gBS->HandleProtocol (Handle, &gEfiDiskIoProtocolGuid, (VOID **)&Disk->DiskIo)))
-  {
-    return FALSE;
-  }
-
-  return Disk->BlockIo->Media->MediaPresent &&
-         !Disk->BlockIo->Media->LogicalPartition &&
-         !IsEmmcHwPartition (Disk->DevicePath);
-}
-
-STATIC
-BOOLEAN
-FindEmmc (
-  OUT AO_DISK  *Disk
-  )
-{
-  EFI_HANDLE  *Handles;
-  UINTN       Count;
-  UINTN       Index;
-  BOOLEAN     Found = FALSE;
-
-  if (EFI_ERROR (gBS->LocateHandleBuffer (ByProtocol, &gEfiBlockIoProtocolGuid, NULL, &Count, &Handles))) {
-    return FALSE;
-  }
-
-  for (Index = 0; Index < Count && !Found; Index++) {
-    Found = IsOnController (Handles[Index], FixedPcdGet32 (PcdEmmcDxeBaseAddress)) &&
-            OpenDisk (Handles[Index], Disk);
-  }
-
-  FreePool (Handles);
-  return Found;
-}
-
-STATIC
-EFI_STATUS
-DiskRead (
-  IN  AO_DISK  *Disk,
-  IN  UINT64   Offset,
-  IN  UINTN    Size,
-  OUT VOID     *Buffer
-  )
-{
-  return Disk->DiskIo->ReadDisk (Disk->DiskIo, Disk->BlockIo->Media->MediaId, Offset, Size, Buffer);
-}
-
 STATIC
 EFI_STATUS
 DiskWriteVerify (
-  IN AO_DISK  *Disk,
+  IN ARMBIAN_ONCE_DISK  *Disk,
   IN UINT64   Offset,
   IN UINTN    Size,
   IN VOID     *Buffer
@@ -247,7 +113,7 @@ DiskWriteVerify (
   }
 
   if (!EFI_ERROR (Status)) {
-    Status = DiskRead (Disk, Offset, Size, Check);
+    Status = ArmbianOnceDiskRead (Disk, Offset, Size, Check);
   }
 
   if (!EFI_ERROR (Status) && (CompareMem (Check, Buffer, Size) != 0)) {
@@ -267,13 +133,13 @@ DiskWriteVerify (
 STATIC
 BOOLEAN
 LastRequestFailed (
-  IN AO_DISK  *Emmc
+  IN ARMBIAN_ONCE_DISK  *Emmc
   )
 {
   ARMBIAN_ONCE_REQUEST  Record;
   UINT64                Offset = MultU64x32 (ARMBIAN_ONCE_REQUEST_LBA, SECTOR);
 
-  if (  EFI_ERROR (DiskRead (Emmc, Offset, sizeof (Record), &Record))
+  if (  EFI_ERROR (ArmbianOnceDiskRead (Emmc, Offset, sizeof (Record), &Record))
      || (CompareMem (Record.Magic, ARMBIAN_ONCE_FAIL_MAGIC, sizeof (Record.Magic)) != 0))
   {
     return FALSE;
@@ -287,202 +153,6 @@ LastRequestFailed (
   return TRUE;
 }
 
-STATIC
-BOOLEAN
-PropIs (
-  IN CONST VOID   *Fdt,
-  IN INT32        Node,
-  IN CONST CHAR8  *Name,
-  IN CONST CHAR8  *Value
-  )
-{
-  CONST CHAR8  *Prop;
-  INT32        Len;
-
-  Prop = FdtGetProp (Fdt, Node, Name, &Len);
-  return (Prop != NULL) && (Len == (INT32)AsciiStrSize (Value)) &&
-         (CompareMem (Prop, Value, Len) == 0);
-}
-
-/**
-  The FIT os property, compared as U-Boot does (genimg_get_os_id() uses
-  strcasecmp): binman writes "U-Boot", mkimage users often "u-boot".
-**/
-STATIC
-BOOLEAN
-OsIs (
-  IN CONST VOID   *Fdt,
-  IN INT32        Node,
-  IN CONST CHAR8  *Value
-  )
-{
-  CONST CHAR8  *Prop;
-  INT32        Len;
-
-  Prop = FdtGetProp (Fdt, Node, "os", &Len);
-  return (Prop != NULL) && (Len > 0) && (Prop[Len - 1] == '\0') &&
-         (AsciiStriCmp (Prop, Value) == 0);
-}
-
-/**
-  TRUE if Header starts an arm64 U-Boot FIT: one of its images is os
-  "u-boot", arch "arm64", and no image names another architecture.  Extent
-  gets how many bytes it spans with its external data, rounded up to a
-  sector.
-**/
-STATIC
-BOOLEAN
-IsUBootFit (
-  IN  VOID   *Header,
-  IN  UINTN  Size,
-  OUT UINTN  *Extent  OPTIONAL
-  )
-{
-  UINT32        Total;
-  INT32         Images;
-  INT32         Node;
-  INT32         Len;
-  CONST UINT32  *Prop;
-  UINT64        Start;
-  UINT64        DataSize;
-  UINT64        Max;
-  BOOLEAN       UBoot = FALSE;
-
-  if ((Size < sizeof (FDT_HEADER)) || (FdtCheckHeader (Header) != 0)) {
-    return FALSE;
-  }
-
-  Total = FdtTotalSize (Header);
-  if ((Total > Size) || (Total > FIT_HEADER_MAX)) {
-    return FALSE;
-  }
-
-  Images = FdtPathOffset (Header, "/images");
-  if (Images < 0) {
-    return FALSE;
-  }
-
-  //
-  // This firmware's own FIT ("uboot", described "UEFI"; "edk2" in
-  // edk2-rk3576's) is no Armbian U-Boot.
-  //
-  if (FdtSubnodeOffset (Header, Images, "edk2") >= 0) {
-    return FALSE;
-  }
-
-  Node = FdtSubnodeOffset (Header, Images, "uboot");
-  if ((Node >= 0) && PropIs (Header, Node, "description", "UEFI")) {
-    return FALSE;
-  }
-
-  //
-  // mkimage -E puts each image's data after the device tree: at an absolute
-  // data-position, or at data-offset from the 4-byte aligned end of the tree.
-  //
-  Max = Total;
-  for (Node = FdtFirstSubnode (Header, Images); Node >= 0; Node = FdtNextSubnode (Header, Node)) {
-    if (FdtGetProp (Header, Node, "arch", &Len) != NULL) {
-      if (!PropIs (Header, Node, "arch", "arm64")) {
-        return FALSE;     // built for another CPU
-      }
-
-      if (OsIs (Header, Node, "u-boot")) {
-        UBoot = TRUE;
-      }
-    }
-
-    Prop = FdtGetProp (Header, Node, "data-size", &Len);
-    if ((Prop == NULL) || (Len != sizeof (UINT32))) {
-      continue;     // data inside the tree
-    }
-
-    DataSize = Fdt32ToCpu (*Prop);
-    Prop     = FdtGetProp (Header, Node, "data-position", &Len);
-    if ((Prop != NULL) && (Len == sizeof (UINT32))) {
-      Start = Fdt32ToCpu (*Prop);
-    } else {
-      Prop = FdtGetProp (Header, Node, "data-offset", &Len);
-      if ((Prop == NULL) || (Len != sizeof (UINT32))) {
-        return FALSE;
-      }
-
-      Start = ALIGN_VALUE ((UINT64)Total, 4) + Fdt32ToCpu (*Prop);
-    }
-
-    Max = MAX (Max, Start + DataSize);
-  }
-
-  if (UBoot && (Extent != NULL)) {
-    *Extent = (UINTN)ALIGN_VALUE (Max, SECTOR);
-  }
-
-  return UBoot;
-}
-
-STATIC
-BOOLEAN
-IsUBootFitOnDisk (
-  IN  AO_DISK  *Disk,
-  IN  UINT64   Lba,
-  OUT UINTN    *Extent  OPTIONAL
-  )
-{
-  VOID     *Header;
-  BOOLEAN  Found = FALSE;
-  UINT64   Offset;
-  UINT64   DiskBytes;
-
-  Offset    = MultU64x32 (Lba, SECTOR);
-  DiskBytes = MultU64x32 (Disk->BlockIo->Media->LastBlock + 1, Disk->BlockIo->Media->BlockSize);
-  if (Offset + FIT_HEADER_MAX > DiskBytes) {
-    return FALSE;
-  }
-
-  Header = AllocatePool (FIT_HEADER_MAX);
-  if (Header == NULL) {
-    return FALSE;
-  }
-
-  if (!EFI_ERROR (DiskRead (Disk, Offset, FIT_HEADER_MAX, Header))) {
-    Found = IsUBootFit (Header, FIT_HEADER_MAX, Extent);
-  }
-
-  FreePool (Header);
-  return Found;
-}
-
-/**
-  TRUE if the idbloader at sector 64 of the eMMC has an SPL that takes
-  requests.  The idbloader is a few hundred KiB; 1 MiB covers it.
-**/
-STATIC
-BOOLEAN
-SplTakesRequests (
-  IN AO_DISK  *Emmc
-  )
-{
-  CONST CHAR8  *Tag    = ARMBIAN_ONCE_SPL_TAG;
-  UINTN        TagSize = AsciiStrLen (ARMBIAN_ONCE_SPL_TAG);
-  UINTN        Size    = SIZE_1MB;
-  UINT8        *Buffer;
-  UINTN        Index;
-  BOOLEAN      Found = FALSE;
-
-  Buffer = AllocatePool (Size);
-  if (Buffer == NULL) {
-    return FALSE;
-  }
-
-  if (!EFI_ERROR (DiskRead (Emmc, ARMBIAN_ONCE_IDB_LBA * SECTOR, Size, Buffer))) {
-    for (Index = 0; Index + TagSize <= Size && !Found; Index++) {
-      Found = (Buffer[Index] == Tag[0]) && (CompareMem (Buffer + Index, Tag, TagSize) == 0);
-    }
-  }
-
-  FreePool (Buffer);
-  return Found;
-}
-
 /**
   TRUE if the slot is in no partition of the eMMC other than the loader
   partition of the firmware image itself.  On FALSE because of a
@@ -491,7 +161,7 @@ SplTakesRequests (
 STATIC
 BOOLEAN
 SlotIsFree (
-  IN AO_DISK  *Emmc
+  IN ARMBIAN_ONCE_DISK  *Emmc
   )
 {
   EFI_HANDLE                   *Handles;
@@ -553,7 +223,7 @@ SlotIsFree (
 STATIC
 EFI_STATUS
 WriteSlot (
-  IN AO_DISK  *Emmc,
+  IN ARMBIAN_ONCE_DISK  *Emmc,
   IN UINT8    *Buffer,
   IN UINTN    Size
   )
@@ -578,7 +248,7 @@ WriteSlot (
     return EFI_OUT_OF_RESOURCES;
   }
 
-  Status = DiskRead (Emmc, Offset, Size, Current);
+  Status = ArmbianOnceDiskRead (Emmc, Offset, Size, Current);
   if (!EFI_ERROR (Status) && (CompareMem (Current, Buffer, Size) == 0)) {
     Print (L"The eMMC slot already holds that U-Boot.\n");
     FreePool (Current);
@@ -608,13 +278,13 @@ WriteSlot (
 STATIC
 EFI_STATUS
 CopyFromOtherDisk (
-  IN AO_DISK  *Emmc
+  IN ARMBIAN_ONCE_DISK  *Emmc
   )
 {
   EFI_HANDLE  *Handles;
   UINTN       Count;
   UINTN       Index;
-  AO_DISK     Disk;
+  ARMBIAN_ONCE_DISK     Disk;
   UINTN       Extent;
   UINT8       *Buffer;
   CHAR16      *Text;
@@ -626,9 +296,9 @@ CopyFromOtherDisk (
 
   for (Index = 0; Index < Count && Status == EFI_NOT_FOUND; Index++) {
     if (  (Handles[Index] == Emmc->Handle)
-       || IsOnController (Handles[Index], FixedPcdGet32 (PcdEmmcDxeBaseAddress))
-       || !OpenDisk (Handles[Index], &Disk)
-       || !IsUBootFitOnDisk (&Disk, ARMBIAN_ONCE_UBOOT_FIT_LBA, &Extent))
+       || ArmbianOnceIsOnEmmc (Handles[Index])
+       || !ArmbianOnceOpenDisk (Handles[Index], &Disk)
+       || !ArmbianOnceIsUBootFitOnDisk (&Disk, ARMBIAN_ONCE_UBOOT_FIT_LBA, &Extent))
     {
       continue;
     }
@@ -645,7 +315,7 @@ CopyFromOtherDisk (
       break;
     }
 
-    Status = DiskRead (&Disk, MultU64x32 (ARMBIAN_ONCE_UBOOT_FIT_LBA, SECTOR), Extent, Buffer);
+    Status = ArmbianOnceDiskRead (&Disk, MultU64x32 (ARMBIAN_ONCE_UBOOT_FIT_LBA, SECTOR), Extent, Buffer);
     if (!EFI_ERROR (Status)) {
       Status = WriteSlot (Emmc, Buffer, Extent);
     }
@@ -731,7 +401,7 @@ ConsiderFile (
   if (  (Data == NULL)
      || EFI_ERROR (File->Read (File, &Size, Data))
      || (Size != Info->FileSize)
-     || !IsUBootFit (Data + UBOOT_ROCKCHIP_BIN_FIT_OFFSET, Size - UBOOT_ROCKCHIP_BIN_FIT_OFFSET, &Extent)
+     || !ArmbianOnceIsUBootFit (Data + UBOOT_ROCKCHIP_BIN_FIT_OFFSET, Size - UBOOT_ROCKCHIP_BIN_FIT_OFFSET, &Extent)
      || (UBOOT_ROCKCHIP_BIN_FIT_OFFSET + Extent > ALIGN_VALUE (Size, SECTOR)))
   {
     goto Done;
@@ -774,7 +444,7 @@ Done:
 STATIC
 EFI_STATUS
 CopyFromFiles (
-  IN AO_DISK  *Emmc
+  IN ARMBIAN_ONCE_DISK  *Emmc
   )
 {
   EFI_HANDLE                       *Handles;
@@ -849,14 +519,14 @@ CopyFromFiles (
 STATIC
 EFI_STATUS
 WriteRequest (
-  IN AO_DISK  *Emmc
+  IN ARMBIAN_ONCE_DISK  *Emmc
   )
 {
   ARMBIAN_ONCE_REQUEST  Request;
   ARMBIAN_ONCE_REQUEST  Old;
   UINT64                Offset = MultU64x32 (ARMBIAN_ONCE_REQUEST_LBA, SECTOR);
 
-  if (  !EFI_ERROR (DiskRead (Emmc, Offset, sizeof (Old), &Old))
+  if (  !EFI_ERROR (ArmbianOnceDiskRead (Emmc, Offset, sizeof (Old), &Old))
      && (CompareMem (Old.Magic, ARMBIAN_ONCE_MAGIC, sizeof (Old.Magic)) == 0))
   {
     Print (L"Note: an earlier request was still on the eMMC; the SPL did not take it.\n");
@@ -906,7 +576,7 @@ RequestOnce (
   )
 {
   EFI_STATUS  Status;
-  AO_DISK     Emmc;
+  ARMBIAN_ONCE_DISK     Emmc;
 
   Print (L"\nArmbian (U-Boot): the next boot runs Armbian's own U-Boot, once.\n\n");
 
@@ -918,7 +588,7 @@ RequestOnce (
     return EFI_NO_MEDIA;
   }
 
-  if (!FindEmmc (&Emmc)) {
+  if (!ArmbianOnceFindEmmc (&Emmc)) {
     Print (L"No eMMC found. The SPL and the request are on the eMMC.\n");
     WaitForKey ();
     return EFI_NOT_FOUND;
@@ -932,7 +602,7 @@ RequestOnce (
     return EFI_ABORTED;
   }
 
-  if (!SplTakesRequests (&Emmc)) {
+  if (!ArmbianOnceSplTakesRequests (&Emmc)) {
     Print (L"The SPL on the eMMC does not take requests (no \"%a\" in it).\n", ARMBIAN_ONCE_SPL_TAG);
     Print (L"It needs the mainline U-Boot SPL built by scripts/build-spl.sh.\n");
     WaitForKey ();
@@ -950,7 +620,7 @@ RequestOnce (
   //
   if (  (Status == EFI_NOT_FOUND)
      && SlotIsFree (&Emmc)
-     && IsUBootFitOnDisk (&Emmc, ARMBIAN_ONCE_SLOT_LBA, NULL))
+     && ArmbianOnceIsUBootFitOnDisk (&Emmc, ARMBIAN_ONCE_SLOT_LBA, NULL))
   {
     Print (L"Using the U-Boot already in the eMMC slot at sector 0x%x.\n", ARMBIAN_ONCE_SLOT_LBA);
     Status = EFI_SUCCESS;
